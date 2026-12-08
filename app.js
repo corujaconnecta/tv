@@ -1084,7 +1084,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function escolherQualidade(c) {
     const regs = c.regioes || [];
-    if (c.vars.length === 1 && !regs.length) return tocarCanal(c, c.vars[0].id);
+    if (c.vars.length === 1 && !regs.length && !(WEB && podeEnviarTv())) return tocarCanal(c, c.vars[0].id);
     modal(`<h3>${esc(c.nome)}</h3><p>Escolha a qualidade:</p><div class="qbtns">${c.vars.map((x) => `<button class="qbtn fx" data-s="${esc(x.id)}"><span>${ic("play")} Assistir</span><span class="q">${esc(x.q)}</span></button>`).join("")}</div>
     ${regs.length ? `<p style="margin-top:14px">Outras regi\xF5es:</p><div class="ufs">${regs.map((r, i) => `<button class="chip fx" data-r="${i}" title="${esc(r.nome)}">${esc(r.uf || r.nome.replace(/^(GLOBO|SBT|RECORD|BAND|REDE ?TV)\s*/i, "").slice(0, 14) || "Nacional")}</button>`).join("")}</div>` : ""}
     <div class="m-btns">${podeEnviarTv() ? `<button class="btn sec fx" id="mTvC">${ic("cast")} Na TV</button>` : ""}<button class="btn sec fx" id="mFav">${favIds().has(chaveItem(c)) ? "\u2605 Favorito" : "\u2606 Favoritar"}</button><button class="btn sec fx" id="mX">Fechar</button></div>`, ".qbtn");
@@ -1309,7 +1309,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         b.dataset.ok = 1;
         b.onclick = () => {
           const c = porK.get(b.dataset.k);
-          c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+          c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
         };
       });
       if (n < lista.length) {
