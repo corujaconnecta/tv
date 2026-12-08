@@ -221,7 +221,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return fn(__spreadValues({ acao: "api", usuario: s.usuario, senha: s.senha, servidor_id: s.servidor.id, action }, extra));
   }
   const QUAL = [["4K", /\b(4K|UHD|2160P?)\b/i], ["FHD", /\b(FHD|FULL ?HD|1080P?)\b/i], ["HD", /\b(HD|720P?)\b/i], ["SD", /\b(SD|480P?)\b/i], ["H265", /\b(H\.?265|HEVC)\b/i], ["H264", /\b(H\.?264|AVC)\b/i]];
-  const ORDEM_Q = { "4K": 0, FHD: 1, HD: 2, SD: 3, H265: 4, H264: 5, "Padr\xE3o": 6 };
+  const ORDEM_Q = { FHD: 0, HD: 1, "4K": 2, SD: 3, H264: 4, H265: 5, "Padr\xE3o": 6 };
   function limparNome(n) {
     let nome = String(n || "").replace(/^\s*[\[(|]?\s*(LEG|DUB|L)\s*[\])|]\s*/i, "");
     let tag = "";
@@ -2074,18 +2074,26 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     await carregarLib("Hls", "lib/hls.min.js");
     if (!window.Hls.isSupported()) throw new Error("sem hls");
     return new Promise((ok, erro) => {
-      const h = S.hls = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
+      const h = S.hls = new Hls({ lowLatencyMode: false, enableWorker: true, backBufferLength: 10, maxBufferLength: 20, maxMaxBufferLength: 40, maxBufferSize: 40 * 1e3 * 1e3, capLevelToPlayerSize: true, startFragPrefetch: true, fragLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4 });
       h.on(Hls.Events.MANIFEST_PARSED, () => {
         v.play().catch(() => {
         });
         ok();
       });
+      let tentou = 0;
       h.on(Hls.Events.ERROR, (_, d) => {
-        if (d.fatal) {
-          h.destroy();
-          S.hls = null;
-          erro();
+        if (!d.fatal) return;
+        if (tentou < 3 && d.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          tentou++;
+          return h.recoverMediaError();
         }
+        if (tentou < 3 && d.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          tentou++;
+          return setTimeout(() => h.startLoad(), 1e3);
+        }
+        h.destroy();
+        S.hls = null;
+        erro();
       });
       h.loadSource(url);
       h.attachMedia(v);
