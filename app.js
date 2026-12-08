@@ -390,10 +390,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       return;
     }
     let salvo = store.get("login", null);
-    if (salvo && salvo.teste && WEB) {
-      store.del("login");
-      salvo = null;
-    } else if (salvo && salvo.teste) return entrarCom(salvo.u, salvo.p, { auto: true, teste: true });
+    if (salvo && salvo.teste) return entrarCom(salvo.u, salvo.p, { auto: true, teste: true });
     if (salvo && WEB) {
       const cod = store.get("tvcod", "");
       const r = cod ? await credDoCodigo(cod) : { erro: "sem c\xF3digo" };
@@ -420,18 +417,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     telas("boas");
     $$(".cod-ap").forEach((e) => e.textContent = S.codigo || store.get("codigo", "\xB7\xB7\xB7\xB7\xB7\xB7"));
     const r = await registrarAparelho();
-    const pode = !WEB && ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.teste_ativo) && // na Smart TV (Media Station) não há teste grátis
+    const pode = ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.teste_ativo) && // teste grátis: APK e Smart TV (1 por aparelho e por internet)
     !(r && r.teste_usado) && !store.get("teste_usado", false);
     $("#bvTeste").classList.toggle("hidden", !pode);
-    if (WEB) {
-      $("#bvCliente span:last-child").textContent = "Entre com o c\xF3digo Coruja que voc\xEA recebeu.";
-      $(".bv-cod") && $(".bv-cod").classList.add("hidden");
-    }
+    $("#bvCliente span:last-child").textContent = "Entre com o c\xF3digo Coruja que voc\xEA recebeu.";
     $("#bvHoras").textContent = (((_d = (_c = S.cfg) == null ? void 0 : _c.app) == null ? void 0 : _d.teste_horas) || 3) + " horas";
     setTimeout(() => $("#bvCliente").focus(), 60);
   }
   async function iniciarTeste() {
-    if (WEB) return;
     $("#bvTeste b").textContent = "Preparando\u2026";
     try {
       const r = await fn({ acao: "teste_iniciar", device_id: devId() });
@@ -502,6 +495,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       registrarAparelho();
     }, 5e3);
   }
+  const TEMAS = ["neon", "dourado", "esmeralda", "cinema"];
+  function aplicarTema(t) {
+    t = TEMAS.includes(t) ? t : "neon";
+    if (t === "neon") delete document.body.dataset.tema;
+    else document.body.dataset.tema = t;
+    store.set("tema", t);
+  }
+  aplicarTema(store.get("tema", "neon"));
   let qrTimer = null;
   function abrirLogin() {
     var _a, _b, _c;
@@ -516,15 +517,19 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $$(".cod-ap").forEach((e) => e.textContent = S.codigo || store.get("codigo", "\xB7\xB7\xB7\xB7\xB7\xB7"));
     vigiarAtivacao();
     const site = (_c = (_b = S.cfg) == null ? void 0 : _b.app) == null ? void 0 : _c.site_url;
-    if (S.tv && site && window.qrcode) iniciarQr(site);
-    else $("#qrCard").classList.add("hidden");
-    $("#codCard").classList.toggle("hidden", S.tv && !!site && !!window.qrcode);
+    clearInterval(qrTimer);
+    $("#qrCard").classList.add("hidden");
+    $("#codCard").classList.toggle("hidden", WEB);
     if (WEB) {
       ["#lUserBox", "#lPassBox", "#lRotaBox", "#codCard", "#qrCard", "#lModo"].forEach((s) => $(s) && $(s).classList.add("hidden"));
       $("#lCodBox").classList.remove("hidden");
       $("#login .login-card > p.mut").textContent = "Digite o c\xF3digo Coruja que voc\xEA recebeu";
       setTimeout(() => $("#lCod").focus(), 60);
-    } else modoLogin(store.get("lmodo", "cod"), rotas.length > 1);
+    } else {
+      modoLogin("cod", false);
+      $("#lModo").classList.add("hidden");
+      setTimeout(() => $("#lCod").focus(), 60);
+    }
   }
   let lModo = "cod";
   function modoLogin(m, temRotas) {
@@ -571,6 +576,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
     if (r.erro) {
       $("#lErr").textContent = r.erro;
+      $("#lZap").classList.remove("hidden");
       return;
     }
     store.set("tvcod", cod);
@@ -660,6 +666,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         S.data = {};
       }
       S.sess = __spreadProps(__spreadValues({}, r), { usuario: u, senha: p, teste: !!extra.teste });
+      aplicarTema(r.tema);
       store.set("login", { u, p, rota: S.rota || "", teste: !!extra.teste });
       carregar("live").catch(() => {
       });
@@ -705,7 +712,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   $("#bvTeste").onclick = iniciarTeste;
   $("#lPass").addEventListener("keydown", (e) => e.key === "Enter" && entrar(false));
   $("#lCodZap").onclick = () => zap(`Ol\xE1! Quero ativar o app Coruja Connecta. C\xF3digo do aparelho: ${S.codigo || store.get("codigo", "")}`);
-  $("#lZap").onclick = () => zap("Ol\xE1! N\xE3o estou conseguindo entrar no app Coruja Connecta. Meu usu\xE1rio: " + $("#lUser").value);
+  $("#lZap").onclick = () => zap("Ol\xE1! N\xE3o estou conseguindo entrar no app Coruja Connecta. " + ($("#lCod").value ? "Meu c\xF3digo: " + $("#lCod").value : "Meu usu\xE1rio: " + $("#lUser").value));
   const MENU = [["home", "home", "In\xEDcio"], ["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"], ["fav", "star", "Minha lista"], ["busca", "search", "Buscar"], ["conta", "card", "Minha conta"], ["config", "gear", "Ajustes"]];
   function montarApp() {
     var _a;
