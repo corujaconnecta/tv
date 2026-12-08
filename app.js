@@ -1,0 +1,2194 @@
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+(() => {
+  "use strict";
+  const C = window.CORUJA;
+  const N = window.Native || null;
+  const WEB = !N;
+  const podeDireto = (dns) => WEB && !(location.protocol === "https:" && /^http:/i.test(dns || ""));
+  async function jsonDireto(url, ms = 8e3) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: c.signal });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const PORPERFIL = /* @__PURE__ */ new Set(["prog", "favs", "recentes", "kfavs"]);
+  const kp = (k) => PORPERFIL.has(k) && typeof S !== "undefined" && S.perfil ? k + "@" + S.perfil.id : k;
+  const store = {
+    get: (k, d) => {
+      try {
+        const v = localStorage.getItem("cc_" + kp(k));
+        return v ? JSON.parse(v) : d;
+      } catch (e) {
+        return d;
+      }
+    },
+    set: (k, v) => {
+      try {
+        localStorage.setItem("cc_" + kp(k), JSON.stringify(v));
+      } catch (e) {
+      }
+    },
+    del: (k) => {
+      try {
+        localStorage.removeItem("cc_" + kp(k));
+      } catch (e) {
+      }
+    }
+  };
+  const ICONS = {
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    tv: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 2l4 4 4-4"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    series: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 3h10"/><path d="M10 11l5 2.5-5 2.5z"/>',
+    kids: '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.3"/><circle cx="15" cy="10" r="1.3"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/>',
+    star: '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    logout: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
+    heart: '<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/>',
+    wifi: '<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    zap: '<path d="M20.5 3.5A11 11 0 0 0 3.6 17.2L2.5 21.5l4.4-1.1A11 11 0 1 0 20.5 3.5z"/><path d="M8.5 8.5c.5 3 3 6 7 7l1.5-1.5-2-1.5-1 1c-1.5-.5-3-2-3.5-3.5l1-1-1.5-2z"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    check: '<path d="M5 12l5 5 9-10"/>',
+    cast: '<path d="M2 16a5 5 0 0 1 5 5M2 12a9 9 0 0 1 9 9M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 20h.01"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'
+  };
+  const ic = (n) => `<svg class="ic" viewBox="0 0 24 24">${ICONS[n] || ""}</svg>`;
+  const ativarIcones = (raiz = document) => $$("[data-ic]", raiz).forEach((e) => {
+    e.outerHTML = ic(e.dataset.ic);
+  });
+  const S = {
+    cfg: null,
+    sess: null,
+    tv: false,
+    data: {},
+    loading: {},
+    stack: [],
+    view: null,
+    liberadoAdulto: false,
+    kids: store.get("kids", false),
+    kidsTab: "live"
+  };
+  const prog = () => store.get("prog", {});
+  const favs = () => store.get("favs", []);
+  const recentes = () => store.get("recentes", []);
+  const pin = () => store.get("pin", "0000");
+  function toast(m, ms = 2600) {
+    const t = $("#toast");
+    t.textContent = m;
+    t.style.display = "block";
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.style.display = "none", ms);
+  }
+  function telas(id) {
+    $$(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+    setTimeout(() => focoInicial(), 40);
+  }
+  const versaoMenor = (a, b) => {
+    const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+    for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+    return false;
+  };
+  const versaoApp = () => N && N.version ? N.version() : C.VERSAO;
+  const fmtTempo = (ms) => {
+    const s = Math.floor(ms / 1e3), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return h ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`;
+  };
+  const dataBR = (iso) => iso ? iso.slice(0, 10).split("-").reverse().join("/") : "\u2014";
+  function zap(msg) {
+    var _a, _b, _c;
+    const tel = String(((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.whatsapp) || ((_c = S.sess) == null ? void 0 : _c.whatsapp) || "").replace(/\D/g, "");
+    if (!tel) return toast("WhatsApp do suporte ainda n\xE3o configurado");
+    abrirUrl(`https://wa.me/${tel.length <= 11 ? "55" + tel : tel}?text=${encodeURIComponent(msg || "Ol\xE1! Preciso de ajuda com o app Coruja Connecta.")}`);
+  }
+  const abrirUrl = (u) => N && N.openUrl ? N.openUrl(u) : window.open(u, "_blank");
+  function modal(html, foco) {
+    $("#modalCard").innerHTML = html;
+    ativarIcones($("#modalCard"));
+    $("#modal").classList.add("on");
+    setTimeout(() => {
+      const f = foco && $(foco) || $("#modal .btn.grad") || $("#modal .fx");
+      f && f.focus();
+    }, 40);
+  }
+  function fecharModal() {
+    $("#modal").classList.remove("on");
+    focoInicial();
+  }
+  $("#modal").addEventListener("click", (e) => {
+    if (e.target.id === "modal") fecharModal();
+  });
+  function pedirPin(titulo, ok) {
+    modal(`<h3>${ic("lock")} ${esc(titulo)}</h3><p>Digite o PIN de 4 n\xFAmeros.</p>
+  <div class="pin">${[0, 1, 2, 3].map((i) => `<input class="fx" inputmode="numeric" maxlength="1" data-i="${i}">`).join("")}</div>
+  <p class="err" id="pinErr"></p><div class="m-btns"><button class="btn sec fx" id="pinX">Cancelar</button><button class="btn grad fx" id="pinOk">Confirmar</button></div>`, ".pin input");
+    const ins = $$(".pin input");
+    ins.forEach((inp, i) => inp.addEventListener("input", () => {
+      inp.value = inp.value.replace(/\D/g, "").slice(-1);
+      if (inp.value && ins[i + 1]) ins[i + 1].focus();
+      if (i === 3 && inp.value) conferir();
+    }));
+    const conferir = () => {
+      if (ins.map((i) => i.value).join("") === pin()) {
+        fecharModal();
+        ok();
+      } else {
+        $("#pinErr").textContent = "PIN incorreto";
+        ins.forEach((i) => i.value = "");
+        ins[0].focus();
+      }
+    };
+    $("#pinOk").onclick = conferir;
+    $("#pinX").onclick = fecharModal;
+  }
+  async function fn(body) {
+    const r = await fetch(`${C.SUPABASE_URL}/functions/v1/app`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: C.SUPABASE_KEY, Authorization: `Bearer ${C.SUPABASE_KEY}` },
+      body: JSON.stringify(body)
+    });
+    const j = await r.json().catch(() => ({ erro: "Sem conex\xE3o com o servidor" }));
+    if (!r.ok) {
+      const e = new Error(j.erro || "Erro");
+      e.data = j;
+      e.status = r.status;
+      throw e;
+    }
+    return j;
+  }
+  async function xt(action, extra = {}) {
+    const s = S.sess;
+    if (N && N.proxyBase) {
+      const p = new URLSearchParams(__spreadValues(__spreadValues({ username: s.usuario, password: s.senha }, action ? { action } : {}), extra));
+      const r = await fetch(N.proxyBase() + encodeURIComponent(`${s.servidor.dns}/player_api.php?${p}`));
+      const j = await r.json();
+      if (j && j.erro_rede) throw new Error("Servidor n\xE3o respondeu");
+      return j;
+    }
+    if (podeDireto(s.servidor.dns) && S.direto !== false) {
+      const p = new URLSearchParams(__spreadValues(__spreadValues({ username: s.usuario, password: s.senha }, action ? { action } : {}), extra));
+      const j = await jsonDireto(`${s.servidor.dns}/player_api.php?${p}`, 2e4);
+      if (j) {
+        S.direto = true;
+        return j;
+      }
+      if (S.direto === void 0) S.direto = false;
+    }
+    return fn(__spreadValues({ acao: "api", usuario: s.usuario, senha: s.senha, servidor_id: s.servidor.id, action }, extra));
+  }
+  const QUAL = [["4K", /\b(4K|UHD|2160P?)\b/i], ["FHD", /\b(FHD|FULL ?HD|1080P?)\b/i], ["HD", /\b(HD|720P?)\b/i], ["SD", /\b(SD|480P?)\b/i], ["H265", /\b(H\.?265|HEVC)\b/i]];
+  const ORDEM_Q = { "4K": 0, FHD: 1, HD: 2, SD: 3, H265: 4, "Padr\xE3o": 5 };
+  function limparNome(n) {
+    let nome = String(n || "").replace(/^\s*[\[(|]?\s*(LEG|DUB|L)\s*[\])|]\s*/i, "");
+    let tag = "";
+    if (/\b(DUB\s*\/\s*LEG|DUAL)\b/i.test(n)) tag = "DUB \xB7 LEG";
+    else if (/(\[L\]|\bLEG(ENDADO)?\b|\(L\))/i.test(n)) tag = "LEG";
+    else if (/\bDUB(LADO)?\b/i.test(n)) tag = "DUB";
+    nome = nome.replace(/\s*[\[(]\s*(LEG|DUB|L|DUAL|DUB\s*\/\s*LEG)\s*[\])]\s*/gi, " ").replace(/\s*-\s*(LEG|DUB)\s*$/i, "").replace(/\s{2,}/g, " ").trim();
+    return { nome, tag };
+  }
+  const catsDe = (it) => {
+    const ids = [];
+    if (it.category_id != null && it.category_id !== "") ids.push(String(it.category_id));
+    if (Array.isArray(it.category_ids)) it.category_ids.forEach((c) => ids.push(String(c)));
+    return [...new Set(ids)];
+  };
+  const num = (v) => {
+    const n = parseFloat(v);
+    return isFinite(n) ? n : 0;
+  };
+  function normVod(it) {
+    const { nome, tag } = limparNome(it.name);
+    return { t: "vod", id: String(it.stream_id), nome, tag, img: it.stream_icon || "", cats: catsDe(it), added: num(it.added), nota: num(it.rating_5based) ? num(it.rating_5based) * 2 : num(it.rating), ext: it.container_extension || "mp4" };
+  }
+  function normSerie(it) {
+    const { nome, tag } = limparNome(it.name);
+    return { t: "series", id: String(it.series_id), nome, tag, img: it.cover || "", cats: catsDe(it), added: num(it.last_modified), nota: num(it.rating_5based) ? num(it.rating_5based) * 2 : num(it.rating), plot: it.plot || "", fundo: Array.isArray(it.backdrop_path) ? it.backdrop_path[0] : "" };
+  }
+  function qualidadeDe(nome) {
+    const achadas = QUAL.filter(([, re]) => re.test(nome)).map(([q]) => q);
+    let base = nome;
+    QUAL.forEach(([, re]) => {
+      base = base.replace(new RegExp(re.source, "gi"), " ");
+    });
+    base = base.replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]/g, " ").replace(/[\[\]()|*]+/g, " ").replace(/\s+[-–:]\s*$/, "").replace(/\s{2,}/g, " ").trim();
+    return { base: base || nome, q: achadas.length ? achadas.join(" ") : "Padr\xE3o", ordem: achadas.length ? ORDEM_Q[achadas[0]] : 5 };
+  }
+  function agruparCanais(lista) {
+    const mapa = /* @__PURE__ */ new Map();
+    for (const c of lista) {
+      const { base, q, ordem } = qualidadeDe(c.name || "");
+      const chave = base.toUpperCase();
+      if (!mapa.has(chave)) mapa.set(chave, { t: "live", id: String(c.stream_id), nome: base, img: c.stream_icon || "", num: c.num, cats: catsDe(c), vars: [] });
+      const g = mapa.get(chave);
+      if (!g.img && c.stream_icon) g.img = c.stream_icon;
+      g.vars.push({ q, ordem, id: String(c.stream_id) });
+    }
+    const out = [...mapa.values()];
+    out.forEach((g) => {
+      g.vars.sort((a, b) => a.ordem - b.ordem);
+      g.id = g.vars[0].id;
+    });
+    return out;
+  }
+  const ehAdulto = (n) => /(adult|xxx|\+\s?18|18\s?\+|porn|hot\b|sexy|er[oó]tic)/i.test(n || "");
+  const ehKids = (n) => {
+    var _a, _b;
+    return (((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.kids_palavras) || "kids,infantil,desenho").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).some((k) => String(n || "").toLowerCase().includes(k));
+  };
+  const API = { live: ["get_live_categories", "get_live_streams"], vod: ["get_vod_categories", "get_vod_streams"], series: ["get_series_categories", "get_series"] };
+  async function carregar(tipo) {
+    if (S.data[tipo]) return S.data[tipo];
+    if (S.loading[tipo]) return S.loading[tipo];
+    S.loading[tipo] = (async () => {
+      const [cats, itens] = await Promise.all([xt(API[tipo][0]), xt(API[tipo][1])]);
+      const lista = Array.isArray(itens) ? itens : Object.values(itens || {});
+      const cs = (Array.isArray(cats) ? cats : []).map((c) => ({ id: String(c.category_id), nome: c.category_name || "Sem nome", adulto: ehAdulto(c.category_name), kids: ehKids(c.category_name) }));
+      let norm;
+      if (tipo === "live") norm = agruparCanais(lista);
+      else norm = lista.map(tipo === "vod" ? normVod : normSerie);
+      const usados = /* @__PURE__ */ new Set();
+      norm.forEach((i) => i.cats.forEach((c) => usados.add(c)));
+      const catsFinal = cs.filter((c) => usados.has(c.id));
+      const semCat = norm.filter((i) => !i.cats.length || !i.cats.some((c) => catsFinal.some((x) => x.id === c)));
+      if (semCat.length) {
+        catsFinal.push({ id: "__sem", nome: "Outros", adulto: false, kids: false });
+        semCat.forEach((i) => i.cats.push("__sem"));
+      }
+      const adultos = new Set(catsFinal.filter((c) => c.adulto).map((c) => c.id));
+      norm.forEach((i) => {
+        i.adulto = i.cats.length > 0 && i.cats.every((c) => adultos.has(c));
+      });
+      const d = { cats: catsFinal, itens: norm, porId: new Map(norm.map((i) => [i.id, i])) };
+      S.data[tipo] = d;
+      delete S.loading[tipo];
+      return d;
+    })().catch((e) => {
+      delete S.loading[tipo];
+      throw e;
+    });
+    return S.loading[tipo];
+  }
+  const fimAbertura = new Promise((fim) => {
+    const v = $("#spVid"), box = v && v.parentNode;
+    let feito = false;
+    const acabar = () => {
+      if (feito) return;
+      feito = true;
+      removeEventListener("keydown", pular, true);
+      fim();
+    };
+    const pular = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      acabar();
+    };
+    if (!v) return setTimeout(acabar, 2600);
+    const semVideo = () => {
+      box.classList.add("img");
+      setTimeout(acabar, 2800);
+    };
+    v.addEventListener("ended", acabar);
+    v.addEventListener("error", semVideo);
+    const p = v.play();
+    if (p && p.catch) p.catch(semVideo);
+    setTimeout(acabar, 7e3);
+    setTimeout(() => {
+      addEventListener("keydown", pular, true);
+      $("#splash").addEventListener("click", acabar);
+    }, 800);
+  });
+  async function iniciar() {
+    S.tv = /[?&]tv=1/.test(location.search) || !!(N && N.isTv && N.isTv()) || !("ontouchstart" in window) && innerWidth >= 1100;
+    document.body.classList.toggle("mobile", !S.tv && innerWidth < 900);
+    document.body.classList.toggle("touch", "ontouchstart" in window && !S.tv);
+    const ini = Date.now();
+    try {
+      S.cfg = await fn({ acao: "config" });
+      store.set("cfg", S.cfg);
+    } catch (e) {
+      S.cfg = store.get("cfg", null);
+    }
+    await fimAbertura;
+    $("#splash").classList.add("sai");
+    await new Promise((r) => setTimeout(r, 450));
+    $("#splash").classList.remove("sai");
+    if (!S.cfg) {
+      telas("login");
+      $("#lErr").textContent = "Sem conex\xE3o. Verifique a internet.";
+      return;
+    }
+    const a = S.cfg.app;
+    if (a.versao_minima && versaoMenor(versaoApp(), a.versao_minima)) return telaAtualizar(true);
+    if (a.manutencao) {
+      telas("login");
+      $("#lErr").textContent = a.manutencao_msg;
+      return;
+    }
+    const salvo = store.get("login", null);
+    if (salvo && salvo.teste) return entrarCom(salvo.u, salvo.p, { auto: true, teste: true });
+    if (salvo) {
+      $("#lUser").value = salvo.u;
+      $("#lPass").value = salvo.p;
+      S.rota = salvo.rota || "";
+      return entrar(true);
+    }
+    telaBoasVindas();
+  }
+  async function telaBoasVindas() {
+    var _a, _b, _c, _d;
+    telas("boas");
+    $$(".cod-ap").forEach((e) => e.textContent = S.codigo || store.get("codigo", "\xB7\xB7\xB7\xB7\xB7\xB7"));
+    const r = await registrarAparelho();
+    const pode = ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.teste_ativo) && !(r && r.teste_usado) && !store.get("teste_usado", false);
+    $("#bvTeste").classList.toggle("hidden", !pode);
+    $("#bvHoras").textContent = (((_d = (_c = S.cfg) == null ? void 0 : _c.app) == null ? void 0 : _d.teste_horas) || 3) + " horas";
+    setTimeout(() => $("#bvCliente").focus(), 60);
+  }
+  async function iniciarTeste() {
+    $("#bvTeste b").textContent = "Preparando\u2026";
+    try {
+      const r = await fn({ acao: "teste_iniciar", device_id: devId() });
+      await entrarCom(r.usuario, r.senha, { teste: true });
+    } catch (e) {
+      if (e.data && e.data.teste_usado) {
+        store.set("teste_usado", true);
+        $("#bvTeste").classList.add("hidden");
+      }
+      toast(e.message);
+    } finally {
+      $("#bvTeste b").textContent = "Quero testar gr\xE1tis";
+    }
+  }
+  function telaAtualizar(obrigatorio) {
+    const a = S.cfg.app;
+    modal(`<h3>\u{1F680} Nova vers\xE3o dispon\xEDvel</h3><p>${obrigatorio ? "Para continuar usando, atualize o app." : "H\xE1 uma vers\xE3o mais nova do app."}
+Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
+  <div class="m-btns">${obrigatorio ? "" : '<button class="btn sec fx" id="mDep">Depois</button>'}<button class="btn grad fx" id="mAtt">Atualizar agora</button></div>`);
+    $("#mAtt").onclick = () => a.apk_url || a.site_url ? abrirUrl(a.apk_url || a.site_url) : zap("Ol\xE1! Preciso do link da nova vers\xE3o do app.");
+    if (!obrigatorio) $("#mDep").onclick = fecharModal;
+  }
+  function devId() {
+    try {
+      if (N && N.deviceId) {
+        const d2 = N.deviceId();
+        if (d2 && d2.length > 5) return d2;
+      }
+    } catch (e) {
+    }
+    let d = store.get("devid", null);
+    if (!d) {
+      d = "w" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      store.set("devid", d);
+    }
+    return d;
+  }
+  let codTimer = null;
+  async function registrarAparelho() {
+    try {
+      const r = await fn({ acao: "aparelho", device_id: devId(), tv: S.tv, modelo: (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || "", versao: versaoApp() });
+      S.codigo = r.codigo;
+      store.set("codigo", r.codigo);
+      if (r.teste_usado) store.set("teste_usado", true);
+      if (S.sess) tratarAparelho(r);
+      $$(".cod-ap").forEach((e) => e.textContent = r.codigo);
+      if (r.ativar && $("#login").classList.contains("on")) {
+        clearInterval(codTimer);
+        clearInterval(qrTimer);
+        $("#lUser").value = r.ativar.usuario;
+        $("#lPass").value = r.ativar.senha;
+        toast("Aparelho ativado pelo suporte!");
+        entrar(false);
+      }
+      return r;
+    } catch (e) {
+      return null;
+    }
+  }
+  function vigiarAtivacao() {
+    clearInterval(codTimer);
+    const ini = Date.now();
+    registrarAparelho();
+    codTimer = setInterval(() => {
+      if (!$("#login").classList.contains("on")) return clearInterval(codTimer);
+      const passou = Date.now() - ini;
+      if (passou > 10 * 6e4 && Math.floor(passou / 5e3) % 6) return;
+      registrarAparelho();
+    }, 5e3);
+  }
+  let qrTimer = null;
+  function abrirLogin() {
+    var _a, _b, _c;
+    telas("login");
+    const rotas = ((_a = S.cfg) == null ? void 0 : _a.rotas) || [];
+    $("#lRotas").innerHTML = rotas.length > 1 ? [{ id: "", n: 0 }, ...rotas].map((r) => `<button class="rota fx ${(S.rota || "") === r.id ? "on" : ""}" data-r="${r.id}">${r.n ? "Rota " + r.n : "Autom\xE1tico"}</button>`).join("") : "";
+    $("#lRotaBox").classList.toggle("hidden", rotas.length < 2);
+    $$("#lRotas .rota").forEach((b) => b.onclick = () => {
+      S.rota = b.dataset.r;
+      $$("#lRotas .rota").forEach((x) => x.classList.toggle("on", x === b));
+    });
+    $$(".cod-ap").forEach((e) => e.textContent = S.codigo || store.get("codigo", "\xB7\xB7\xB7\xB7\xB7\xB7"));
+    vigiarAtivacao();
+    const site = (_c = (_b = S.cfg) == null ? void 0 : _b.app) == null ? void 0 : _c.site_url;
+    if (S.tv && site && window.qrcode) iniciarQr(site);
+    else $("#qrCard").classList.add("hidden");
+    $("#codCard").classList.toggle("hidden", S.tv && !!site && !!window.qrcode);
+  }
+  async function iniciarQr(site) {
+    clearInterval(qrTimer);
+    try {
+      const { codigo } = await fn({ acao: "parear_criar" });
+      const url = `${site}/entrar.html?c=${codigo}`;
+      const q = qrcode(0, "M");
+      q.addData(url);
+      q.make();
+      $("#qrBox").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+      $("#qrCode").textContent = codigo;
+      $("#qrUrl").textContent = url.replace(/^https?:\/\//, "");
+      $("#qrCard").classList.remove("hidden");
+      const ini = Date.now();
+      qrTimer = setInterval(async () => {
+        if (!$("#login").classList.contains("on")) return clearInterval(qrTimer);
+        if (Date.now() - ini > 9.5 * 6e4) {
+          clearInterval(qrTimer);
+          return iniciarQr(site);
+        }
+        try {
+          const r = await fn({ acao: "parear_status", codigo });
+          if (r.expirado) {
+            clearInterval(qrTimer);
+            iniciarQr(site);
+          } else if (r.usuario) {
+            clearInterval(qrTimer);
+            $("#lUser").value = r.usuario;
+            $("#lPass").value = r.senha;
+            toast("Dados recebidos do celular!");
+            entrar(false);
+          }
+        } catch (e) {
+        }
+      }, 3e3);
+    } catch (e) {
+      $("#qrCard").classList.add("hidden");
+    }
+  }
+  async function entrar(auto) {
+    const u = $("#lUser").value.trim(), p = $("#lPass").value.trim();
+    $("#lErr").textContent = "";
+    $("#lZap").classList.add("hidden");
+    if (!u || !p) {
+      $("#lErr").textContent = "Informe usu\xE1rio e senha";
+      return abrirLogin();
+    }
+    return entrarCom(u, p, { auto });
+  }
+  async function loginRotas(u, p, extra) {
+    const base = { acao: "login", usuario: u, senha: p, device_id: devId(), pode_verificar: !!(N && N.proxyBase) || WEB, rota: extra.teste ? "" : S.rota || "", teste: !!extra.teste };
+    const r = await fn(base);
+    if (!r.verificar_no_aparelho) return r;
+    const q = new URLSearchParams({ username: u, password: p });
+    for (const c of r.candidatos || []) {
+      for (const d of c.dns) {
+        const j = N && N.proxyBase ? await Promise.race([
+          fetch(N.proxyBase() + encodeURIComponent(`${d}/player_api.php?${q}`)).then((x) => x.json()).catch(() => null),
+          new Promise((ok) => setTimeout(() => ok(null), 8e3))
+        ]) : podeDireto(d) ? await jsonDireto(`${d}/player_api.php?${q}`, 8e3) : null;
+        if (j && j.user_info && Number(j.user_info.auth) === 1) {
+          const r2 = await fn(__spreadProps(__spreadValues({}, base), { verificado: { servidor_id: c.id, dns: d } }));
+          r2.user_info = j.user_info;
+          r2.server_info = j.server_info || null;
+          return r2;
+        }
+      }
+    }
+    const e = new Error("Usu\xE1rio ou senha incorretos, ou servidor fora do ar.");
+    e.status = 401;
+    throw e;
+  }
+  async function entrarCom(u, p, extra = {}) {
+    const auto = !!extra.auto;
+    $("#lBtn").innerHTML = '<span class="spin"></span> Entrando\u2026';
+    $("#lBtn").disabled = true;
+    try {
+      const r = await loginRotas(u, p, extra);
+      clearInterval(qrTimer);
+      clearInterval(codTimer);
+      if (S.sess && S.sess.usuario !== u) {
+        S.data = {};
+      }
+      S.sess = __spreadProps(__spreadValues({}, r), { usuario: u, senha: p, teste: !!extra.teste });
+      store.set("login", { u, p, rota: S.rota || "", teste: !!extra.teste });
+      carregar("live").catch(() => {
+      });
+      setTimeout(() => ["vod", "series"].forEach((t) => carregar(t).catch(() => {
+      })), 2500);
+      vigiarAparelho();
+      if (r.teste_fim) vigiarTeste();
+      await carregarPerfis();
+      const ultimo = S.perfis.find((x) => x.id === store.get("perfil", ""));
+      if (ultimo && ultimo.tipo === "kids" && S.kids) entrarPerfil(ultimo, true);
+      else telaPerfis();
+      setTimeout(() => r.alerta ? modalVencimento() : mostrarAvisos(), 900);
+      if (r.aparelho && r.aparelho.canal) ouvirCelular(r.aparelho.canal);
+    } catch (e) {
+      if (e.data && e.data.teste_acabou) {
+        store.set("teste_usado", true);
+        return telaFimTeste();
+      }
+      if (e.data && e.data.bloqueado) return telaBloqueado();
+      if (auto && e.status === 401) store.del("login");
+      if (extra.teste) {
+        store.del("login");
+        telaBoasVindas();
+        toast(e.message);
+        return;
+      }
+      abrirLogin();
+      $("#lErr").textContent = e.message;
+      if ([401, 402, 403].includes(e.status)) $("#lZap").classList.remove("hidden");
+    } finally {
+      $("#lBtn").textContent = "Entrar";
+      $("#lBtn").disabled = false;
+    }
+  }
+  $("#lBtn").onclick = () => entrar(false);
+  $("#bvCliente").onclick = abrirLogin;
+  $("#bvTeste").onclick = iniciarTeste;
+  $("#lPass").addEventListener("keydown", (e) => e.key === "Enter" && entrar(false));
+  $("#lCodZap").onclick = () => zap(`Ol\xE1! Quero ativar o app Coruja Connecta. C\xF3digo do aparelho: ${S.codigo || store.get("codigo", "")}`);
+  $("#lZap").onclick = () => zap("Ol\xE1! N\xE3o estou conseguindo entrar no app Coruja Connecta. Meu usu\xE1rio: " + $("#lUser").value);
+  const MENU = [["home", "home", "In\xEDcio"], ["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"], ["fav", "star", "Minha lista"], ["busca", "search", "Buscar"], ["config", "gear", "Ajustes"]];
+  function montarApp() {
+    var _a;
+    const mobile = document.body.classList.contains("mobile");
+    const itens = mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU;
+    const pf = S.perfil || { nome: "", cor: "azul" };
+    $("#nav").innerHTML = `<button class="quem fx" id="navQuem">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button><img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : n}</span></button>`).join("");
+    $$("#nav .nav-it").forEach((b) => {
+      b.onclick = () => ir(b.dataset.go, {}, true);
+      b.addEventListener("focus", () => {
+        var _a2;
+        if (((_a2 = S.view) == null ? void 0 : _a2.view) === "home" && S.tv) previa(b.dataset.go);
+      });
+    });
+    $("#navQuem").onclick = () => telaPerfis();
+    $("#topPerfil") && ($("#topPerfil").innerHTML = avatar(pf, "xs"));
+    const ui = S.sess.user_info || {}, venc = ((_a = S.sess.cliente) == null ? void 0 : _a.vencimento) || (ui.exp_date ? new Date(ui.exp_date * 1e3).toISOString().slice(0, 10) : "");
+    $("#topConta").innerHTML = S.sess.teste ? "" : `${ic("user")} ${esc(S.sess.usuario)}${venc ? ` \xB7 Assinatura ativa at\xE9 ${dataBR(venc)}` : ""}`;
+    ativarIcones();
+  }
+  $("#btnBusca").onclick = () => ir("busca");
+  function ir(view, params = {}, raiz = false) {
+    if (raiz) S.stack = [];
+    else if (S.view) S.stack.push(S.view);
+    S.view = { view, params };
+    render();
+  }
+  function voltar() {
+    var _a;
+    if ($("#modal").classList.contains("on")) return fecharModal();
+    if ($("#player").classList.contains("on")) return fecharPlayerWeb();
+    if ($("#kids").classList.contains("on")) {
+      if (S.kStack && S.kStack.length) {
+        const v = S.kStack.pop();
+        S.kidsTab = v.tab;
+        return renderKids(v.params, true);
+      }
+      return sairKids();
+    }
+    if ($("#perfis").classList.contains("on")) {
+      if (S.perfil && S.perfil.tipo !== "kids") {
+        telas("app");
+        render();
+      }
+      return;
+    }
+    if (!$("#app").classList.contains("on")) return;
+    const ant = S.stack.pop();
+    if (ant) {
+      S.view = ant;
+      return render();
+    }
+    if (((_a = S.view) == null ? void 0 : _a.view) !== "home") return ir("home", {}, true);
+    modal(`<h3>Sair do app?</h3><div class="m-btns"><button class="btn sec fx" id="mNao">Ficar</button><button class="btn grad fx" id="mSim">Sair</button></div>`, "#mNao");
+    $("#mNao").onclick = fecharModal;
+    $("#mSim").onclick = () => N && N.exit ? N.exit() : fecharModal();
+  }
+  window.__back = voltar;
+  function render() {
+    const { view, params } = S.view;
+    document.body.classList.toggle("menu-largo", S.tv && view === "home");
+    $$("#nav .nav-it").forEach((b) => b.classList.toggle("on", b.dataset.go === view || view === "live" && b.dataset.go === "tv" && document.body.classList.contains("mobile") || view === "detalhe" && b.dataset.go === params.t));
+    const v = $("#view");
+    v.scrollTop = 0;
+    v.innerHTML = "";
+    ({ home: telaHome, tv: telaTv, live: telaLive, vod: telaCatalogo, series: telaCatalogo, fav: telaFav, rec: telaRec, config: telaConfig, detalhe: telaDetalhe, busca: telaBusca })[view](v, params);
+    ativarIcones(v);
+    setTimeout(() => focoInicial(), 60);
+  }
+  const NOVO_DIAS = 15;
+  function cartaoPoster(it, extra = "") {
+    const novo = it.added && Date.now() / 1e3 - it.added < NOVO_DIAS * 86400;
+    const fav = favIds().has(chaveItem(it));
+    return `<button class="poster-card fx" data-k="${esc(chaveItem(it))}">
+    ${novo ? '<span class="badge b-new">NOVO</span>' : ""}${it.tag ? `<span class="badge b-lang">${esc(it.tag)}</span>` : fav ? `<span class="badge b-fav">\u2605</span>` : ""}
+    <img class="pimg ${it.img ? "" : "ph"}" loading="lazy" src="${esc(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <div class="meta"><div class="t">${esc(it.nome)}</div><div class="s">${it.nota ? `<span class="stars">\u2605 ${(+it.nota).toFixed(1).replace(".0", "")}</span>` : ""}<span>${it.t === "series" ? "S\xE9rie" : it.t === "vod" ? "Filme" : "Canal"}</span></div></div>${extra}</button>`;
+  }
+  function cartaoLargo(c) {
+    const pct = c.dur ? Math.min(100, Math.round(c.pos / c.dur * 100)) : 0;
+    return `<button class="wide-card fx" data-prog="${esc(c.chave)}">
+    <img class="wimg ${c.meta.t === "live" ? "contain" : ""} ${c.meta.img ? "" : "ph"}" loading="lazy" src="${esc(c.meta.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <span class="play">${ic("play")}</span>
+    <div class="meta"><div class="t">${esc(c.meta.nome)}</div><div class="s">${c.meta.sub ? esc(c.meta.sub) + " \xB7 " : ""}${c.dur ? "faltam " + fmtTempo(c.dur - c.pos) : ""}</div></div>
+    ${pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ""}</button>`;
+  }
+  const chaveItem = (it) => `${it.t}:${it.id}`;
+  const favIds = () => new Set(favs().map(chaveItem));
+  function ligarCartoes(raiz, fonte) {
+    $$(".poster-card", raiz).forEach((b) => b.onclick = () => abrirItem(fonte(b.dataset.k)));
+    $$(".wide-card", raiz).forEach((b) => b.onclick = () => continuar(b.dataset.prog));
+  }
+  function itemPorChave(k) {
+    var _a;
+    const [t, id] = k.split(":");
+    return ((_a = S.data[t]) == null ? void 0 : _a.porId.get(id)) || favs().find((f) => chaveItem(f) === k) || recentes().find((f) => chaveItem(f) === k);
+  }
+  function telaHome(v) {
+    var _a;
+    const s = S.sess;
+    if (S.tv) {
+      v.innerHTML = `<div class="hero" id="hero"><div class="slide on"><div class="bgimg sk"></div></div></div><div id="prev" class="prev"></div>`;
+      montarHero();
+      previa(S.prevAtual || "home");
+      Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null)]).then(() => {
+        var _a2;
+        if (((_a2 = S.view) == null ? void 0 : _a2.view) === "home") {
+          montarHero();
+          previa(S.prevAtual || "home");
+        }
+      });
+      return;
+    }
+    v.innerHTML = `${s.alerta && !slidePessoal() ? `<div class="alerta ${((_a = s.cliente) == null ? void 0 : _a.dias) < 0 ? "bad" : ""}"><span>\u23F0 ${esc(s.alerta)}</span><button class="btn sm grad fx" id="alRen">Renovar agora</button></div>` : ""}
+    <div class="hero" id="hero"><div class="slide on"><div class="bgimg sk"></div></div></div>
+    <div id="rows"><div class="loading"><span class="spin"></span> Carregando o seu cat\xE1logo\u2026</div></div>`;
+    if ($("#alRen")) $("#alRen").onclick = modalVencimento;
+    montarHero();
+    montarFileiras();
+    Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null)]).then(() => {
+      var _a2;
+      if (((_a2 = S.view) == null ? void 0 : _a2.view) !== "home") return;
+      montarHero();
+      montarFileiras();
+    });
+  }
+  const CORES_BANNER = { roxo: ["#7b2ff7", "#2a0f6b"], azul: ["#1f8bff", "#0b2a6b"], verde: ["#12b886", "#0b4d3c"], laranja: ["#ff8a00", "#7a2e00"], vermelho: ["#ff3b5c", "#6b0b1d"], rosa: ["#ff4fd8", "#5a0b6b"] };
+  function slidePessoal() {
+    var _a;
+    const c = (_a = S.sess) == null ? void 0 : _a.cliente;
+    if (!c || c.dias === null || c.dias === void 0 || c.dias > 5) return null;
+    const nome = String(c.nome || S.sess.usuario || "").trim().split(/\s+/)[0];
+    const quando = c.dias < 0 ? `venceu em ${dataBR(c.vencimento)}` : c.dias === 0 ? "vence hoje" : c.dias === 1 ? "vence amanh\xE3" : `vence em ${c.dias} dias (${dataBR(c.vencimento)})`;
+    return {
+      tipo: "texto",
+      cor: c.dias < 0 ? "vermelho" : c.dias <= 1 ? "laranja" : "roxo",
+      kicker: "Sua assinatura",
+      titulo: `Ol\xE1${nome ? ", " + nome : ""}!`,
+      subtitulo: `Seu plano ${quando}. Renove agora e continue assistindo sem interrup\xE7\xE3o.`,
+      botao: "Renovar agora",
+      acao: "renovar",
+      mascote: true
+    };
+  }
+  function acaoBanner(b) {
+    if (b.acao === "renovar") return modalVencimento();
+    if (b.acao === "zap") return zap(b.link || "Ol\xE1! Vi o aviso no app Coruja Connecta.");
+    if (b.acao === "tv") return ir("tv", {}, true);
+    if (b.acao === "link" && b.link) return abrirUrl(b.link);
+  }
+  function montarHero() {
+    var _a, _b, _c;
+    const el = $("#hero");
+    if (!el) return;
+    clearInterval(S.heroT);
+    const mobile = document.body.classList.contains("mobile");
+    const lista = (((_a = S.sess) == null ? void 0 : _a.banners) || S.cfg.banners || []).filter((b) => b.publico !== "kids");
+    const pessoal = slidePessoal();
+    const bs = [...pessoal ? [pessoal] : [], ...lista.filter((b) => b.publico !== "todos"), ...lista.filter((b) => b.publico === "todos")].filter((b) => b.tipo === "texto" || b.imagem_url).map((b) => ({ banner: b }));
+    const rec = [...((_b = S.data.vod) == null ? void 0 : _b.itens) || []].filter((i) => !i.adulto && i.img).sort((a, b) => b.added - a.added).slice(0, 4);
+    const recS = [...((_c = S.data.series) == null ? void 0 : _c.itens) || []].filter((i) => !i.adulto && i.img).sort((a, b) => b.added - a.added).slice(0, 2);
+    const slides = [...bs, ...[...rec, ...recS].slice(0, Math.max(2, 8 - bs.length)).map((i) => ({ it: i }))];
+    S.heroSlides = slides;
+    if (!slides.length) {
+      el.innerHTML = `<div class="slide on"><div class="bgimg blur" style="background-image:url(icon.png)"></div><div class="cap"><div class="kicker">Bem-vindo</div><h1>Coruja Connecta</h1><p>TV ao vivo, filmes e s\xE9ries em um s\xF3 lugar.</p></div></div>`;
+      return;
+    }
+    const htmlSlide = (sl, i) => {
+      const on = i ? "" : "on";
+      if (sl.banner && sl.banner.tipo === "texto") {
+        const b = sl.banner, [c1, c2] = CORES_BANNER[b.cor] || CORES_BANNER.roxo;
+        return `<div class="slide txt ${on}" style="--c1:${c1};--c2:${c2}"><div class="txtbg"><i></i><i></i></div>${b.mascote !== false ? '<div class="txtmasc"></div>' : ""}
+        <div class="cap">${b.kicker ? `<div class="kicker">${esc(b.kicker)}</div>` : ""}<h1>${esc(b.titulo)}</h1>${b.subtitulo ? `<p>${esc(b.subtitulo)}</p>` : ""}
+        ${b.botao && b.acao ? `<button class="btn light fx" data-b="${i}">${esc(b.botao)}</button>` : ""}</div></div>`;
+      }
+      if (sl.banner) {
+        const b = sl.banner, img = mobile && b.imagem_celular ? b.imagem_celular : b.imagem_url, ajusta = mobile && !b.imagem_celular;
+        return `<div class="slide banner ${ajusta ? "ajusta" : ""} ${on}">${ajusta ? `<div class="bgimg blur" style="background-image:url('${esc(img)}')"></div>` : ""}<div class="bgimg img" style="background-image:url('${esc(img)}')"></div>
+        ${b.botao && b.acao ? `<div class="cap bcap"><button class="btn grad fx" data-b="${i}">${esc(b.botao)}</button></div>` : ""}</div>`;
+      }
+      return `<div class="slide ${on}"><div class="bgimg ${sl.it.fundo ? "" : "blur"}" style="background-image:url('${esc(sl.it.fundo || sl.it.img)}')"></div>
+        ${sl.it.fundo ? "" : `<img class="poster" src="${esc(sl.it.img)}" alt="">`}
+        <div class="cap"><div class="kicker">${sl.it.t === "series" ? "S\xE9rie" : "Filme"} \xB7 novidade</div><h1>${esc(sl.it.nome)}</h1>${sl.it.plot ? `<p>${esc(sl.it.plot)}</p>` : ""}
+        <button class="btn grad fx" data-k="${esc(chaveItem(sl.it))}">${ic("play")} ${sl.it.t === "series" ? "Ver epis\xF3dios" : "Assistir"}</button></div></div>`;
+    };
+    el.innerHTML = slides.map(htmlSlide).join("") + (slides.length > 1 ? `<button class="dots fx" id="heroDots" aria-label="Trocar destaque">${slides.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</button>` : "");
+    $$("#hero [data-k]").forEach((b) => b.onclick = () => abrirItem(itemPorChave(b.dataset.k)));
+    $$("#hero [data-b]").forEach((b) => b.onclick = () => acaoBanner(slides[+b.dataset.b].banner));
+    S.heroI = 0;
+    if ($("#heroDots")) $("#heroDots").onclick = () => heroIr(1, false);
+    if (slides.length > 1) S.heroT = setInterval(() => {
+      if ($("#hero") && !$("#hero").contains(document.activeElement)) heroIr(1, false);
+    }, 7e3);
+  }
+  function heroIr(d, focar = true) {
+    const n = (S.heroSlides || []).length;
+    if (n < 2 || !$("#hero")) return;
+    S.heroI = (S.heroI + d + n) % n;
+    $$("#hero .slide").forEach((s, k) => s.classList.toggle("on", k === S.heroI));
+    $$("#hero .dots i").forEach((x, k) => x.classList.toggle("on", k === S.heroI));
+    if (focar) {
+      const b = $("#hero .slide.on .fx") || $("#heroDots");
+      b && b.focus({ preventScroll: true });
+    }
+  }
+  function listaContinuar() {
+    return Object.entries(prog()).map(([chave, p]) => __spreadValues({ chave }, p)).filter((p) => p.meta && p.pos > 6e4 && (!p.dur || p.pos < p.dur * 0.94)).sort((a, b) => b.ts - a.ts).slice(0, 20);
+  }
+  function montarFileiras() {
+    const el = $("#rows");
+    if (!el) return;
+    const cont = listaContinuar();
+    const vod = S.data.vod ? [...S.data.vod.itens].filter((i) => !i.adulto).sort((a, b) => b.added - a.added).slice(0, 24) : null;
+    const ser = S.data.series ? [...S.data.series.itens].filter((i) => !i.adulto).sort((a, b) => b.added - a.added).slice(0, 24) : null;
+    const fs = favs().slice(0, 20);
+    const recCanais = recentes().filter((r) => r.t === "live").slice(0, 12);
+    const top = S.data.vod ? [...S.data.vod.itens].filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24) : [];
+    const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
+    const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
+    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="wide-card fx" data-live="${esc(c.id)}"><img class="wimg contain" loading="lazy" src="${esc(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span class="play">${ic("play")}</span><div class="meta"><div class="t">${esc(c.nome)}</div><div class="s">Ao vivo</div></div></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
+    ativarIcones(el);
+    ligarCartoes(el, itemPorChave);
+    $$("[data-live]", el).forEach((b) => b.onclick = () => {
+      const c = recentes().find((r) => r.t === "live" && r.id === b.dataset.live);
+      c && escolherQualidade(c);
+    });
+  }
+  function telaCatalogo(v, params) {
+    const tipo = S.view.view;
+    const titulo = tipo === "vod" ? "Filmes" : "S\xE9ries";
+    v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1><span class="sp"></span>
+    <select class="sel fx" id="ord"><option value="rec">Adicionados recentemente</option><option value="az">Nome (A\u2013Z)</option><option value="nota">Mais bem avaliados</option></select></div>
+    <div class="chips" id="chips"></div><div class="grid" id="grade"><div class="loading"><span class="spin"></span> Carregando ${titulo.toLowerCase()}\u2026</div></div>`;
+    $("#ord").value = params.ord || "rec";
+    carregar(tipo).then((d) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== tipo) return;
+      const cats = d.cats.filter((c) => !(S.kids && !c.kids));
+      $("#chips").innerHTML = `<button class="chip fx ${!params.cat ? "on" : ""}" data-c="">Todos <small>${d.itens.filter((i) => !i.adulto).length}</small></button>` + cats.map((c) => `<button class="chip fx ${params.cat === c.id ? "on" : ""}" data-c="${esc(c.id)}">${c.adulto ? ic("lock") : ""}${esc(c.nome)}</button>`).join("");
+      ativarIcones($("#chips"));
+      $$("#chips .chip").forEach((b) => b.onclick = () => {
+        const c = d.cats.find((x) => x.id === b.dataset.c);
+        const abrir = () => {
+          params.cat = b.dataset.c || null;
+          $$("#chips .chip").forEach((x) => x.classList.toggle("on", x === b));
+          desenharGrade(d, params);
+        };
+        if (c && c.adulto && !S.liberadoAdulto) pedirPin("Conte\xFAdo protegido", () => {
+          S.liberadoAdulto = true;
+          abrir();
+        });
+        else abrir();
+      });
+      $("#ord").onchange = (e) => {
+        params.ord = e.target.value;
+        desenharGrade(d, params);
+      };
+      desenharGrade(d, params);
+    }).catch((e) => {
+      $("#grade").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar. ${esc(e.message)}<br><br><button class="btn sec fx" onclick="location.reload()">Tentar de novo</button></div>`;
+    });
+  }
+  function desenharGrade(d, params) {
+    let lista = params.cat ? d.itens.filter((i) => i.cats.includes(params.cat)) : d.itens.filter((i) => !i.adulto);
+    const ord = params.ord || "rec";
+    lista = [...lista].sort(ord === "az" ? (a, b) => a.nome.localeCompare(b.nome, "pt") : ord === "nota" ? (a, b) => b.nota - a.nota : (a, b) => b.added - a.added);
+    gradeInfinita($("#grade"), lista, (i) => cartaoPoster(i));
+  }
+  function gradeInfinita(el, lista, tpl, lote = 60) {
+    if (!lista.length) {
+      el.innerHTML = '<div class="empty">Nada por aqui ainda.</div>';
+      return;
+    }
+    el.innerHTML = "";
+    let n = 0;
+    const mapa = new Map(lista.map((i) => [chaveItem(i), i]));
+    const mais = () => {
+      const parte = lista.slice(n, n + lote);
+      n += parte.length;
+      el.insertAdjacentHTML("beforeend", parte.map(tpl).join(""));
+      ativarIcones(el);
+      $$(".poster-card:not([data-ok])", el).forEach((b) => {
+        b.dataset.ok = 1;
+        b.onclick = () => abrirItem(mapa.get(b.dataset.k));
+      });
+      if (n < lista.length) {
+        const s = document.createElement("div");
+        s.className = "sentinela";
+        el.appendChild(s);
+        obs.observe(s);
+      }
+    };
+    const obs = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) {
+        obs.unobserve(e.target);
+        e.target.remove();
+        mais();
+      }
+    }), { root: $("#view"), rootMargin: "800px" });
+    mais();
+  }
+  function telaLive(v, params) {
+    v.innerHTML = `<div class="chips mob-only" id="lChips"></div><div class="live"><div class="col cats" id="lCats"><div class="loading"><span class="spin"></span></div></div>
+    <div class="col" id="lList"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div><div class="col info" id="lInfo"></div></div>`;
+    if (!document.body.classList.contains("mobile")) $("#lChips").remove();
+    carregar("live").then((d) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "live") return;
+      const cats = [{ id: "", nome: "Todos os canais", n: d.itens.filter((i) => !i.adulto).length }, ...d.cats.map((c) => __spreadProps(__spreadValues({}, c), { n: d.itens.filter((i) => i.cats.includes(c.id)).length }))];
+      const html = cats.map((c) => `<button class="lcat fx ${(params.cat || "") === c.id ? "on" : ""}" data-c="${esc(c.id)}"><span>${c.adulto ? `<span class="lock">${ic("lock")}</span> ` : ""}${esc(c.nome)}</span><small>${c.n}</small></button>`).join("");
+      $("#lCats").innerHTML = html;
+      if ($("#lChips")) $("#lChips").innerHTML = cats.map((c) => `<button class="chip fx ${(params.cat || "") === c.id ? "on" : ""}" data-c="${esc(c.id)}">${c.adulto ? ic("lock") : ""}${esc(c.nome)}</button>`).join("");
+      ativarIcones(v);
+      $$("[data-c]", v).forEach((b) => b.onclick = () => {
+        const c = d.cats.find((x) => x.id === b.dataset.c);
+        const abrir = () => {
+          params.cat = b.dataset.c;
+          $$("[data-c]", v).forEach((x) => x.classList.toggle("on", x.dataset.c === params.cat));
+          listaCanais(d, params);
+        };
+        if (c && c.adulto && !S.liberadoAdulto) pedirPin("Conte\xFAdo protegido", () => {
+          S.liberadoAdulto = true;
+          abrir();
+        });
+        else abrir();
+      });
+      listaCanais(d, params);
+    }).catch((e) => {
+      $("#lList").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar os canais. ${esc(e.message)}</div>`;
+      $("#lCats").innerHTML = "";
+    });
+  }
+  function listaCanais(d, params) {
+    const lista = params.cat ? d.itens.filter((i) => i.cats.includes(params.cat)) : d.itens.filter((i) => !i.adulto);
+    const el = $("#lList");
+    el.innerHTML = "";
+    if (!lista.length) {
+      el.innerHTML = '<div class="empty">Nenhum canal nesta categoria.</div>';
+      return;
+    }
+    let n = 0;
+    const tpl = (c) => `<button class="ch fx" data-id="${esc(c.id)}"><img loading="lazy" src="${esc(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <div><div class="nm">${esc(c.nome)}</div><div class="qs">${c.vars.map((x) => `<span class="q ${x.q.startsWith("4K") ? "k4" : x.q.startsWith("FHD") ? "fhd" : ""}">${esc(x.q)}</span>`).join("")}</div></div></button>`;
+    const mais = () => {
+      const parte = lista.slice(n, n + 80);
+      n += parte.length;
+      el.insertAdjacentHTML("beforeend", parte.map(tpl).join(""));
+      $$(".ch:not([data-ok])", el).forEach((b) => {
+        b.dataset.ok = 1;
+        const c = d.porId.get(b.dataset.id);
+        b.onclick = () => document.body.classList.contains("mobile") || c.vars.length > 1 && !S.tv ? escolherQualidade(c) : S.tv ? b.classList.contains("on") ? escolherQualidade(c) : infoCanal(c, b) : escolherQualidade(c);
+        if (S.tv) b.addEventListener("focus", () => infoCanal(c, b));
+      });
+      if (n < lista.length) {
+        const s = document.createElement("div");
+        el.appendChild(s);
+        const o = new IntersectionObserver((es) => {
+          if (es[0].isIntersecting) {
+            o.disconnect();
+            s.remove();
+            mais();
+          }
+        }, { root: el, rootMargin: "600px" });
+        o.observe(s);
+      }
+    };
+    mais();
+    if (!document.body.classList.contains("mobile")) infoCanal(lista[0], null);
+  }
+  let epgT = null;
+  function infoCanal(c, btn) {
+    $$("#lList .ch.on").forEach((x) => x.classList.remove("on"));
+    btn && btn.classList.add("on");
+    const el = $("#lInfo");
+    if (!el) return;
+    el.innerHTML = `<div class="info-logo">${c.img ? `<img src="${esc(c.img)}" alt="">` : ic("tv")}</div><h2>${esc(c.nome)}</h2>
+    <p class="mut">Escolha a qualidade para assistir</p>
+    <div class="qbtns">${c.vars.map((x) => `<button class="qbtn fx" data-s="${esc(x.id)}"><span>${ic("play")} Assistir</span><span class="q ${x.q.startsWith("4K") ? "k4" : x.q.startsWith("FHD") ? "fhd" : ""}">${esc(x.q)}</span></button>`).join("")}</div>
+    <button class="btn sec sm fx" id="lFav">${favIds().has(chaveItem(c)) ? "\u2605 Nos favoritos" : "\u2606 Favoritar canal"}</button>
+    <div class="epg" id="epg"></div>`;
+    ativarIcones(el);
+    $$(".qbtn", el).forEach((b) => b.onclick = () => tocarCanal(c, b.dataset.s));
+    $("#lFav").onclick = () => {
+      $("#lFav").textContent = alternarFav(c) ? "\u2605 Nos favoritos" : "\u2606 Favoritar canal";
+    };
+    clearTimeout(epgT);
+    epgT = setTimeout(async () => {
+      try {
+        const r = await xt("get_short_epg", { stream_id: c.vars[0].id, limit: 4 });
+        const l = (r.epg_listings || []).slice(0, 4);
+        if (!l.length || !$("#epg")) return;
+        const dec = (s) => {
+          try {
+            return decodeURIComponent(escape(atob(s)));
+          } catch (e) {
+            return s;
+          }
+        };
+        const hora = (t) => new Date(+t * 1e3).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        $("#epg").innerHTML = '<h3 style="margin:18px 0 6px">Programa\xE7\xE3o</h3>' + l.map((p, i) => `<div><small>${i ? "" : "AGORA \xB7 "}${hora(p.start_timestamp)} \u2013 ${hora(p.stop_timestamp)}</small><b>${esc(dec(p.title))}</b></div>`).join("");
+      } catch (e) {
+      }
+    }, 350);
+  }
+  function escolherQualidade(c) {
+    if (c.vars.length === 1) return tocarCanal(c, c.vars[0].id);
+    modal(`<h3>${esc(c.nome)}</h3><p>Escolha a qualidade:</p><div class="qbtns">${c.vars.map((x) => `<button class="qbtn fx" data-s="${esc(x.id)}"><span>${ic("play")} Assistir</span><span class="q">${esc(x.q)}</span></button>`).join("")}</div>
+    <div class="m-btns">${podeEnviarTv() ? `<button class="btn sec fx" id="mTvC">${ic("cast")} Na TV</button>` : ""}<button class="btn sec fx" id="mFav">${favIds().has(chaveItem(c)) ? "\u2605 Favorito" : "\u2606 Favoritar"}</button><button class="btn sec fx" id="mX">Fechar</button></div>`, ".qbtn");
+    if ($("#mTvC")) $("#mTvC").onclick = () => enviarParaTv({ t: "live", id: c.vars[0].id, nome: c.nome });
+    $$("#modal .qbtn").forEach((b) => b.onclick = () => {
+      fecharModal();
+      tocarCanal(c, b.dataset.s);
+    });
+    $("#mX").onclick = fecharModal;
+    $("#mFav").onclick = () => {
+      $("#mFav").textContent = alternarFav(c) ? "\u2605 Favorito" : "\u2606 Favoritar";
+    };
+  }
+  function tocarCanal(c, sid) {
+    addRecente(c);
+    const lista = S.data.live && (S.data.live.tv || S.data.live.itens) || [];
+    const i = lista.findIndex((x) => x.id === c.id || x.vars && x.vars.some((v2) => v2.id === sid));
+    S.zap = { lista, i: i < 0 ? 0 : i };
+    const v = c.vars.find((x) => x.id === sid) || c.vars[0];
+    tocar(urlStream("live", sid), `${c.nome} \xB7 ${v.q}`, true, null, 0);
+  }
+  const GRUPOS_TV = [
+    ["abertos", "Abertos", /\b(GLOBO(?!\s*NEWS|PLAY)|SBT|RECORD(?!\s*NEWS)|BAND(?!\s*(NEWS|SPORTS?))|REDE ?TV|CULTURA|TV BRASIL|GAZETA|APARECIDA|CANCAO NOVA|REDE VIDA|RIT\b|TV CAMARA|TV SENADO|TV JUSTICA|NOVO TEMPO|EPTV|RBS|TV TEM|INTER ?TV|NSC|TV ANHANGUERA|TV BAHIA|TV VANGUARDA|ABERTO)/],
+    ["esportes", "Esportes", /(ESPN|SPORT|PREMIERE|COMBATE|CAZE|DAZN|UFC|NBA|NFL|FUTEBOL|ESPORTE|ELEVEN|GOAL|FIGHT|PPV|BRASILEIRAO|PAULISTAO|CHAMPIONS|COPA)/],
+    ["noticias", "Not\xEDcias", /(NEWS|CNN|JOVEM PAN|NOTICIA|JORNAL)/],
+    ["infantil", "Infantil", /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|TV RA ?TIM ?BUM|JUNIOR|JR\b)/],
+    ["filmes", "Filmes e s\xE9ries", /(TELECINE|HBO|\bMAX\b|TNT|SPACE|AXN|SONY|WARNER|UNIVERSAL|MEGAPIX|PARAMOUNT|STAR ?CHANNEL|\bFX\b|CINEMAX|\bAMC\b|A ?& ?E|TCM|CANAL BRASIL|FILME|CINE|SERIE|STUDIO|PRIME BOX|MOVIE)/],
+    ["docs", "Document\xE1rios", /(DISCOVERY|NAT ?GEO|NATIONAL GEOGRAPHIC|HISTORY|ANIMAL PLANET|\bH2\b|SCIENCE|DOCUMENT|SMITHSONIAN|CURTA)/],
+    ["variedades", "Variedades", /(GNT|MULTISHOW|VIVA|TLC|HGTV|\bE!|FOOD|LIFETIME|\bOFF\b|\bBIS\b|MTV|COMEDY|WOOHOO|ARTE ?1|MUSIC|MUSICA|FASHION|TRAVEL|RECORD NEWS)/]
+  ];
+  const ORDEM_ABERTOS = ["GLOBO", "SBT", "RECORD", "BAND", "REDE TV", "REDETV", "CULTURA", "TV BRASIL", "GAZETA"];
+  const semAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+  function chaveTv(nome) {
+    return semAcento(nome).toUpperCase().replace(/^\s*[\[(|]?\s*(BR|PT|BRA|BRASIL|BRAZIL)\s*[\])|:\-]+\s*/, "").replace(/[^\w&!+ ]+/g, " ").replace(/\b(ALT|ALTERNATIVO|BACKUP|OPCAO|OP|HDR|60 ?FPS|FPS|24H|24 HORAS|AO VIVO|CANAL)\b/g, " ").replace(/\bSAO PAULO\b/g, "SP").replace(/\bRIO DE JANEIRO\b/g, "RJ").replace(/\bMINAS GERAIS\b/g, "MG").replace(/\bTV\s+/g, "TV ").replace(/\s+/g, " ").trim();
+  }
+  function grupoTv(chave, catNomes) {
+    for (const [id, , re] of GRUPOS_TV) if (re.test(chave)) return id;
+    const cat = semAcento(catNomes).toUpperCase();
+    for (const [id, , re] of GRUPOS_TV) if (re.test(cat)) return id;
+    return "outros";
+  }
+  function canaisTv(d) {
+    if (d.tv) return d.tv;
+    const nomeCat = new Map(d.cats.map((c) => [c.id, c.nome]));
+    const mapa = /* @__PURE__ */ new Map();
+    for (const c of d.itens) {
+      if (c.adulto || ehAdulto(c.nome)) continue;
+      const k = chaveTv(c.nome);
+      if (!k) continue;
+      if (!mapa.has(k)) mapa.set(k, __spreadProps(__spreadValues({}, c), { nome: c.nome, vars: [], k, grupo: grupoTv(k, c.cats.map((i) => nomeCat.get(i) || "").join(" ")) }));
+      const g = mapa.get(k);
+      if (!g.img && c.img) g.img = c.img;
+      if (c.nome.length < g.nome.length) g.nome = c.nome;
+      for (const v of c.vars) if (!g.vars.some((x) => x.id === v.id)) g.vars.push(v);
+    }
+    const lista = [...mapa.values()];
+    lista.forEach((g) => {
+      g.vars.sort((a, b) => a.ordem - b.ordem);
+      g.id = g.vars[0].id;
+    });
+    const peso = (g) => {
+      if (g.grupo !== "abertos") return 99;
+      const i = ORDEM_ABERTOS.findIndex((n) => g.k.startsWith(n));
+      return i < 0 ? 50 : i;
+    };
+    lista.sort((a, b) => peso(a) - peso(b) || a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
+    return d.tv = lista;
+  }
+  function telaTv(v, params) {
+    v.innerHTML = `<div class="cat-head"><h1>TV</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
+    <button class="btn sec sm fx" id="tvCats">${ic("tv")} Ver por categoria</button></div>
+    <div class="chips" id="tvChips"></div><div class="tvgrid" id="tvGrade"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div>`;
+    $("#tvCats").onclick = () => ir("live");
+    carregar("live").then((d) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
+      const todos = canaisTv(d);
+      $("#tvN").textContent = `${todos.length} canais`;
+      const grupos = [["", "Todos"], ...GRUPOS_TV.map(([id, nome]) => [id, nome]), ["outros", "Outros"]].map(([id, nome]) => ({ id, nome, n: id ? todos.filter((c) => c.grupo === id).length : todos.length })).filter((g) => g.n);
+      if (params.g === void 0) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
+      $("#tvChips").innerHTML = grupos.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("");
+      $$("#tvChips .chip").forEach((b) => b.onclick = () => {
+        params.g = b.dataset.g;
+        $$("#tvChips .chip").forEach((x) => x.classList.toggle("on", x === b));
+        gradeTv(todos, params);
+      });
+      gradeTv(todos, params);
+    }).catch((e) => {
+      $("#tvGrade").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar os canais. ${esc(e.message)}</div>`;
+    });
+  }
+  function gradeTv(todos, params) {
+    const lista = params.g ? todos.filter((c) => c.grupo === params.g) : todos;
+    const el = $("#tvGrade");
+    el.innerHTML = "";
+    if (!lista.length) {
+      el.innerHTML = '<div class="empty">Nenhum canal neste grupo.</div>';
+      return;
+    }
+    const porK = new Map(lista.map((c) => [c.k, c]));
+    let n = 0;
+    const tpl = (c) => `<button class="tvc fx" data-k="${esc(c.k)}"><span class="tvlogo"><img loading="lazy" src="${esc(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
+    <span class="tvnm">${esc(c.nome)}</span>${c.vars[0].q !== "Padr\xE3o" ? `<span class="q ${c.vars[0].q.startsWith("4K") ? "k4" : c.vars[0].q.startsWith("FHD") ? "fhd" : ""}">${esc(c.vars[0].q)}</span>` : ""}</button>`;
+    const mais = () => {
+      const parte = lista.slice(n, n + 90);
+      n += parte.length;
+      el.insertAdjacentHTML("beforeend", parte.map(tpl).join(""));
+      $$(".tvc:not([data-ok])", el).forEach((b) => {
+        b.dataset.ok = 1;
+        b.onclick = () => tocarCanal(porK.get(b.dataset.k), porK.get(b.dataset.k).vars[0].id);
+      });
+      if (n < lista.length) {
+        const s = document.createElement("div");
+        s.className = "tvfim";
+        el.appendChild(s);
+        const o = new IntersectionObserver((es) => {
+          if (es[0].isIntersecting) {
+            o.disconnect();
+            s.remove();
+            mais();
+          }
+        }, { root: $("#view"), rootMargin: "700px" });
+        o.observe(s);
+      }
+    };
+    mais();
+  }
+  let apTimer = null;
+  function vigiarAparelho() {
+    clearInterval(apTimer);
+    apTimer = setInterval(() => {
+      if (S.sess) registrarAparelho();
+    }, 18e4);
+  }
+  function tratarAparelho(r) {
+    if (!r || !S.sess) return;
+    if (r.bloqueado) return telaBloqueado();
+    if ($("#bloq").classList.contains("on")) {
+      telas("perfis");
+      telaPerfis();
+    }
+    if (r.msg) mostrarMensagem(r.msg);
+    if (r.comando) executarComando(r.comando);
+  }
+  function mostrarMensagem(m) {
+    const t = typeof m === "string" ? { texto: m } : m;
+    if (S.msgVista === (t.id || t.texto)) return;
+    S.msgVista = t.id || t.texto;
+    modal(`<div class="msg-k">\u{1F4AC} MENSAGEM DA CORUJA</div><h3>${esc(t.titulo || "Ol\xE1!")}</h3><p style="white-space:pre-line">${esc(t.texto || "")}</p><div class="m-btns"><button class="btn grad fx" id="mMsgOk">Entendi</button></div>`, "#mMsgOk");
+    $("#mMsgOk").onclick = () => {
+      fecharModal();
+      fn({ acao: "msg_lida", device_id: devId() }).catch(() => {
+      });
+    };
+  }
+  function executarComando(c) {
+    var _a;
+    if (c === "atualizar_lista") {
+      S.data = {};
+      toast("Atualizando a lista\u2026");
+      ["live", "vod", "series"].forEach((t) => carregar(t).catch(() => {
+      }));
+    } else if (c === "limpar_cache") {
+      S.data = {};
+      ["prog", "recentes"].forEach((k) => store.del(k));
+      toast("Mem\xF3ria do app limpa");
+      carregar("live").catch(() => {
+      });
+    } else if (c === "desconectar") {
+      store.del("login");
+      S.sess = null;
+      S.data = {};
+      N && N.playerCmd && N.playerCmd("fechar");
+      abrirLogin();
+      toast("O suporte desconectou este aparelho. Entre de novo.");
+    } else if (c === "forcar_atualizacao") {
+      if ((_a = S.cfg) == null ? void 0 : _a.app) telaAtualizar(true);
+    }
+  }
+  function telaBloqueado() {
+    try {
+      N && N.playerCmd && N.playerCmd("fechar");
+    } catch (e) {
+    }
+    telas("bloq");
+    $("#bqZap").onclick = () => zap(`Ol\xE1! Meu app Coruja Connecta est\xE1 bloqueado. C\xF3digo do aparelho: ${S.codigo || ""}`);
+  }
+  let testeTimer = null;
+  function vigiarTeste() {
+    clearInterval(testeTimer);
+    const conferir = () => {
+      var _a;
+      if (!((_a = S.sess) == null ? void 0 : _a.teste_fim)) return clearInterval(testeTimer);
+      const falta = new Date(S.sess.teste_fim).getTime() - Date.now();
+      $$(".teste-falta").forEach((e) => e.textContent = falta > 0 ? `Teste gr\xE1tis \xB7 faltam ${Math.floor(falta / 36e5)}h${String(Math.floor(falta / 6e4) % 60).padStart(2, "0")}` : "");
+      if (falta <= 0) {
+        clearInterval(testeTimer);
+        store.set("teste_usado", true);
+        store.del("login");
+        telaFimTeste();
+      }
+    };
+    conferir();
+    testeTimer = setInterval(conferir, 3e4);
+  }
+  function telaFimTeste() {
+    try {
+      N && N.playerCmd && N.playerCmd("fechar");
+    } catch (e) {
+    }
+    S.sess = null;
+    telas("fimteste");
+    $("#ftZap").onclick = () => zap(`Ol\xE1! Fiz o teste gr\xE1tis da Coruja Connecta e quero assinar. C\xF3digo do aparelho: ${S.codigo || ""}`);
+    $("#ftCliente").onclick = abrirLogin;
+  }
+  function abrirControle() {
+    var _a, _b, _c, _d;
+    const canal = (_b = (_a = S.sess) == null ? void 0 : _a.aparelho) == null ? void 0 : _b.canal, site = (_d = (_c = S.cfg) == null ? void 0 : _c.app) == null ? void 0 : _d.site_url;
+    if (!canal || !site || !window.qrcode) return toast("Controle indispon\xEDvel agora");
+    const url = `${site}/controle.html?c=${canal}`;
+    const q = qrcode(0, "M");
+    q.addData(url);
+    q.make();
+    modal(`<h3>\u{1F4F1} Controle pelo celular</h3><p>Aponte a c\xE2mera do celular para o QR Code. O celular vira o controle desta TV e voc\xEA pode digitar a busca por ele.</p><div class="qr-box" style="margin:10px auto">${q.createSvgTag({ cellSize: 5, margin: 0, scalable: true })}</div><div class="m-btns"><button class="btn grad fx" id="mOk">Fechar</button></div>`, "#mOk");
+    $("#mOk").onclick = fecharModal;
+  }
+  function teclaRemota(k, v) {
+    var _a;
+    if (k === "texto") {
+      fecharModal();
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "busca") ir("busca");
+      setTimeout(() => {
+        const i = $("#view input");
+        if (i) {
+          i.value = v || "";
+          i.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }, 150);
+      return;
+    }
+    if (N && N.playerCmd && ["playpause", "rew", "ff", "back", "home", "ok"].includes(k) && N.playerCmd(k)) return;
+    if (k === "chup" || k === "chdown") return window.__zap && window.__zap(k === "chup" ? 1 : -1);
+    if (k === "home") {
+      fecharModal();
+      if (S.sess && $("#app").classList.contains("on")) return ir("home", {}, true);
+      return;
+    }
+    if (k === "ok") {
+      const a = document.activeElement;
+      if (a && a !== document.body) a.click();
+      else focoInicial();
+      return;
+    }
+    const mapa = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", back: "Escape" };
+    if (mapa[k]) document.dispatchEvent(new KeyboardEvent("keydown", { key: mapa[k], bubbles: true }));
+  }
+  window.__zap = (d) => {
+    const z = S.zap;
+    if (!z || !z.lista || !z.lista.length) return;
+    z.i = (z.i + d + z.lista.length) % z.lista.length;
+    const c = z.lista[z.i], id = c.vars ? c.vars[0].id : c.id;
+    addRecente(c);
+    const url = urlStream("live", id);
+    if (N && N.trocar) N.trocar(url, c.nome);
+    else tocar(url, c.nome, true, null, 0);
+  };
+  const RT = () => C.SUPABASE_URL.replace(/^http/, "ws") + "/realtime/v1/websocket?apikey=" + C.SUPABASE_KEY + "&vsn=1.0.0";
+  let rtWs = null, rtHb = null;
+  function ouvirCelular(canal) {
+    try {
+      if (rtWs) rtWs.close();
+    } catch (e) {
+    }
+    clearInterval(rtHb);
+    let ref = 1;
+    const ws = new WebSocket(RT());
+    rtWs = ws;
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ topic: "realtime:" + canal, event: "phx_join", payload: { config: { broadcast: { self: false }, presence: { key: "" }, postgres_changes: [] } }, ref: String(ref++) }));
+      rtHb = setInterval(() => {
+        try {
+          ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
+        } catch (e) {
+        }
+      }, 25e3);
+    };
+    ws.onmessage = (ev) => {
+      let m;
+      try {
+        m = JSON.parse(ev.data);
+      } catch (e) {
+        return;
+      }
+      if (m.event !== "broadcast" || !m.payload) return;
+      const tipo = m.payload.event, d = m.payload.payload || {};
+      if (tipo === "tocar" && S.tv) receberNaTv(d);
+      else if (tipo === "tecla") teclaRemota(d.k, d.v);
+      else if (tipo === "cmd") {
+        if (d.c === "bloquear") telaBloqueado();
+        else if (d.c === "aviso") registrarAparelho();
+        else executarComando(d.c);
+      } else if (tipo === "msg") mostrarMensagem(d);
+    };
+    ws.onclose = () => {
+      clearInterval(rtHb);
+      if (rtWs === ws && S.sess) setTimeout(() => S.sess && ouvirCelular(canal), 5e3);
+    };
+  }
+  async function receberNaTv(c) {
+    if (!S.sess || !c.t) return;
+    toast(`\u{1F4F2} Recebido do celular: ${c.nome || ""}`);
+    if ($("#kids").classList.contains("on")) return toast("Saia do modo Kids para assistir o que veio do celular");
+    if (c.t === "live") return tocar(urlStream("live", c.id), c.nome, true, null, 0);
+    const p = prog();
+    if (!p[c.chave] || (p[c.chave].ts || 0) < (c.ts || 0)) {
+      p[c.chave] = { pos: c.pos || 0, dur: c.dur || 0, meta: c.meta, ts: c.ts || Date.now() };
+      store.set("prog", p);
+    } else {
+      p[c.chave].pos = c.pos || 0;
+      store.set("prog", p);
+    }
+    continuar(c.chave);
+  }
+  let tvsCache = null;
+  async function enviarParaTv(c) {
+    var _a;
+    if (!((_a = S.sess) == null ? void 0 : _a.token)) return toast("Entre de novo para usar esta fun\xE7\xE3o");
+    let tvs;
+    try {
+      tvs = tvsCache && Date.now() - tvsCache.t < 6e4 ? tvsCache.l : (await fn({ acao: "tvs", token: S.sess.token, meu_codigo: S.codigo })).tvs;
+      tvsCache = { t: Date.now(), l: tvs };
+    } catch (e) {
+      return toast(e.message);
+    }
+    if (!tvs.length) return modal(`<h3>\u{1F4FA} Nenhuma TV encontrada</h3><p>Abra o app Coruja Connecta na sua TV ou TV Box, entrando com esta mesma conta (${esc(S.sess.usuario)}). Depois volte aqui e toque de novo em "Na TV".</p><div class="m-btns"><button class="btn grad fx" id="mOk">Entendi</button></div>`, "#mOk"), $("#mOk").onclick = fecharModal;
+    const mandar = async (tv) => {
+      try {
+        const r = await fetch(C.SUPABASE_URL + "/realtime/v1/api/broadcast", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: C.SUPABASE_KEY, Authorization: "Bearer " + C.SUPABASE_KEY },
+          body: JSON.stringify({ messages: [{ topic: tv.canal, event: "tocar", payload: c }] })
+        });
+        if (!r.ok) throw 0;
+        fecharModal();
+        toast("\u{1F4FA} Enviado! J\xE1 est\xE1 abrindo na TV. Seu celular est\xE1 livre.");
+      } catch (e) {
+        toast("N\xE3o consegui falar com a TV. Ela est\xE1 ligada com o app aberto?");
+      }
+    };
+    if (tvs.length === 1) return mandar(tvs[0]);
+    modal(`<h3>Em qual TV?</h3><div class="qbtns">${tvs.map((t, i) => `<button class="qbtn fx" data-i="${i}"><span>\u{1F4FA} ${esc(t.modelo || "TV " + t.codigo)}</span><span class="mut">visto ${new Date(t.visto_em).toLocaleDateString("pt-BR")}</span></button>`).join("")}</div><div class="m-btns"><button class="btn sec fx" id="mX">Cancelar</button></div>`, ".qbtn");
+    $$("#modal .qbtn").forEach((b) => b.onclick = () => mandar(tvs[+b.dataset.i]));
+    $("#mX").onclick = fecharModal;
+  }
+  const podeEnviarTv = () => {
+    var _a;
+    return !S.tv && !!((_a = S.sess) == null ? void 0 : _a.token);
+  };
+  function pacoteFilme(it, pos) {
+    const k = chaveFilme(it);
+    return { t: "vod", chave: k, nome: it.nome, pos: pos || 0, ts: Date.now(), meta: { t: "vod", id: it.id, nome: it.nome, img: it.img, ext: it.ext, srv: S.sess.servidor.id } };
+  }
+  function pacoteEp(serie, e, t, pos) {
+    var _a;
+    const k = chaveEp(serie.nome, t, e.episode_num);
+    return { t: "ep", chave: k, nome: `${serie.nome} \xB7 T${t} E${e.episode_num}`, pos: pos || 0, ts: Date.now(), meta: { t: "ep", id: String(e.id), nome: serie.nome, sub: `T${t} \xB7 E${e.episode_num}`, temp: String(t), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } } };
+  }
+  function previa(id) {
+    var _a;
+    const el = $("#prev");
+    if (!el) return;
+    S.prevAtual = id;
+    const capas = (lista, n = 10) => `<div class="prail">${lista.slice(0, n).map((i) => cartaoPoster(i)).join("")}</div>`;
+    const novos = (t) => S.data[t] ? [...S.data[t].itens].filter((i) => !i.adulto && i.img).sort((a, b) => b.added - a.added) : [];
+    const hoje = (t) => novos(t).filter((i) => i.added && Date.now() / 1e3 - i.added < 86400).length;
+    const cab = (k, h, sub) => `<div class="pk">${k}</div><h2 class="ph2">${h}</h2>${sub ? `<p class="pp">${sub}</p>` : ""}`;
+    if (id === "home") {
+      const cont = listaContinuar();
+      el.innerHTML = cont.length ? cab("CONTINUAR", "De onde voc\xEA parou", "") + `<div class="prail">${cont.slice(0, 8).map(cartaoLargo).join("")}</div>` : cab("NOVIDADES", "Chegou agora na Coruja", "") + capas(novos("vod"));
+    } else if (id === "tv") {
+      const rc = recentes().filter((r) => r.t === "live");
+      const n = S.data.live ? S.data.live.tv ? S.data.live.tv.length : canaisTv(S.data.live).length : 0;
+      el.innerHTML = cab("AO VIVO", n ? `${n} canais, cada um uma vez s\xF3` : "Canais ao vivo", "Aperte OK para abrir a TV.") + (rc.length ? `<div class="prail">${rc.slice(0, 8).map((c) => `<button class="pch fx" data-live="${esc(c.id)}"><img src="${esc(c.img || "icon.png")}" onerror="this.src='icon.png'" alt=""><span>${esc(c.nome)}</span></button>`).join("")}</div>` : "");
+      $$("#prev [data-live]").forEach((b) => b.onclick = () => abrirItem(rc.find((x) => String(x.id) === b.dataset.live)));
+    } else if (id === "vod" || id === "series") {
+      const t = id, nome = t === "vod" ? "filmes" : "s\xE9ries", qtd = S.data[t] ? S.data[t].itens.length : 0, h = hoje(t);
+      el.innerHTML = cab(`${nome.toUpperCase()}${qtd ? " \xB7 " + qtd.toLocaleString("pt-BR") + " T\xCDTULOS" : ""}`, h ? `Chegaram ${h} ${nome} hoje` : `${nome[0].toUpperCase() + nome.slice(1)} mais novos`, "Aperte OK para ver tudo.") + capas(novos(t));
+    } else if (id === "fav") {
+      const f = favs();
+      el.innerHTML = cab("MINHA LISTA", f.length ? `${f.length} guardados` : "Sua lista est\xE1 vazia", f.length ? "" : "Dentro de um filme, s\xE9rie ou canal, use \u2606 Favoritar para guardar aqui.") + (f.length ? capas(f) : "");
+    } else if (id === "busca") {
+      el.innerHTML = cab("BUSCAR", "Procure por nome", "Filmes, s\xE9ries e canais de uma vez s\xF3.");
+    } else if (id === "config") {
+      const venc = (_a = S.sess.cliente) == null ? void 0 : _a.vencimento;
+      el.innerHTML = cab("AJUSTES", "Sua conta e o aparelho", `${venc ? "Assinatura ativa at\xE9 " + dataBR(venc) + " \xB7 " : ""}C\xF3digo do aparelho: ${esc(S.codigo || "")}`);
+    }
+    ativarIcones(el);
+    $$("#prev [data-k]").forEach((b) => b.onclick = () => abrirItem(itemPorChave(b.dataset.k)));
+    $$("#prev .wide-card").forEach((b) => b.onclick = () => continuar(b.dataset.prog));
+  }
+  const CORES_PERFIL = { azul: ["#22d3ff", "#3b6bff"], roxo: ["#b026ff", "#4b1d9e"], verde: ["#12b886", "#0b4d3c"], laranja: ["#ffb020", "#c2410c"], rosa: ["#ff4fd8", "#8a1f7a"], kids: ["#ffd23f", "#ff4fd8"] };
+  function avatar(p, tam = "") {
+    const [a, b] = CORES_PERFIL[p.cor] || CORES_PERFIL.azul;
+    return `<span class="av ${tam}" style="background:linear-gradient(135deg,${a},${b})">${p.tipo === "kids" ? "\u{1F9F8}" : esc((p.nome || "?").trim()[0] || "?").toUpperCase()}</span>`;
+  }
+  async function carregarPerfis(r) {
+    try {
+      r = r || await fn({ acao: "perfis", token: S.sess.token });
+      S.perfis = r.perfis;
+      store.set("perfis_" + S.sess.usuario, r.perfis);
+    } catch (e) {
+      S.perfis = store.get("perfis_" + S.sess.usuario, null) || [{ id: "local", nome: "Principal", tipo: "normal", cor: "azul" }, { id: "kids", nome: "Kids", tipo: "kids", cor: "kids" }];
+    }
+  }
+  function telaPerfis(gerenciar = false) {
+    clearInterval(S.heroT);
+    telas("perfis");
+    $("#pfTitulo").textContent = gerenciar ? "Gerenciar perfis" : "Quem vai assistir?";
+    $("#pfLista").innerHTML = S.perfis.map((p, i) => `<button class="pf fx" data-i="${i}">${avatar(p)}${gerenciar ? '<span class="pf-ed">\u270E</span>' : ""}<b>${esc(p.nome)}</b>${p.tipo === "kids" ? "<small>s\xF3 infantil</small>" : p.pin ? "<small>\u{1F512} com PIN</small>" : ""}</button>`).join("") + (S.perfis.length < 6 ? `<button class="pf fx" id="pfNovo"><span class="av add">+</span><b>Novo perfil</b></button>` : "");
+    $("#pfGer").textContent = gerenciar ? "Pronto" : "Gerenciar perfis";
+    $("#pfGer").onclick = () => telaPerfis(!gerenciar);
+    $$("#pfLista .pf[data-i]").forEach((b) => b.onclick = () => {
+      const p = S.perfis[+b.dataset.i];
+      gerenciar ? editarPerfil(p) : entrarPerfil(p);
+    });
+    if ($("#pfNovo")) $("#pfNovo").onclick = () => editarPerfil(null);
+    setTimeout(() => {
+      var _a;
+      return (_a = $("#pfLista .pf")) == null ? void 0 : _a.focus();
+    }, 60);
+  }
+  function entrarPerfil(p, direto) {
+    const abrir = () => {
+      S.perfil = p;
+      store.set("perfil", p.id);
+      S.prevAtual = "home";
+      if (p.tipo === "kids") {
+        S.kids = true;
+        store.set("kids", true);
+        return abrirKids();
+      }
+      S.kids = false;
+      store.set("kids", false);
+      montarApp();
+      telas("app");
+      ir("home", {}, true);
+      baixarProgresso();
+    };
+    if (p.pin && !direto) pedirPin(`Perfil ${p.nome}`, abrir);
+    else abrir();
+  }
+  function editarPerfil(p) {
+    const novo = !p;
+    p = p || { nome: "", tipo: "normal", cor: "roxo", pin: false };
+    modal(`<h3>${novo ? "Novo perfil" : "Editar perfil"}</h3>
+    <label class="field"><span>Nome</span><input id="pfNome" class="fx" maxlength="20" value="${esc(p.nome)}"></label>
+    <div class="pf-cores">${Object.keys(CORES_PERFIL).filter((c) => c !== "kids").map((c) => `<button class="fx pf-cor ${p.cor === c ? "on" : ""}" data-c="${c}" style="background:linear-gradient(135deg,${CORES_PERFIL[c].join(",")})"></button>`).join("")}</div>
+    <div class="qbtns"><button class="qbtn fx" id="pfTipo"><span>${p.tipo === "kids" ? "\u{1F9F8} Perfil Kids (s\xF3 infantil)" : "\u{1F3AC} Perfil normal"}</span><span class="mut">trocar</span></button>
+    ${p.tipo === "kids" ? "" : `<button class="qbtn fx" id="pfPin"><span>${p.pin ? "\u{1F512} Pede PIN para entrar" : "\u{1F513} Entra sem PIN"}</span><span class="mut">trocar</span></button>`}</div>
+    <div class="m-btns">${novo ? "" : '<button class="btn sec fx" id="pfDel">Excluir</button>'}<button class="btn sec fx" id="pfX">Cancelar</button><button class="btn grad fx" id="pfOk">Salvar</button></div>`, "#pfNome");
+    let cor = p.cor, tipo = p.tipo, pin2 = !!p.pin;
+    $$(".pf-cor").forEach((b) => b.onclick = () => {
+      cor = b.dataset.c;
+      $$(".pf-cor").forEach((x) => x.classList.toggle("on", x === b));
+    });
+    $("#pfTipo").onclick = () => {
+      tipo = tipo === "kids" ? "normal" : "kids";
+      $("#pfTipo span").textContent = tipo === "kids" ? "\u{1F9F8} Perfil Kids (s\xF3 infantil)" : "\u{1F3AC} Perfil normal";
+    };
+    if ($("#pfPin")) $("#pfPin").onclick = () => {
+      pin2 = !pin2;
+      $("#pfPin span").textContent = pin2 ? "\u{1F512} Pede PIN para entrar" : "\u{1F513} Entra sem PIN";
+    };
+    $("#pfX").onclick = fecharModal;
+    const salvar = async (acao, extra) => {
+      try {
+        const r = await fn(__spreadValues({ acao, token: S.sess.token }, extra));
+        await carregarPerfis(r);
+        fecharModal();
+        telaPerfis(true);
+      } catch (e) {
+        toast(e.message);
+      }
+    };
+    $("#pfOk").onclick = () => {
+      const nome = $("#pfNome").value.trim();
+      if (!nome) return toast("Escreva um nome");
+      salvar("perfil_salvar", { perfil: { id: p.id, nome, tipo, cor: tipo === "kids" ? "kids" : cor, pin: tipo === "kids" ? false : pin2 } });
+    };
+    if ($("#pfDel")) $("#pfDel").onclick = () => pedirPin("Excluir perfil", () => salvar("perfil_excluir", { id: p.id }));
+  }
+  async function abrirItem(it) {
+    if (!it) return;
+    if (it.t === "live") {
+      const d = await carregar("live").catch(() => null);
+      return escolherQualidade((d == null ? void 0 : d.porId.get(it.id)) || __spreadProps(__spreadValues({}, it), { vars: it.vars || [{ q: "Padr\xE3o", id: it.id }] }));
+    }
+    if (it.adulto && !S.liberadoAdulto) return pedirPin("Conte\xFAdo protegido", () => {
+      S.liberadoAdulto = true;
+      abrirItem(it);
+    });
+    if ($("#kids").classList.contains("on")) return kidsDetalhe(it);
+    ir("detalhe", { t: it.t, id: it.id, it });
+  }
+  function telaDetalhe(v, { it }) {
+    addRecente(it);
+    const fav = favIds().has(chaveItem(it));
+    v.innerHTML = `<div class="detail"><div class="d-bg ${it.fundo ? "" : "blur"}" id="dBg" style="background-image:url('${esc(it.fundo || it.img)}')"></div>
+    <div class="d-body"><img class="d-poster ${it.img ? "" : "ph"}" src="${esc(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <div class="d-info"><h1>${esc(it.nome)}</h1><div class="d-meta" id="dMeta">${it.tag ? `<span class="pill">${esc(it.tag)}</span>` : ""}${it.nota ? `<span class="stars">\u2605 ${(+it.nota).toFixed(1)}</span>` : ""}<span class="mut">Carregando detalhes\u2026</span></div>
+    <p class="d-plot" id="dPlot">${esc(it.plot || "")}</p>
+    <div class="d-btns" id="dBtns"></div></div></div>
+    <div class="seasons" id="dSeasons"></div><div class="eps" id="dEps"></div></div>`;
+    const favBtn = `<button class="btn glass fx" id="dFav">${fav ? "\u2605 Favorito" : "\u2606 Favoritar"}</button>`;
+    if (it.t === "vod") {
+      const p = prog()[chaveFilme(it)];
+      const tem = p && p.pos > 6e4 && (!p.dur || p.pos < p.dur * 0.94);
+      const tvBtn = podeEnviarTv() ? `<button class="btn glass fx" id="dTv">${ic("cast")} Na TV</button>` : "";
+      $("#dBtns").innerHTML = tem ? `<button class="btn grad fx" id="dCont">${ic("play")} Continuar \xB7 ${fmtTempo(p.pos)}</button><button class="btn glass fx" id="dIni">Do in\xEDcio</button>${tvBtn}${favBtn}` : `<button class="btn grad fx" id="dPlay">${ic("play")} Assistir</button>${tvBtn}${favBtn}`;
+      if ($("#dTv")) $("#dTv").onclick = () => enviarParaTv(pacoteFilme(it, tem ? p.pos : 0));
+      const ext = () => it.ext;
+      if ($("#dCont")) {
+        $("#dCont").onclick = () => tocarFilme(it, p.pos);
+        $("#dIni").onclick = () => tocarFilme(it, 0);
+      } else $("#dPlay").onclick = () => tocarFilme(it, 0);
+      xt("get_vod_info", { vod_id: it.id }).then((d) => {
+        var _a;
+        const i = d.info || {};
+        if ((_a = d.movie_data) == null ? void 0 : _a.container_extension) it.ext = d.movie_data.container_extension;
+        const fundo = Array.isArray(i.backdrop_path) ? i.backdrop_path[0] : i.backdrop_path;
+        if (fundo && $("#dBg")) {
+          $("#dBg").style.backgroundImage = `url('${fundo}')`;
+          $("#dBg").classList.remove("blur");
+        }
+        metaDetalhe(it, [String(i.releasedate || i.year || "").slice(0, 4), i.genre, i.duration ? String(i.duration).replace(/^00:/, "") : "", i.age || i.mpaa_rating ? `<span class="pill">${esc(i.age || i.mpaa_rating)}</span>` : ""], i.plot || i.description, i.rating);
+      }).catch(() => metaDetalhe(it, [], ""));
+    } else {
+      $("#dBtns").innerHTML = `<button class="btn grad fx hidden" id="dCont"></button>${favBtn}`;
+      xt("get_series_info", { series_id: it.id }).then((d) => detalheSerie(it, d)).catch(() => {
+        metaDetalhe(it, [], "");
+        $("#dEps").innerHTML = '<div class="empty">N\xE3o foi poss\xEDvel carregar os epis\xF3dios.</div>';
+      });
+    }
+    $("#dFav").onclick = () => {
+      $("#dFav").textContent = alternarFav(it) ? "\u2605 Favorito" : "\u2606 Favoritar";
+    };
+  }
+  function metaDetalhe(it, partes, plot, nota) {
+    if (!$("#dMeta")) return;
+    const n = num(nota) || it.nota;
+    $("#dMeta").innerHTML = [it.tag ? `<span class="pill">${esc(it.tag)}</span>` : "", n ? `<span class="stars">\u2605 ${(+n).toFixed(1)}</span>` : "", ...partes.filter(Boolean).map((p) => p.startsWith("<") ? p : `<span>${esc(p)}</span>`)].filter(Boolean).join('<span class="mut">\xB7</span>');
+    if (plot) $("#dPlot").textContent = plot;
+  }
+  function detalheSerie(it, d) {
+    const eps = d.episodes || {};
+    const temps = Object.keys(eps).sort((a, b) => +a - +b);
+    const i = d.info || {};
+    const fundo = Array.isArray(i.backdrop_path) ? i.backdrop_path[0] : "";
+    if (fundo && $("#dBg")) {
+      $("#dBg").style.backgroundImage = `url('${fundo}')`;
+      $("#dBg").classList.remove("blur");
+    }
+    metaDetalhe(it, [String(i.releaseDate || i.year || "").slice(0, 4), i.genre, `${temps.length} temporada${temps.length > 1 ? "s" : ""}`], i.plot, i.rating);
+    const p = prog();
+    let ultimo = null;
+    temps.forEach((t) => (eps[t] || []).forEach((e) => {
+      const x = p[chaveEp(it.nome, t, e.episode_num)];
+      if (x && (!ultimo || x.ts > ultimo.x.ts)) ultimo = { e, t, x };
+    }));
+    if (ultimo && $("#dCont")) {
+      $("#dCont").classList.remove("hidden");
+      $("#dCont").innerHTML = `${ic("play")} Continuar T${ultimo.t} \xB7 E${ultimo.e.episode_num}`;
+      $("#dCont").onclick = () => tocarEpisodio(it, ultimo.e, ultimo.t, ultimo.x.pos < (ultimo.x.dur || 1) * 0.94 ? ultimo.x.pos : 0);
+    }
+    $("#dSeasons").innerHTML = temps.map((t) => `<button class="chip fx" data-t="${esc(t)}">Temporada ${esc(t)}</button>`).join("");
+    const mostrar = (t) => {
+      $$("#dSeasons .chip").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+      const pr = prog();
+      $("#dEps").innerHTML = (eps[t] || []).map((e) => {
+        var _a, _b, _c;
+        const x = pr[chaveEp(it.nome, t, e.episode_num)];
+        const pct = x && x.dur ? Math.min(100, Math.round(x.pos / x.dur * 100)) : 0;
+        return `<button class="ep fx" data-id="${esc(e.id)}"><img loading="lazy" class="${((_a = e.info) == null ? void 0 : _a.movie_image) || it.img ? "" : "ph"}" src="${esc(((_b = e.info) == null ? void 0 : _b.movie_image) || it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+      <div><b>${esc(e.episode_num)}. ${esc(String(e.title || "").replace(it.nome, "").replace(/^[\s\-–:]+/, "") || "Epis\xF3dio " + e.episode_num)}</b><small>${esc(((_c = e.info) == null ? void 0 : _c.duration) || "")}${pct >= 94 ? " \xB7 \u2713 assistido" : ""}</small></div>${pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ""}</button>`;
+      }).join("") || '<div class="empty">Nenhum epis\xF3dio.</div>';
+      $$("#dEps .ep").forEach((b) => b.onclick = () => {
+        const e = (eps[t] || []).find((x2) => String(x2.id) === b.dataset.id);
+        const x = prog()[chaveEp(it.nome, t, e.episode_num)];
+        const pos = x && x.pos > 6e4 && x.pos < (x.dur || 1) * 0.94 ? x.pos : 0;
+        if (!podeEnviarTv()) return tocarEpisodio(it, e, t, pos);
+        modal(`<h3>T${esc(t)} \xB7 E${esc(e.episode_num)}</h3><p>Onde voc\xEA quer assistir?</p><div class="qbtns"><button class="qbtn fx" id="mAqui"><span>${ic("play")} Neste celular</span></button><button class="qbtn fx" id="mTv"><span>${ic("cast")} Na TV</span><span class="mut">o celular fica livre</span></button></div>`, "#mAqui");
+        $("#mAqui").onclick = () => {
+          fecharModal();
+          tocarEpisodio(it, e, t, pos);
+        };
+        $("#mTv").onclick = () => enviarParaTv(pacoteEp(it, e, t, pos));
+      });
+    };
+    $$("#dSeasons .chip").forEach((b) => b.onclick = () => mostrar(b.dataset.t));
+    if (temps.length) mostrar(ultimo ? ultimo.t : temps[0]);
+    else $("#dEps").innerHTML = '<div class="empty">Nenhum epis\xF3dio dispon\xEDvel.</div>';
+  }
+  const normTitulo = (n) => semAcento(n).toLowerCase().replace(/\[[^\]]*\]/g, " ").replace(/\((?:[^)]*\b(?:leg|dub|4k|fhd|hd|sd|uhd)\b[^)]*)\)/gi, " ").replace(/\b(4k|uhd|fhd|full ?hd|hd|sd|h ?265|hevc|leg|legendado|dub|dublado|nacional|cinema|cam|ts)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  const chaveFilme = (it) => "f:" + normTitulo(it.nome);
+  const chaveEp = (serieNome, t, ep) => `e:${normTitulo(serieNome)}:${+t || t}:${+ep || ep}`;
+  function urlStream(tipo, id, ext) {
+    const s = S.sess, base = s.servidor.dns, u = encodeURIComponent(s.usuario), p = encodeURIComponent(s.senha);
+    if (tipo === "live") return `${base}/live/${u}/${p}/${id}.m3u8`;
+    if (tipo === "vod") return `${base}/movie/${u}/${p}/${id}.${ext || "mp4"}`;
+    return `${base}/series/${u}/${p}/${id}.${ext || "mp4"}`;
+  }
+  function tocarFilme(it, inicio) {
+    const k = chaveFilme(it);
+    salvarMeta(k, { t: "vod", id: it.id, nome: it.nome, img: it.img, ext: it.ext, srv: S.sess.servidor.id });
+    tocar(urlStream("vod", it.id, it.ext), it.nome, false, k, inicio);
+  }
+  function tocarEpisodio(serie, e, temp, inicio) {
+    var _a;
+    const nome = `${serie.nome} \xB7 T${temp} E${e.episode_num}`;
+    const k = chaveEp(serie.nome, temp, e.episode_num);
+    salvarMeta(k, { t: "ep", id: String(e.id), nome: serie.nome, sub: `T${temp} \xB7 E${e.episode_num}`, temp: String(temp), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } });
+    tocar(urlStream("series", e.id, e.container_extension), nome, false, k, inicio);
+  }
+  function salvarMeta(chave, meta) {
+    const p = prog();
+    p[chave] = __spreadProps(__spreadValues({}, p[chave] || { pos: 0, dur: 0 }), { meta, ts: Date.now() });
+    store.set("prog", p);
+  }
+  window.__progresso = (chave, pos, dur) => {
+    var _a, _b;
+    const p = prog();
+    if (!p[chave]) return;
+    p[chave].pos = pos;
+    p[chave].dur = dur;
+    p[chave].ts = Date.now();
+    const ks = Object.keys(p).sort((a, b) => p[b].ts - p[a].ts);
+    ks.slice(300).forEach((k) => delete p[k]);
+    store.set("prog", p);
+    enviarProgresso(chave);
+    if (((_a = S.view) == null ? void 0 : _a.view) === "home") montarFileiras();
+    if (((_b = S.view) == null ? void 0 : _b.view) === "detalhe") render();
+  };
+  async function continuar(chave) {
+    const p = prog()[chave];
+    if (!p) return;
+    const m = p.meta, mesmo = !m.srv || m.srv === S.sess.servidor.id;
+    if (mesmo) {
+      if (m.t === "vod") return tocar(urlStream("vod", m.id, m.ext), m.nome, false, chave, p.pos);
+      return tocar(urlStream("series", m.id, m.ext), `${m.nome} \xB7 ${m.sub}`, false, chave, p.pos);
+    }
+    toast("Procurando neste servidor\u2026");
+    try {
+      if (m.t === "vod") {
+        const d2 = await carregar("vod");
+        const it = d2.itens.find((i) => chaveFilme(i) === chave);
+        if (!it) return toast("Este filme n\xE3o est\xE1 dispon\xEDvel neste servidor");
+        return tocarFilme(it, p.pos);
+      }
+      const d = await carregar("series");
+      const alvo = normTitulo(m.nome);
+      const serie = d.itens.find((i) => normTitulo(i.nome) === alvo);
+      if (!serie) return toast("Esta s\xE9rie n\xE3o est\xE1 dispon\xEDvel neste servidor");
+      const info = await xt("get_series_info", { series_id: serie.id });
+      const e = ((info.episodes || {})[m.temp] || []).find((x) => String(+x.episode_num) === String(+m.ep));
+      if (!e) return toast("Este epis\xF3dio n\xE3o est\xE1 dispon\xEDvel neste servidor");
+      tocarEpisodio(serie, e, m.temp, p.pos);
+    } catch (e) {
+      toast("N\xE3o foi poss\xEDvel abrir agora");
+    }
+  }
+  let progFila = /* @__PURE__ */ new Set(), progT = null;
+  function enviarProgresso(chave) {
+    var _a;
+    if (!((_a = S.sess) == null ? void 0 : _a.token)) return;
+    progFila.add(chave);
+    clearTimeout(progT);
+    progT = setTimeout(() => {
+      const p = prog();
+      const pid = S.perfil ? S.perfil.id + "|" : "";
+      const itens = [...progFila].filter((k) => p[k]).map((k) => ({ chave: pid + k, dados: p[k], atualizado: p[k].ts }));
+      progFila = /* @__PURE__ */ new Set();
+      if (itens.length) fn({ acao: "prog_salvar", token: S.sess.token, itens }).catch(() => {
+      });
+    }, 1500);
+  }
+  async function baixarProgresso() {
+    var _a, _b;
+    if (!((_a = S.sess) == null ? void 0 : _a.token)) return;
+    try {
+      let { itens } = await fn({ acao: "prog_listar", token: S.sess.token });
+      const pid = S.perfil ? S.perfil.id + "|" : "";
+      itens = (itens || []).filter((i) => pid ? i.chave.startsWith(pid) : !i.chave.includes("|")).map((i) => __spreadProps(__spreadValues({}, i), { chave: i.chave.slice(pid.length) }));
+      const p = prog();
+      let mudou = false;
+      for (const i of itens || []) {
+        if (!i.dados || !i.dados.meta) continue;
+        if (!p[i.chave] || (p[i.chave].ts || 0) < i.atualizado) {
+          p[i.chave] = __spreadProps(__spreadValues({}, i.dados), { ts: i.atualizado });
+          mudou = true;
+        }
+      }
+      if (mudou) {
+        store.set("prog", p);
+        if (((_b = S.view) == null ? void 0 : _b.view) === "home") montarFileiras();
+      }
+      const nuvem = new Set((itens || []).map((i) => i.chave));
+      Object.keys(p).filter((k) => !nuvem.has(k) && p[k].meta && /^[fe]:/.test(k)).slice(0, 50).forEach(enviarProgresso);
+    } catch (e) {
+    }
+  }
+  function tocar(url, titulo, aoVivo, chave, inicio) {
+    if (N && N.play) return N.play(url, titulo || "", !!aoVivo, chave || "", inicio || 0);
+    $("#pTitle").textContent = titulo || "";
+    const v = $("#video");
+    S.webChave = chave;
+    $("#player").classList.add("on");
+    limparPlayerWeb();
+    v.onloadedmetadata = () => {
+      if (inicio) v.currentTime = inicio / 1e3;
+    };
+    const tentativas = [];
+    if (/\.m3u8($|\?)/.test(url)) {
+      if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, url));
+      tentativas.push(() => viaNativo(v, url));
+      if (aoVivo) tentativas.push(() => viaTs(v, url.replace(/\.m3u8($|\?)/, ".ts$1")));
+    } else tentativas.push(() => viaNativo(v, url));
+    let n = 0;
+    const proxima = () => {
+      if (n >= tentativas.length) return toast("N\xE3o foi poss\xEDvel abrir este conte\xFAdo. Tente outro canal ou rota.");
+      tentativas[n++]().catch(proxima);
+    };
+    S.webFalhou = proxima;
+    proxima();
+    setTimeout(() => $("#player .player-back").focus(), 50);
+  }
+  const carregarLib = (glob, src) => window[glob] ? Promise.resolve() : new Promise((ok, erro) => {
+    const sc = document.createElement("script");
+    sc.src = src;
+    sc.onload = ok;
+    sc.onerror = erro;
+    document.head.appendChild(sc);
+  });
+  function viaNativo(v, url) {
+    return new Promise((ok, erro) => {
+      v.onerror = () => {
+        v.onerror = null;
+        erro();
+      };
+      v.src = url;
+      v.play().then(ok).catch((e) => e && e.name === "NotAllowedError" ? ok() : erro());
+    });
+  }
+  async function viaHls(v, url) {
+    await carregarLib("Hls", "lib/hls.min.js");
+    if (!window.Hls.isSupported()) throw new Error("sem hls");
+    return new Promise((ok, erro) => {
+      const h = S.hls = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
+      h.on(Hls.Events.MANIFEST_PARSED, () => {
+        v.play().catch(() => {
+        });
+        ok();
+      });
+      h.on(Hls.Events.ERROR, (_, d) => {
+        if (d.fatal) {
+          h.destroy();
+          S.hls = null;
+          erro();
+        }
+      });
+      h.loadSource(url);
+      h.attachMedia(v);
+    });
+  }
+  async function viaTs(v, url) {
+    await carregarLib("mpegts", "lib/mpegts.js");
+    if (!window.mpegts.isSupported()) throw new Error("sem mpegts");
+    return new Promise((ok, erro) => {
+      const pl = S.ts = mpegts.createPlayer({ type: "mpegts", isLive: true, url }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
+      pl.on(mpegts.Events.ERROR, () => {
+        pl.destroy();
+        S.ts = null;
+        erro();
+      });
+      pl.attachMediaElement(v);
+      pl.load();
+      Promise.resolve(pl.play()).then(ok).catch(() => ok());
+    });
+  }
+  function limparPlayerWeb() {
+    const v = $("#video");
+    if (S.hls) {
+      try {
+        S.hls.destroy();
+      } catch (e) {
+      }
+      S.hls = null;
+    }
+    if (S.ts) {
+      try {
+        S.ts.destroy();
+      } catch (e) {
+      }
+      S.ts = null;
+    }
+    v.onerror = null;
+    v.pause();
+    v.removeAttribute("src");
+    v.load();
+  }
+  function fecharPlayerWeb() {
+    const v = $("#video");
+    if (S.webChave && v.duration) window.__progresso(S.webChave, Math.floor(v.currentTime * 1e3), Math.floor(v.duration * 1e3));
+    limparPlayerWeb();
+    $("#player").classList.remove("on");
+    focoInicial();
+  }
+  $("#player [data-back]").onclick = fecharPlayerWeb;
+  const resumo = (it) => ({ t: it.t, id: it.id, nome: it.nome, img: it.img, tag: it.tag, nota: it.nota, ext: it.ext, added: it.added, vars: it.vars });
+  function alternarFav(it) {
+    const k = chaveItem(it);
+    let f = favs();
+    const tem = f.some((x) => chaveItem(x) === k);
+    f = tem ? f.filter((x) => chaveItem(x) !== k) : [resumo(it), ...f].slice(0, 300);
+    store.set("favs", f);
+    toast(tem ? "Removido dos favoritos" : "Adicionado aos favoritos \u2B50");
+    return !tem;
+  }
+  function addRecente(it) {
+    const k = chaveItem(it);
+    store.set("recentes", [resumo(it), ...recentes().filter((x) => chaveItem(x) !== k)].slice(0, 60));
+  }
+  function telaFav(v) {
+    v.innerHTML = `<div class="cat-head"><h1>Favoritos</h1></div><div class="grid" id="grade"></div>`;
+    gradeInfinita($("#grade"), favs(), (i) => cartaoPoster(i));
+    if (!favs().length) $("#grade").innerHTML = '<div class="empty">Voc\xEA ainda n\xE3o favoritou nada.<br>Use o bot\xE3o \u2606 Favoritar em um filme, s\xE9rie ou canal.</div>';
+  }
+  function telaRec(v) {
+    const cont = listaContinuar();
+    v.innerHTML = `${cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : ""}
+    <div class="cat-head"><h1>Vistos recentemente</h1></div><div class="grid" id="grade"></div>`;
+    ligarCartoes(v, itemPorChave);
+    gradeInfinita($("#grade"), recentes(), (i) => cartaoPoster(i));
+    if (!recentes().length) $("#grade").innerHTML = '<div class="empty">Nada assistido ainda.</div>';
+  }
+  function telaBusca(v) {
+    v.innerHTML = `<div class="cat-head"><input class="inp fx" id="qBusca" placeholder="Digite o nome do canal, filme ou s\xE9rie" autocomplete="off"></div><div id="qRes"><div class="empty">Comece a digitar para buscar.</div></div>`;
+    let t;
+    $("#qBusca").oninput = (e) => {
+      clearTimeout(t);
+      t = setTimeout(() => buscar(e.target.value), 300);
+    };
+    setTimeout(() => $("#qBusca").focus(), 80);
+  }
+  async function buscar(q) {
+    q = q.trim().toLowerCase();
+    const el = $("#qRes");
+    if (!el) return;
+    if (q.length < 2) {
+      el.innerHTML = '<div class="empty">Digite pelo menos 2 letras.</div>';
+      return;
+    }
+    el.innerHTML = '<div class="loading"><span class="spin"></span> Buscando\u2026</div>';
+    const [l, f, s] = await Promise.all(["live", "vod", "series"].map((t) => carregar(t).catch(() => null)));
+    const ach = (d) => d ? d.itens.filter((i) => !i.adulto && i.nome.toLowerCase().includes(q)).slice(0, 40) : [];
+    const grupos = [["Canais", ach(l)], ["Filmes", ach(f)], ["S\xE9ries", ach(s)]].filter((g) => g[1].length);
+    if (!$("#qRes")) return;
+    el.innerHTML = grupos.length ? grupos.map(([t, it]) => `<section class="row"><h2>${t} <small>${it.length}</small></h2><div class="rail">${it.map((i) => cartaoPoster(i)).join("")}</div></section>`).join("") : '<div class="empty">Nada encontrado.</div>';
+    ligarCartoes(el, itemPorChave);
+  }
+  function telaConfig(v) {
+    var _a;
+    const s = S.sess, ui = s.user_info || {};
+    const venc = ((_a = s.cliente) == null ? void 0 : _a.vencimento) || (ui.exp_date ? new Date(ui.exp_date * 1e3).toISOString().slice(0, 10) : "");
+    const idAp = S.codigo || store.get("codigo", "") || "\u2014";
+    const nova = S.cfg.app.versao_atual && versaoMenor(versaoApp(), S.cfg.app.versao_atual);
+    const mobile = document.body.classList.contains("mobile");
+    v.innerHTML = `<div class="settings"><h1>Ajustes</h1>
+  ${mobile ? `<div class="set"><h3>${ic("star")} Atalhos</h3><div class="d-btns" style="justify-content:flex-start">
+    <button class="btn sec fx" data-go="fav">${ic("star")} Favoritos</button><button class="btn sec fx" data-go="rec">${ic("clock")} Recentes</button><button class="btn sec fx" id="cPerfis">${ic("user")} Trocar perfil</button></div></div>` : ""}
+  <div class="set"><h3>${ic("user")} Minha conta</h3>
+    <div class="set-row"><div><b>Usu\xE1rio</b><p>${s.teste ? "Teste gr\xE1tis" : esc(s.usuario)}</p></div><div><b>Assinatura ativa at\xE9</b><p>${dataBR(venc)}</p></div><div><b>Telas simult\xE2neas</b><p>${esc(ui.max_connections || "\u2014")}</p></div></div>
+    <div class="set-row"><div><b>Renovar plano</b><p>Renove pelo Pix ou WhatsApp.</p></div><button class="btn grad fx" id="cRen">Renovar</button></div>
+    <div class="set-row"><div><b>Sair da conta</b><p>Desconecta este aparelho.</p></div><button class="btn sec fx" id="cSair">${ic("logout")} Sair</button></div></div>
+  <div class="set"><h3>${ic("shield")} Controle dos pais</h3>
+    <div class="set-row"><div><b>PIN</b><p>Protege conte\xFAdo adulto e a sa\xEDda do modo Kids. O PIN inicial \xE9 0000.</p></div><button class="btn sec fx" id="cPin">Alterar PIN</button></div></div>
+  <div class="set"><h3>${ic("clock")} Hist\xF3rico</h3>
+    <div class="set-row"><div><b>Limpar hist\xF3rico</b><p>Apaga "Continuar assistindo" e "Recentes" deste aparelho. Os favoritos continuam.</p></div><button class="btn sec fx" id="cHist">Limpar</button></div></div>
+  <div class="set"><h3>${ic("refresh")} Conte\xFAdo</h3>
+    <div class="set-row"><div><b>Atualizar lista</b><p>Busca de novo canais, filmes e s\xE9ries no servidor.</p></div><button class="btn sec fx" id="cAtu">${ic("refresh")} Atualizar</button></div></div>
+  ${S.tv ? `<div class="set"><h3>\u{1F4F1} Controle pelo celular</h3><div class="set-row"><div><b>Use o celular como controle</b><p>Setas, OK, pausar, canal + e \u2212, e digitar a busca pelo celular.</p></div><button class="btn grad fx" id="cCtrl">Mostrar QR Code</button></div></div>` : ""}
+  <div class="set"><h3>${ic("info")} Aparelho e suporte</h3>
+    <div class="set-row"><div><b>C\xF3digo do aparelho</b><div class="devid">${esc(idAp)}</div><p>${esc(S.cfg.app.suporte_texto || "")}</p></div>
+    <button class="btn zap fx" id="cZap">${ic("zap")} Falar no WhatsApp</button></div>
+    <div class="set-row"><div><b>Vers\xE3o do app</b><p>${esc(versaoApp())}${nova ? ` \xB7 nova vers\xE3o ${esc(S.cfg.app.versao_atual)} dispon\xEDvel` : ""}</p></div>${nova ? '<button class="btn grad fx" id="cVer">Atualizar app</button>' : ""}</div></div>
+  </div>`;
+    $$("[data-go]", v).forEach((b) => b.onclick = () => ir(b.dataset.go));
+    if ($("#cPerfis")) $("#cPerfis").onclick = () => telaPerfis();
+    if ($("#cCtrl")) $("#cCtrl").onclick = abrirControle;
+    $("#cRen").onclick = modalVencimento;
+    $("#cSair").onclick = () => {
+      store.del("login");
+      S.sess = null;
+      S.data = {};
+      S.stack = [];
+      clearInterval(apTimer);
+      abrirLogin();
+    };
+    $("#cPin").onclick = () => pedirPin("PIN atual", () => novoPin());
+    $("#cHist").onclick = () => {
+      store.del("prog");
+      store.del("recentes");
+      toast("Hist\xF3rico limpo");
+    };
+    $("#cAtu").onclick = () => {
+      S.data = {};
+      toast("Atualizando a lista\u2026");
+      ["live", "vod", "series"].forEach((t) => carregar(t).catch(() => {
+      }));
+    };
+    $("#cZap").onclick = () => zap(`Ol\xE1! Preciso de ajuda com o app Coruja Connecta. Usu\xE1rio: ${s.usuario} \xB7 ID: ${idAp}`);
+    if ($("#cVer")) $("#cVer").onclick = () => telaAtualizar(false);
+  }
+  function novoPin() {
+    modal(`<h3>Novo PIN</h3><p>Escolha 4 n\xFAmeros.</p><div class="pin">${[0, 1, 2, 3].map((i) => `<input class="fx" inputmode="numeric" maxlength="1">`).join("")}</div>
+  <div class="m-btns"><button class="btn sec fx" id="pX">Cancelar</button><button class="btn grad fx" id="pOk">Salvar</button></div>`, ".pin input");
+    const ins = $$(".pin input");
+    ins.forEach((inp, i) => inp.addEventListener("input", () => {
+      inp.value = inp.value.replace(/\D/g, "").slice(-1);
+      if (inp.value && ins[i + 1]) ins[i + 1].focus();
+    }));
+    $("#pX").onclick = fecharModal;
+    $("#pOk").onclick = () => {
+      const v = ins.map((i) => i.value).join("");
+      if (v.length !== 4) return toast("Digite 4 n\xFAmeros");
+      store.set("pin", v);
+      fecharModal();
+      toast("PIN alterado");
+    };
+  }
+  function modalVencimento() {
+    var _a;
+    const s = S.sess;
+    const pix = s.pix || S.cfg.app.pix;
+    const venc = (_a = s.cliente) == null ? void 0 : _a.vencimento;
+    modal(`<h3>\u23F0 Seu plano</h3>${s.alerta ? `<p>${esc(s.alerta)}</p>` : ""}
+  ${venc ? `<div class="info-row"><span>Vencimento</span><b>${dataBR(venc)}</b></div>` : ""}
+  ${pix ? `<div class="info-row"><span>Chave Pix</span><b>${esc(pix)}</b></div>` : ""}
+  <div class="m-btns">${pix && N && N.copy ? '<button class="btn sec fx" id="mPix">Copiar Pix</button>' : ""}<button class="btn sec fx" id="mFechar">Fechar</button><button class="btn grad fx" id="mZap">Renovar pelo WhatsApp</button></div>`);
+    $("#mFechar").onclick = () => {
+      fecharModal();
+      mostrarAvisos();
+    };
+    $("#mZap").onclick = () => zap(`Ol\xE1! Quero renovar meu plano Coruja Connecta. Usu\xE1rio: ${s.usuario}`);
+    if ($("#mPix")) $("#mPix").onclick = () => {
+      N.copy(pix);
+      toast("Pix copiado!");
+    };
+  }
+  function mostrarAvisos() {
+    var _a;
+    const vistos = store.get("avisos_vistos", []);
+    const novos = (((_a = S.sess) == null ? void 0 : _a.avisos) || []).filter((a2) => !vistos.includes(a2.id));
+    if (!novos.length) return;
+    const a = novos[0];
+    const icn = { promocao: "\u{1F381}", manutencao: "\u{1F6E0}\uFE0F", info: "\u{1F4E3}" }[a.tipo] || "\u{1F4E3}";
+    modal(`<h3>${icn} ${esc(a.titulo)}</h3><p>${esc(a.mensagem)}</p><div class="m-btns">
+  ${a.tipo === "promocao" ? '<button class="btn sec fx" id="mQuero">Quero!</button>' : ""}<button class="btn grad fx" id="mOk">Entendi</button></div>`);
+    const marcar = () => {
+      store.set("avisos_vistos", [...vistos, a.id].slice(-100));
+      fecharModal();
+      setTimeout(mostrarAvisos, 300);
+    };
+    $("#mOk").onclick = marcar;
+    if ($("#mQuero")) $("#mQuero").onclick = () => {
+      zap(`Ol\xE1! Tenho interesse na promo\xE7\xE3o: ${a.titulo}`);
+      marcar();
+    };
+  }
+  const KTABS = [["live", "t1", "\u{1F4FA}", "Canais"], ["vod", "t2", "\u{1F37F}", "Filmes"], ["series", "t3", "\u{1F3AC}", "S\xE9ries"], ["fav", "t4", "\u{1F49C}", "Favoritos"]];
+  function entrarKids() {
+    var _a;
+    if (((_a = S.cfg) == null ? void 0 : _a.app) && !S.cfg.app.kids_ativo) return toast("Modo Kids desativado");
+    S.kids = true;
+    store.set("kids", true);
+    abrirKids();
+  }
+  function abrirKids() {
+    $("#kTabs").innerHTML = KTABS.map(([id, c, e, n]) => `<button class="k-tab ${c} fx" data-t="${id}"><span class="e">${e}</span>${n}</button>`).join("");
+    $$("#kTabs .k-tab").forEach((b) => b.onclick = () => {
+      S.kidsTab = b.dataset.t;
+      S.kStack = [];
+      renderKids({});
+    });
+    $("#kSair").onclick = sairKids;
+    ativarIcones($("#kids"));
+    telas("kids");
+    S.kStack = [];
+    renderKids({});
+  }
+  function sairKids() {
+    pedirPin("Sair do Kids", () => {
+      S.kids = false;
+      store.set("kids", false);
+      telaPerfis();
+    });
+  }
+  async function renderKids(params, deVolta) {
+    $$("#kTabs .k-tab").forEach((b) => b.classList.toggle("on", b.dataset.t === S.kidsTab));
+    const v = $("#kView");
+    v.scrollTop = 0;
+    const tab = S.kidsTab;
+    if (tab === "fav") {
+      const f = store.get("kfavs", []);
+      v.innerHTML = f.length ? `<div class="k-grid">${f.map(kCard).join("")}</div>` : '<div class="empty">Toque em \u2661 dentro de um desenho para guardar aqui!</div>';
+      ligarKids(v, (k) => f.find((x) => chaveItem(x) === k));
+      setTimeout(focoInicial, 50);
+      return;
+    }
+    v.innerHTML = '<div class="loading"><span class="spin"></span> Carregando\u2026</div>';
+    try {
+      const d = await carregar(tab);
+      if (S.kidsTab !== tab || !$("#kids").classList.contains("on")) return;
+      const cats = d.cats.filter((c) => c.kids && !c.adulto);
+      const itens = d.itens.filter((i) => !i.adulto && i.cats.some((c) => cats.some((k) => k.id === c)));
+      const sel = params.cat || "";
+      const lista = sel ? itens.filter((i) => i.cats.includes(sel)) : itens;
+      v.innerHTML = cats.length ? `<div class="k-chips"><button class="k-chip fx ${sel ? "" : "on"}" data-c="">Tudo</button>${cats.map((c) => `<button class="k-chip fx ${sel === c.id ? "on" : ""}" data-c="${esc(c.id)}">${esc(c.nome.replace(/^.*?[|:]\s*/, ""))}</button>`).join("")}</div><div class="k-grid" id="kGrid"></div>` : '<div class="empty">Ainda n\xE3o encontramos conte\xFAdo infantil neste servidor.</div>';
+      $$(".k-chip", v).forEach((b) => b.onclick = () => renderKids({ cat: b.dataset.c }));
+      if ($("#kGrid")) {
+        const el = $("#kGrid");
+        let n = 0;
+        const mapa = new Map(lista.map((i) => [chaveItem(i), i]));
+        const mais = () => {
+          const parte = lista.slice(n, n + 60);
+          n += parte.length;
+          el.insertAdjacentHTML("beforeend", parte.map(kCard).join(""));
+          ligarKids(el, (k) => mapa.get(k));
+          if (n < lista.length) {
+            const s = document.createElement("div");
+            el.appendChild(s);
+            const o = new IntersectionObserver((es) => {
+              if (es[0].isIntersecting) {
+                o.disconnect();
+                s.remove();
+                mais();
+              }
+            }, { root: v, rootMargin: "700px" });
+            o.observe(s);
+          }
+        };
+        if (!lista.length) el.innerHTML = '<div class="empty">Nada nesta categoria.</div>';
+        else mais();
+      }
+    } catch (e) {
+      v.innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar. ${esc(e.message)}</div>`;
+    }
+    setTimeout(focoInicial, 60);
+  }
+  const kCard = (it) => `<button class="k-card fx ${it.t === "live" ? "kch" : ""}" data-k="${esc(chaveItem(it))}"><img loading="lazy" class="${it.img ? "" : "ph"}" src="${esc(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span>${esc(it.nome)}</span></button>`;
+  function ligarKids(raiz, fonte) {
+    $$(".k-card:not([data-ok])", raiz).forEach((b) => {
+      b.dataset.ok = 1;
+      b.onclick = () => {
+        const it = fonte(b.dataset.k);
+        it && (it.t === "live" ? escolherQualidade(it) : kidsDetalhe(it));
+      };
+    });
+  }
+  async function kidsDetalhe(it) {
+    const kf = store.get("kfavs", []);
+    const tem = kf.some((x) => chaveItem(x) === chaveItem(it));
+    const favTxt = (t) => t ? "\u{1F49C} Guardado" : "\u2661 Guardar";
+    if (it.t === "vod") {
+      modal(`<h3>${esc(it.nome)}</h3><div class="m-btns" style="justify-content:flex-start"><button class="btn grad fx" id="kPlay">\u25B6 Assistir</button><button class="btn sec fx" id="kFav">${favTxt(tem)}</button><button class="btn sec fx" id="kX">Fechar</button></div>`);
+      $("#kPlay").onclick = () => {
+        fecharModal();
+        const p = prog()[chaveFilme(it)];
+        tocarFilme(it, p && p.pos < (p.dur || 1) * 0.94 ? p.pos : 0);
+      };
+    } else {
+      modal(`<h3>${esc(it.nome)}</h3><div id="kEps" class="qbtns"><div class="loading"><span class="spin"></span></div></div><div class="m-btns"><button class="btn sec fx" id="kFav">${favTxt(tem)}</button><button class="btn sec fx" id="kX">Fechar</button></div>`);
+      try {
+        const d = await xt("get_series_info", { series_id: it.id });
+        const eps = d.episodes || {};
+        const lista = Object.keys(eps).sort((a, b) => +a - +b).flatMap((t) => (eps[t] || []).map((e) => ({ e, t })));
+        $("#kEps").innerHTML = lista.slice(0, 200).map(({ e, t }, i) => {
+          var _a;
+          return `<button class="qbtn fx" data-i="${i}"><span>\u25B6 T${esc(t)} \xB7 E${esc(e.episode_num)}</span><span class="mut">${esc(((_a = e.info) == null ? void 0 : _a.duration) || "")}</span></button>`;
+        }).join("") || "<p>Sem epis\xF3dios.</p>";
+        $$("#kEps .qbtn").forEach((b) => b.onclick = () => {
+          const { e, t } = lista[+b.dataset.i];
+          fecharModal();
+          tocarEpisodio(it, e, t, 0);
+        });
+        setTimeout(() => {
+          var _a;
+          return (_a = $("#kEps .qbtn")) == null ? void 0 : _a.focus();
+        }, 30);
+      } catch (e) {
+        $("#kEps").innerHTML = "<p>N\xE3o foi poss\xEDvel carregar.</p>";
+      }
+    }
+    $("#kX").onclick = fecharModal;
+    $("#kFav").onclick = () => {
+      let f = store.get("kfavs", []);
+      const k = chaveItem(it);
+      const t = f.some((x) => chaveItem(x) === k);
+      f = t ? f.filter((x) => chaveItem(x) !== k) : [resumo(it), ...f].slice(0, 100);
+      store.set("kfavs", f);
+      $("#kFav").textContent = favTxt(!t);
+    };
+  }
+  function raizAtiva() {
+    if ($("#modal").classList.contains("on")) return $("#modal");
+    if ($("#player").classList.contains("on")) return $("#player");
+    return $$(".screen.on")[0];
+  }
+  function focaveis() {
+    const r = raizAtiva();
+    return r ? $$(".fx", r).filter((e) => e.offsetParent !== null && !e.disabled && !e.closest(".slide:not(.on)")) : [];
+  }
+  function focoInicial() {
+    if (!S.tv) return;
+    const r = raizAtiva();
+    if (!r) return;
+    if (r.contains(document.activeElement) && document.activeElement !== document.body) return;
+    const pref = { login: $("#lUser").value ? "#lBtn" : "#lUser", app: document.body.classList.contains("menu-largo") ? "#nav .nav-it.on" : "#view .fx", kids: "#kView .fx, #kTabs .k-tab", perfis: "#pfLista .pf" }[r.id];
+    const el = pref && $(pref) || focaveis()[0];
+    el && el.focus({ preventScroll: false });
+  }
+  function mover(dir) {
+    const els = focaveis();
+    const atual = document.activeElement;
+    if (!els.includes(atual)) {
+      focoInicial();
+      return;
+    }
+    const a = atual.getBoundingClientRect(), ac = { x: a.left + a.width / 2, y: a.top + a.height / 2 };
+    let melhor = null, nota = Infinity;
+    for (const e of els) {
+      if (e === atual) continue;
+      const r = e.getBoundingClientRect();
+      if (!r.width) continue;
+      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const dx = c.x - ac.x, dy = c.y - ac.y;
+      const hor = dir === "left" || dir === "right";
+      const ok = { left: r.right <= a.left + 4, right: r.left >= a.right - 4, up: r.bottom <= a.top + 4, down: r.top >= a.bottom - 4 }[dir];
+      if (!ok) continue;
+      const prim = hor ? Math.abs(dx) : Math.abs(dy), sec = hor ? Math.abs(dy) : Math.abs(dx);
+      const n = prim + sec * (hor ? 3 : 1.6);
+      if (n < nota) {
+        nota = n;
+        melhor = e;
+      }
+    }
+    if (melhor) {
+      melhor.focus({ preventScroll: true });
+      melhor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    }
+  }
+  document.addEventListener("keydown", (e) => {
+    var _a;
+    const tag = (_a = document.activeElement) == null ? void 0 : _a.tagName;
+    const mapa = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+    if (mapa[e.key]) {
+      if (tag === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && document.activeElement.value) return;
+      if (tag === "SELECT" && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && $("#hero") && $("#hero").contains(document.activeElement) && (S.heroSlides || []).length > 1) {
+        e.preventDefault();
+        return heroIr(e.key === "ArrowRight" ? 1 : -1);
+      }
+      e.preventDefault();
+      mover(mapa[e.key]);
+      return;
+    }
+    if (e.keyCode === 10009 || e.keyCode === 461 || e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace" && tag !== "INPUT") {
+      e.preventDefault();
+      voltar();
+    }
+  });
+  $$("[data-back]").forEach((b) => {
+    if (!b.onclick) b.onclick = voltar;
+  });
+  const relogio = () => {
+    const c = $("#clock");
+    if (c) c.textContent = (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  };
+  setInterval(relogio, 15e3);
+  relogio();
+  window.addEventListener("resize", () => {
+    if (!S.tv) document.body.classList.toggle("mobile", innerWidth < 900);
+  });
+  ativarIcones();
+  iniciar();
+})();
