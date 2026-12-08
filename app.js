@@ -1963,8 +1963,22 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     } catch (e) {
     }
   }
+  function telaCheia() {
+    if (!WEB || !S.tv) return;
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    try {
+      const r = (el.requestFullscreen || el.webkitRequestFullscreen || function() {
+      }).call(el);
+      if (r && r.catch) r.catch(() => {
+      });
+    } catch (e) {
+    }
+  }
+  if (WEB) ["keydown", "click"].forEach((ev) => addEventListener(ev, telaCheia, true));
   function tocar(url, titulo, aoVivo, chave, inicio) {
     if (N && N.play) return N.play(url, titulo || "", !!aoVivo, chave || "", inicio || 0);
+    telaCheia();
     $("#pTitle").textContent = titulo || "";
     const v = $("#video");
     S.webChave = chave;
