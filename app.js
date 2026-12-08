@@ -125,6 +125,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
     return false;
   };
+  const IMG_BASE = (() => {
+    try {
+      return N && N.imgBase ? N.imgBase() : "";
+    } catch (e) {
+      return "";
+    }
+  })();
+  const im = (u) => esc(IMG_BASE && /^https?:\/\//.test(u || "") ? IMG_BASE + encodeURIComponent(u) : u || "");
   const versaoApp = () => N && N.version ? N.version() : C.VERSAO;
   const fmtTempo = (ms) => {
     const s = Math.floor(ms / 1e3), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
@@ -818,13 +826,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const fav = favIds().has(chaveItem(it));
     return `<button class="poster-card fx" data-k="${esc(chaveItem(it))}">
     ${novo ? '<span class="badge b-new">NOVO</span>' : ""}${it.tag ? `<span class="badge b-lang">${esc(it.tag)}</span>` : fav ? `<span class="badge b-fav">\u2605</span>` : ""}
-    <img class="pimg ${it.img ? "" : "ph"}" loading="lazy" src="${esc(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <img class="pimg ${it.img ? "" : "ph"}" loading="lazy" src="${im(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <div class="meta"><div class="t">${esc(it.nome)}</div><div class="s">${it.nota ? `<span class="stars">\u2605 ${(+it.nota).toFixed(1).replace(".0", "")}</span>` : ""}<span>${it.t === "series" ? "S\xE9rie" : it.t === "vod" ? "Filme" : "Canal"}</span></div></div>${extra}</button>`;
   }
   function cartaoLargo(c) {
     const pct = c.dur ? Math.min(100, Math.round(c.pos / c.dur * 100)) : 0;
     return `<button class="wide-card fx" data-prog="${esc(c.chave)}">
-    <img class="wimg ${c.meta.t === "live" ? "contain" : ""} ${c.meta.img ? "" : "ph"}" loading="lazy" src="${esc(c.meta.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <img class="wimg ${c.meta.t === "live" ? "contain" : ""} ${c.meta.img ? "" : "ph"}" loading="lazy" src="${im(c.meta.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <span class="play">${ic("play")}</span>
     <div class="meta"><div class="t">${esc(c.meta.nome)}</div><div class="s">${c.meta.sub ? esc(c.meta.sub) + " \xB7 " : ""}${c.dur ? "faltam " + fmtTempo(c.dur - c.pos) : ""}</div></div>
     ${pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ""}</button>`;
@@ -924,7 +932,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         ${b.botao && b.acao ? `<div class="cap bcap"><button class="btn grad fx" data-b="${i}">${esc(b.botao)}</button></div>` : ""}</div>`;
       }
       return `<div class="slide ${on}"><div class="bgimg ${sl.it.fundo ? "" : "blur"}" style="background-image:url('${esc(sl.it.fundo || sl.it.img)}')"></div>
-        ${sl.it.fundo ? "" : `<img class="poster" src="${esc(sl.it.img)}" alt="">`}
+        ${sl.it.fundo ? "" : `<img class="poster" src="${im(sl.it.img)}" alt="">`}
         <div class="cap"><div class="kicker">${sl.it.t === "series" ? "S\xE9rie" : "Filme"} \xB7 novidade</div><h1>${esc(sl.it.nome)}</h1>${sl.it.plot ? `<p>${esc(sl.it.plot)}</p>` : ""}
         <button class="btn grad fx" data-k="${esc(chaveItem(sl.it))}">${ic("play")} ${sl.it.t === "series" ? "Ver epis\xF3dios" : "Assistir"}</button></div></div>`;
     };
@@ -962,7 +970,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const top = S.data.vod ? [...S.data.vod.itens].filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24) : [];
     const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
     const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
-    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="wide-card fx" data-live="${esc(c.id)}"><img class="wimg contain" loading="lazy" src="${esc(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span class="play">${ic("play")}</span><div class="meta"><div class="t">${esc(c.nome)}</div><div class="s">Ao vivo</div></div></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
+    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="wide-card fx" data-live="${esc(c.id)}"><img class="wimg contain" loading="lazy" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span class="play">${ic("play")}</span><div class="meta"><div class="t">${esc(c.nome)}</div><div class="s">Ao vivo</div></div></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
     ativarIcones(el);
     ligarCartoes(el, itemPorChave);
     $$("[data-live]", el).forEach((b) => b.onclick = () => {
@@ -1084,7 +1092,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       return;
     }
     let n = 0;
-    const tpl = (c) => `<button class="ch fx" data-id="${esc(c.id)}"><img loading="lazy" src="${esc(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    const tpl = (c) => `<button class="ch fx" data-id="${esc(c.id)}"><img loading="lazy" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <div><div class="nm">${esc(c.nome)}</div><div class="qs">${c.vars.map((x) => `<span class="q ${x.q.startsWith("4K") ? "k4" : x.q.startsWith("FHD") ? "fhd" : ""}">${esc(x.q)}</span>`).join("")}</div></div></button>`;
     const mais = () => {
       const parte = lista.slice(n, n + 80);
@@ -1118,7 +1126,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     btn && btn.classList.add("on");
     const el = $("#lInfo");
     if (!el) return;
-    el.innerHTML = `<div class="info-logo">${c.img ? `<img src="${esc(c.img)}" alt="">` : ic("tv")}</div><h2>${esc(c.nome)}</h2>
+    el.innerHTML = `<div class="info-logo">${c.img ? `<img src="${im(c.img)}" alt="">` : ic("tv")}</div><h2>${esc(c.nome)}</h2>
     <p class="mut">Escolha a qualidade para assistir</p>
     <div class="qbtns">${c.vars.map((x) => `<button class="qbtn fx" data-s="${esc(x.id)}"><span>${ic("play")} Assistir</span><span class="q ${x.q.startsWith("4K") ? "k4" : x.q.startsWith("FHD") ? "fhd" : ""}">${esc(x.q)}</span></button>`).join("")}</div>
     <button class="btn sec sm fx" id="lFav">${favIds().has(chaveItem(c)) ? "\u2605 Nos favoritos" : "\u2606 Favoritar canal"}</button>
@@ -1368,7 +1376,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const porK = new Map(lista.map((c) => [c.k, c]));
     S.tvLista = lista;
     let n = 0;
-    const tpl = (c) => `<button class="tvc fx" data-k="${esc(c.k)}"><span class="tvlogo"><img loading="lazy" src="${esc(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
+    const tpl = (c) => `<button class="tvc fx" data-k="${esc(c.k)}"><span class="tvlogo"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
     <span class="tvnm">${esc(c.nome)}</span>${c.vars[0].q !== "Padr\xE3o" ? `<span class="q ${c.vars[0].q.startsWith("4K") ? "k4" : c.vars[0].q.startsWith("FHD") ? "fhd" : ""}">${esc(c.vars[0].q)}</span>` : ""}</button>`;
     const mais = () => {
       const parte = lista.slice(n, n + 90);
@@ -1667,7 +1675,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     } else if (id === "tv") {
       const rc = recentes().filter((r) => r.t === "live");
       const n = S.data.live ? S.data.live.tv ? S.data.live.tv.length : canaisTv(S.data.live).length : 0;
-      el.innerHTML = cab("AO VIVO", n ? `${n} canais, cada um uma vez s\xF3` : "Canais ao vivo", "Aperte OK para abrir a TV.") + (rc.length ? `<div class="prail">${rc.slice(0, 8).map((c) => `<button class="pch fx" data-live="${esc(c.id)}"><img src="${esc(c.img || "icon.png")}" onerror="this.src='icon.png'" alt=""><span>${esc(c.nome)}</span></button>`).join("")}</div>` : "");
+      el.innerHTML = cab("AO VIVO", n ? `${n} canais, cada um uma vez s\xF3` : "Canais ao vivo", "Aperte OK para abrir a TV.") + (rc.length ? `<div class="prail">${rc.slice(0, 8).map((c) => `<button class="pch fx" data-live="${esc(c.id)}"><img src="${im(c.img || "icon.png")}" onerror="this.src='icon.png'" alt=""><span>${esc(c.nome)}</span></button>`).join("")}</div>` : "");
       $$("#prev [data-live]").forEach((b) => b.onclick = () => abrirItem(rc.find((x) => String(x.id) === b.dataset.live)));
     } else if (id === "vod" || id === "series") {
       const t = id, nome = t === "vod" ? "filmes" : "s\xE9ries", qtd = S.data[t] ? S.data[t].itens.length : 0, h = hoje(t);
@@ -1794,7 +1802,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     addRecente(it);
     const fav = favIds().has(chaveItem(it));
     v.innerHTML = `<div class="detail"><div class="d-bg ${it.fundo ? "" : "blur"}" id="dBg" style="background-image:url('${esc(it.fundo || it.img)}')"></div>
-    <div class="d-body"><img class="d-poster ${it.img ? "" : "ph"}" src="${esc(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <div class="d-body"><img class="d-poster ${it.img ? "" : "ph"}" src="${im(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <div class="d-info"><h1>${esc(it.nome)}</h1><div class="d-meta" id="dMeta">${it.tag ? `<span class="pill">${esc(it.tag)}</span>` : ""}${it.nota ? `<span class="stars">\u2605 ${(+it.nota).toFixed(1)}</span>` : ""}<span class="mut">Carregando detalhes\u2026</span></div>
     <p class="d-plot" id="dPlot">${esc(it.plot || "")}</p>
     <div class="d-btns" id="dBtns"></div></div></div>
@@ -1868,7 +1876,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         var _a, _b, _c;
         const x = pr[chaveEp(it.nome, t, e.episode_num)];
         const pct = x && x.dur ? Math.min(100, Math.round(x.pos / x.dur * 100)) : 0;
-        return `<button class="ep fx" data-id="${esc(e.id)}"><img loading="lazy" class="${((_a = e.info) == null ? void 0 : _a.movie_image) || it.img ? "" : "ph"}" src="${esc(((_b = e.info) == null ? void 0 : _b.movie_image) || it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+        return `<button class="ep fx" data-id="${esc(e.id)}"><img loading="lazy" class="${((_a = e.info) == null ? void 0 : _a.movie_image) || it.img ? "" : "ph"}" src="${im(((_b = e.info) == null ? void 0 : _b.movie_image) || it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
       <div><b>${esc(e.episode_num)}. ${esc(String(e.title || "").replace(it.nome, "").replace(/^[\s\-–:]+/, "") || "Epis\xF3dio " + e.episode_num)}</b><small>${esc(((_c = e.info) == null ? void 0 : _c.duration) || "")}${pct >= 94 ? " \xB7 \u2713 assistido" : ""}</small></div>${pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ""}</button>`;
       }).join("") || '<div class="empty">Nenhum epis\xF3dio.</div>';
       $$("#dEps .ep").forEach((b) => b.onclick = () => {
@@ -2573,7 +2581,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
     setTimeout(focoInicial, 60);
   }
-  const kCard = (it) => `<button class="k-card fx ${it.t === "live" ? "kch" : ""}" data-k="${esc(chaveItem(it))}"><img loading="lazy" class="${it.img ? "" : "ph"}" src="${esc(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span>${esc(it.nome)}</span></button>`;
+  const kCard = (it) => `<button class="k-card fx ${it.t === "live" ? "kch" : ""}" data-k="${esc(chaveItem(it))}"><img loading="lazy" class="${it.img ? "" : "ph"}" src="${im(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span>${esc(it.nome)}</span></button>`;
   function ligarKids(raiz, fonte) {
     $$(".k-card:not([data-ok])", raiz).forEach((b) => {
       b.dataset.ok = 1;
@@ -2674,6 +2682,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (melhor) {
       melhor.focus({ preventScroll: true });
       melhor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    } else if (dir === "down" || dir === "up") {
+      let el = atual.parentElement;
+      while (el && el !== document.body && !(el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+      if (el && el !== document.body) el.scrollBy({ top: (dir === "down" ? 1 : -1) * el.clientHeight * 0.6, behavior: "smooth" });
     }
   }
   const TECLAS = { 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 19: "ArrowUp", 20: "ArrowDown", 21: "ArrowLeft", 22: "ArrowRight" };
