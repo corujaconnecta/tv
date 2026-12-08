@@ -1100,7 +1100,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function tocarCanal(c, sid) {
     addRecente(c);
-    const lista = S.data.live && (S.data.live.tv || S.data.live.itens) || [];
+    const atual = S.tvLista && S.tvLista.includes(c) ? S.tvLista : null;
+    const lista = atual || S.data.live && (S.data.live.tv || S.data.live.itens) || [];
     const i = lista.findIndex((x) => x.id === c.id || x.vars && x.vars.some((v2) => v2.id === sid));
     S.zap = { lista, i: i < 0 ? 0 : i };
     const v = c.vars.find((x) => x.id === sid) || c.vars[0];
@@ -1108,7 +1109,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   const GRUPOS_TV = [
     ["abertos", "TV aberta", /\b(GLOBO(?!\s*NEWS|PLAY)|SBT|RECORD(?!\s*NEWS)|BAND(?!\s*(NEWS|SPORTS?))|REDE ?TV|CULTURA|TV BRASIL|GAZETA|APARECIDA|CANCAO NOVA|REDE VIDA|RIT\b|TV CAMARA|TV SENADO|TV JUSTICA|NOVO TEMPO|EPTV|RBS|TV TEM|INTER ?TV|NSC|TV ANHANGUERA|TV BAHIA|TV VANGUARDA|ABERTO)/],
-    ["esportes", "Esportes", /(ESPN|SPORT|PREMIERE|COMBATE|CAZE|DAZN|UFC|NBA|NFL|FUTEBOL|ESPORTE|ELEVEN|GOAL|FIGHT|PPV|BRASILEIRAO|PAULISTAO|CHAMPIONS|COPA)/],
+    ["esportes", "Esportes", /(PREMIERE|PARAMOUNT|PRIME ?VIDEO|AMAZON|HBO ?MAX|\bMAX\s*\d|DISNEY ?(\+|PLUS)|STAR ?(\+|PLUS)|DAZN|CAZE|UFC|FIGHT ?PASS|PPV|NBA ?LEAGUE|NFL ?(PASS|GAME)|ELEVEN|ONE ?FOOTBALL|GOAT|GLOBOPLAY|YOUTUBE|EVENTO|STREAMING|APP\b|APLICATIVO|BRASILEIRAO|PAULISTAO|CHAMPIONS|LIBERTADORES|COPA DO BRASIL)/],
+    ["esportes_tv", "Esportes na TV", /(ESPN|SPORTV|SPORT ?TV|BAND ?SPORTS?|COMBATE|TNT ?SPORTS?|XSPORTS?|SPORTS?|FUTEBOL|ESPORTE|FIGHT|NBA|NFL)/],
     ["noticias", "Not\xEDcias", /(NEWS|CNN|JOVEM PAN|NOTICIA|JORNAL)/],
     ["infantil", "Infantil", /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|TV RA ?TIM ?BUM|JUNIOR|JR\b)/],
     ["filmes", "Filmes e s\xE9ries", /(TELECINE|HBO|\bMAX\b|TNT|SPACE|AXN|SONY|WARNER|UNIVERSAL|MEGAPIX|PARAMOUNT|STAR ?CHANNEL|\bFX\b|CINEMAX|\bAMC\b|A ?& ?E|TCM|CANAL BRASIL|FILME|CINE|SERIE|STUDIO|PRIME BOX|MOVIE)/],
@@ -1234,7 +1236,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
       const todos = canaisTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
-      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["24h", "24 horas"], ...GRUPOS_TV.slice(1).map(([id, nome]) => [id, nome]), ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
+      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["24h", "24 horas"], ...GRUPOS_TV.slice(1).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
       if (params.g === void 0 || !grupos.some((g) => g.id === params.g)) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
       $("#tvChips").innerHTML = grupos.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("");
       $$("#tvChips .chip").forEach((b) => b.onclick = () => {
@@ -1248,7 +1250,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     });
   }
   function filtroTv(todos, g) {
-    if (g === "fechada") return todos.filter((c) => c.grupo !== "abertos" && c.grupo !== "regionais");
+    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo));
     if (g === "") return todos.filter((c) => c.grupo !== "regionais");
     return todos.filter((c) => c.grupo === g);
   }
@@ -1261,6 +1263,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       return;
     }
     const porK = new Map(lista.map((c) => [c.k, c]));
+    S.tvLista = lista;
     let n = 0;
     const tpl = (c) => `<button class="tvc fx" data-k="${esc(c.k)}"><span class="tvlogo"><img loading="lazy" src="${esc(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
     <span class="tvnm">${esc(c.nome)}</span>${c.vars[0].q !== "Padr\xE3o" ? `<span class="q ${c.vars[0].q.startsWith("4K") ? "k4" : c.vars[0].q.startsWith("FHD") ? "fhd" : ""}">${esc(c.vars[0].q)}</span>` : ""}</button>`;
@@ -1429,6 +1432,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const url = urlStream("live", id);
     if (N && N.trocar) N.trocar(url, c.nome);
     else tocar(url, c.nome, true, null, 0);
+    if (!N) toast(`${String(z.i + 1).padStart(3, "0")} \xB7 ${c.nome}`);
   };
   const RT = () => C.SUPABASE_URL.replace(/^http/, "ws") + "/realtime/v1/websocket?apikey=" + C.SUPABASE_KEY + "&vsn=1.0.0";
   let rtWs = null, rtHb = null;
@@ -1880,6 +1884,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#pTitle").textContent = titulo || "";
     const v = $("#video");
     S.webChave = chave;
+    S.webAoVivo = !!aoVivo;
     $("#player").classList.add("on");
     limparPlayerWeb();
     v.onloadedmetadata = () => {
@@ -2343,6 +2348,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   document.addEventListener("keydown", (e) => {
     var _a;
     const tag = (_a = document.activeElement) == null ? void 0 : _a.tagName;
+    if ($("#player").classList.contains("on") && S.webAoVivo) {
+      const sobe = e.key === "ArrowUp" || e.key === "PageUp" || e.key === "ChannelUp" || e.keyCode === 427 || e.keyCode === 33;
+      const desce = e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ChannelDown" || e.keyCode === 428 || e.keyCode === 34;
+      if (sobe || desce) {
+        e.preventDefault();
+        return window.__zap && window.__zap(sobe ? 1 : -1);
+      }
+    }
     const mapa = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
     if (mapa[e.key]) {
       if (tag === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && document.activeElement.value) return;
