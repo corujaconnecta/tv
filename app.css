@@ -405,3 +405,12 @@ body.menu-largo .hero{margin:0 34px 18px 10px;max-height:44vh}
 .rota.on{background:var(--g);border-color:transparent}
 .teste-falta{color:#ffd23f;font-weight:800}
 .msg-k{font-size:12px;letter-spacing:.2em;font-weight:800;color:#22d3ff;margin-bottom:4px}
+
+/* modo leve (Smart TV pelo navegador): sem desfoques nem brilhos, que pesam em TV */
+body.leve .bg-orbs{display:none}
+body.leve{background:radial-gradient(ellipse at 15% 0%,#121a5c 0%,transparent 55%),radial-gradient(ellipse at 100% 100%,#2a0f55 0%,transparent 50%),#05061a}
+body.leve *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
+body.leve .bgimg.blur,body.leve .d-bg.blur{display:none}
+body.leve .txtmasc{mix-blend-mode:normal}
+body.leve .fx,body.leve .fx *{transition-duration:.1s!important}
+body.leve .masc.img{animation:none}

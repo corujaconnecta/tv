@@ -62,8 +62,9 @@
         <div class="wordmark sm"><b>CORUJA</b><span>CONNECTA</span></div>
         <p class="mut">Entre com o usuário e a senha do seu plano</p>
         <div id="lRotaBox" class="hidden"><span class="lbl">Rota</span><div class="rotas" id="lRotas"></div></div>
-        <label class="field"><span>Usuário</span><input id="lUser" class="fx" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
-        <label class="field"><span>Senha</span><input id="lPass" class="fx" type="password" autocomplete="current-password"></label>
+        <label class="field hidden" id="lCodBox"><span>Código Coruja</span><input id="lCod" class="fx" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="8"></label>
+        <label class="field" id="lUserBox"><span>Usuário</span><input id="lUser" class="fx" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+        <label class="field" id="lPassBox"><span>Senha</span><input id="lPass" class="fx" type="password" autocomplete="current-password"></label>
         <button id="lBtn" class="btn grad fx">Entrar</button>
         <p id="lErr" class="err"></p>
         <button id="lZap" class="link fx hidden">Falar com o suporte no WhatsApp</button>

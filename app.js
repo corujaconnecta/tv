@@ -319,6 +319,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       acabar();
     };
     if (!v) return setTimeout(acabar, 2600);
+    if (WEB) {
+      box.classList.add("img");
+      return setTimeout(acabar, 1600);
+    }
     const semVideo = () => {
       box.classList.add("img");
       setTimeout(acabar, 2800);
@@ -381,6 +385,19 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       store.del("login");
       salvo = null;
     } else if (salvo && salvo.teste) return entrarCom(salvo.u, salvo.p, { auto: true, teste: true });
+    if (salvo && WEB) {
+      const cod = store.get("tvcod", "");
+      const r = cod ? await credDoCodigo(cod) : { erro: "sem c\xF3digo" };
+      if (r && (r.erro || !r.u)) {
+        store.del("login");
+        store.del("tvcod");
+        salvo = null;
+        if (r.bloqueado) return telaBloqueado();
+      } else if (r) {
+        salvo.u = r.u;
+        salvo.p = r.p;
+      }
+    }
     if (salvo) {
       $("#lUser").value = salvo.u;
       $("#lPass").value = salvo.p;
@@ -397,6 +414,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const pode = !WEB && ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.teste_ativo) && // na Smart TV (Media Station) não há teste grátis
     !(r && r.teste_usado) && !store.get("teste_usado", false);
     $("#bvTeste").classList.toggle("hidden", !pode);
+    if (WEB) {
+      $("#bvCliente span:last-child").textContent = "Entre com o c\xF3digo Coruja que voc\xEA recebeu.";
+      $(".bv-cod") && $(".bv-cod").classList.add("hidden");
+    }
     $("#bvHoras").textContent = (((_d = (_c = S.cfg) == null ? void 0 : _c.app) == null ? void 0 : _d.teste_horas) || 3) + " horas";
     setTimeout(() => $("#bvCliente").focus(), 60);
   }
@@ -489,6 +510,39 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (S.tv && site && window.qrcode) iniciarQr(site);
     else $("#qrCard").classList.add("hidden");
     $("#codCard").classList.toggle("hidden", S.tv && !!site && !!window.qrcode);
+    if (WEB) {
+      ["#lUserBox", "#lPassBox", "#lRotaBox", "#codCard", "#qrCard"].forEach((s) => $(s) && $(s).classList.add("hidden"));
+      $("#lCodBox").classList.remove("hidden");
+      $("#login .login-card > p.mut").textContent = "Digite o c\xF3digo Coruja que voc\xEA recebeu";
+      setTimeout(() => $("#lCod").focus(), 60);
+    }
+  }
+  async function credDoCodigo(cod) {
+    const k = store.get("tvk", "");
+    return jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/cred/${encodeURIComponent(cod)}.json?k=${encodeURIComponent(k)}`, 12e3);
+  }
+  async function entrarCodigo() {
+    const cod = $("#lCod").value.trim();
+    if (!cod) {
+      $("#lErr").textContent = "Digite o seu c\xF3digo.";
+      return;
+    }
+    $("#lErr").textContent = "";
+    $("#lBtn").innerHTML = '<span class="spin"></span> Entrando\u2026';
+    $("#lBtn").disabled = true;
+    const r = await credDoCodigo(cod);
+    $("#lBtn").textContent = "Entrar";
+    $("#lBtn").disabled = false;
+    if (!r) {
+      $("#lErr").textContent = "Sem conex\xE3o. Tente de novo.";
+      return;
+    }
+    if (r.erro) {
+      $("#lErr").textContent = r.erro;
+      return;
+    }
+    store.set("tvcod", cod);
+    return entrarCom(r.u, r.p);
   }
   async function iniciarQr(site) {
     clearInterval(qrTimer);
@@ -607,7 +661,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#lBtn").disabled = false;
     }
   }
-  $("#lBtn").onclick = () => entrar(false);
+  $("#lBtn").onclick = () => WEB ? entrarCodigo() : entrar(false);
+  $("#lCod").addEventListener("keydown", (e) => e.key === "Enter" && entrarCodigo());
   $("#bvCliente").onclick = abrirLogin;
   $("#bvTeste").onclick = iniciarTeste;
   $("#lPass").addEventListener("keydown", (e) => e.key === "Enter" && entrar(false));
