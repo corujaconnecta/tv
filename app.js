@@ -687,6 +687,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       });
     });
     $("#navQuem").onclick = () => telaPerfis();
+    $("#topPerfil").onclick = () => telaPerfis();
     $("#topPerfil") && ($("#topPerfil").innerHTML = avatar(pf, "xs"));
     const ui = S.sess.user_info || {}, venc = ((_a = S.sess.cliente) == null ? void 0 : _a.vencimento) || (ui.exp_date ? new Date(ui.exp_date * 1e3).toISOString().slice(0, 10) : "");
     $("#topConta").innerHTML = S.sess.teste ? "" : `${ic("user")} ${esc(S.sess.usuario)}${venc ? ` \xB7 Assinatura ativa at\xE9 ${dataBR(venc)}` : ""}`;
@@ -1077,13 +1078,20 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }, 350);
   }
   function escolherQualidade(c) {
-    if (c.vars.length === 1) return tocarCanal(c, c.vars[0].id);
+    const regs = c.regioes || [];
+    if (c.vars.length === 1 && !regs.length) return tocarCanal(c, c.vars[0].id);
     modal(`<h3>${esc(c.nome)}</h3><p>Escolha a qualidade:</p><div class="qbtns">${c.vars.map((x) => `<button class="qbtn fx" data-s="${esc(x.id)}"><span>${ic("play")} Assistir</span><span class="q">${esc(x.q)}</span></button>`).join("")}</div>
+    ${regs.length ? `<p style="margin-top:14px">Outras regi\xF5es:</p><div class="ufs">${regs.map((r, i) => `<button class="chip fx" data-r="${i}" title="${esc(r.nome)}">${esc(r.uf || r.nome.replace(/^(GLOBO|SBT|RECORD|BAND|REDE ?TV)\s*/i, "").slice(0, 14) || "Nacional")}</button>`).join("")}</div>` : ""}
     <div class="m-btns">${podeEnviarTv() ? `<button class="btn sec fx" id="mTvC">${ic("cast")} Na TV</button>` : ""}<button class="btn sec fx" id="mFav">${favIds().has(chaveItem(c)) ? "\u2605 Favorito" : "\u2606 Favoritar"}</button><button class="btn sec fx" id="mX">Fechar</button></div>`, ".qbtn");
     if ($("#mTvC")) $("#mTvC").onclick = () => enviarParaTv({ t: "live", id: c.vars[0].id, nome: c.nome });
     $$("#modal .qbtn").forEach((b) => b.onclick = () => {
       fecharModal();
       tocarCanal(c, b.dataset.s);
+    });
+    $$("#modal .ufs .chip").forEach((b) => b.onclick = () => {
+      const r = regs[+b.dataset.r];
+      fecharModal();
+      tocarCanal(r, r.vars[0].id);
     });
     $("#mX").onclick = fecharModal;
     $("#mFav").onclick = () => {
@@ -1201,6 +1209,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (!atual || nota(g) < nota(atual)) melhor.set(g.rede, g);
     }
     for (const g of lista) if (g.rede && melhor.get(g.rede) !== g) g.grupo = "regionais";
+    for (const [rede, g] of melhor) g.regioes = lista.filter((x) => x.rede === rede && x !== g).sort((a, b) => (a.uf || "ZZ").localeCompare(b.uf || "ZZ"));
     for (const g of lista) {
       if (g.uf === void 0) g.uf = "";
       g.local = (g.grupo === "abertos" || g.grupo === "regionais") && g.uf === uf;
@@ -1258,7 +1267,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       el.insertAdjacentHTML("beforeend", parte.map(tpl).join(""));
       $$(".tvc:not([data-ok])", el).forEach((b) => {
         b.dataset.ok = 1;
-        b.onclick = () => tocarCanal(porK.get(b.dataset.k), porK.get(b.dataset.k).vars[0].id);
+        b.onclick = () => {
+          const c = porK.get(b.dataset.k);
+          c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+        };
       });
       if (n < lista.length) {
         const s = document.createElement("div");
