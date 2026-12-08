@@ -2008,11 +2008,19 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     } catch (e) {
     }
   }
-  if (WEB) ["keydown", "click"].forEach((ev) => addEventListener(ev, telaCheia, true));
+  if (WEB) {
+    ["keydown", "click"].forEach((ev) => addEventListener(ev, telaCheia, true));
+    const redesenhar = () => setTimeout(() => {
+      document.body.style.display = "none";
+      void document.body.offsetHeight;
+      document.body.style.display = "";
+      dispatchEvent(new Event("resize"));
+    }, 120);
+    ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => document.addEventListener(ev, redesenhar));
+  }
   function tocar(url, titulo, aoVivo, chave, inicio) {
     if (S.portal) return toast("No celular fica s\xF3 a sua conta. Os canais s\xE3o na TV.");
     if (N && N.play) return N.play(url, titulo || "", !!aoVivo, chave || "", inicio || 0);
-    telaCheia();
     $("#pTitle").textContent = titulo || "";
     const v = $("#video");
     S.webChave = chave;
