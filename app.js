@@ -648,6 +648,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     throw e;
   }
   async function entrarCom(u, p, extra = {}) {
+    var _a, _b;
     const auto = !!extra.auto;
     $("#lBtn").innerHTML = '<span class="spin"></span> Entrando\u2026';
     $("#lBtn").disabled = true;
@@ -678,6 +679,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         return telaFimTeste();
       }
       if (e.data && e.data.bloqueado) return telaBloqueado();
+      if (e.data && e.data.vencido) {
+        abrirLogin();
+        $("#lErr").textContent = e.message;
+        return pagarVencido(e.data.pix || ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.pix), u);
+      }
       if (auto && e.status === 401) store.del("login");
       if (extra.teste) {
         store.del("login");
@@ -2239,6 +2245,24 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       };
       rd.readAsDataURL(file);
     });
+  }
+  function pagarVencido(pix, usuario) {
+    var _a, _b;
+    if (!pix) return;
+    const cc = pixCopiaCola(pix, 0, ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.nome) || "Coruja Connecta");
+    modal(`<h3>\u{1F4B3} Renove seu plano</h3><p>Seu plano venceu. Pague pelo Pix e mande o comprovante no WhatsApp: a Coruja libera na hora.</p>
+  <div class="pix-box" style="justify-content:center"><div class="pix-qr" id="pvQr"></div></div>
+  <p class="mut" style="font-size:13px;text-align:center">Chave: ${esc(pix)}</p>
+  <div class="m-btns"><button class="btn sec fx" id="pvCC">Copiar Pix</button><button class="btn sec fx" id="pvX">Fechar</button><button class="btn zap fx" id="pvZap">Mandar comprovante</button></div>`);
+    if (window.qrcode) {
+      const q = qrcode(0, "M");
+      q.addData(cc);
+      q.make();
+      $("#pvQr").innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+    } else $("#pvQr").remove();
+    $("#pvCC").onclick = () => copiar(cc, "Pix copia e cola copiado!");
+    $("#pvX").onclick = fecharModal;
+    $("#pvZap").onclick = () => zap(`Ol\xE1! Fiz o Pix para renovar meu plano Coruja Connecta${usuario ? ". Usu\xE1rio: " + usuario : ""}. Segue o comprovante:`);
   }
   async function telaConta(v) {
     var _a;
