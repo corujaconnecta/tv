@@ -1238,19 +1238,35 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#tvN").textContent = `${todos.length} canais`;
       const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["24h", "24 horas"], ...GRUPOS_TV.slice(1).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
       if (params.g === void 0 || !grupos.some((g) => g.id === params.g)) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
-      $("#tvChips").innerHTML = grupos.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("");
-      $$("#tvChips .chip").forEach((b) => b.onclick = () => {
-        params.g = b.dataset.g;
-        $$("#tvChips .chip").forEach((x) => x.classList.toggle("on", x === b));
-        gradeTv(todos, params);
-      });
+      const principais = ["abertos", "fechada"];
+      const desenhar = () => {
+        const extra = params.mais || !principais.includes(params.g);
+        const vis = grupos.filter((g) => extra || principais.includes(g.id));
+        $("#tvChips").innerHTML = vis.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("") + (grupos.length > 2 ? `<button class="chip fx chip-mais" id="tvMais">${extra ? "\u2212 Menos" : "+ Mais"}</button>` : "");
+        $$("#tvChips .chip[data-g]").forEach((b) => b.onclick = () => {
+          params.g = b.dataset.g;
+          $$("#tvChips .chip[data-g]").forEach((x) => x.classList.toggle("on", x === b));
+          gradeTv(todos, params);
+        });
+        if ($("#tvMais")) $("#tvMais").onclick = () => {
+          params.mais = !extra;
+          if (!params.mais && !principais.includes(params.g)) {
+            params.g = "abertos";
+            gradeTv(todos, params);
+          }
+          desenhar();
+          setTimeout(() => $("#tvMais") && $("#tvMais").focus(), 30);
+        };
+      };
+      desenhar();
       gradeTv(todos, params);
     }).catch((e) => {
       $("#tvGrade").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar os canais. ${esc(e.message)}</div>`;
     });
   }
+  const FECHADA_RE = /\b(TNT(?! ?SPORTS? ?\d)|MEGAPIX|UNIVERSAL|STUDIO UNIVERSAL|TELECINE|HBO(?! ?MAX)|CINEMAX|SPACE|AXN|SONY|WARNER|TBS|\bFX\b|AMC|A ?& ?E|A ?E\b|TCM|PARAMOUNT (CHANNEL|NETWORK)|STAR CHANNEL|FILM ?& ?ARTS|CANAL BRASIL|PRIME BOX|DISCOVERY|NAT ?GEO|NATIONAL GEOGRAPHIC|HISTORY|\bH2\b|ANIMAL PLANET|TLC|HGTV|FOOD NETWORK|LIFETIME|GNT|MULTISHOW|VIVA|\bBIS\b|\bOFF\b|MTV|COMEDY CENTRAL|\bE ?!|WOOHOO|ARTE ?1|CURTA|ESPN|SPORTV|SPORT ?TV|BAND ?SPORTS?|COMBATE|TNT SPORTS|XSPORTS|GLOBO ?NEWS|CNN|BAND ?NEWS|RECORD ?NEWS|JOVEM PAN|CARTOON|CARTOONITO|DISCOVERY KIDS|GLOOB|GLOOBINHO|NICK|NICKELODEON|DISNEY(?! ?(\+|PLUS))|BOOMERANG|TOONCAST|BABY ?TV|ZOOMOO|RA ?TIM ?BUM|CANAL DO BOI|TERRA ?VIVA|SMITHSONIAN|INVESTIGACAO|ID\b|LOVE NATURE|MAIS ?NA ?TELA|CANAL SONY|SONY MOVIES)\b/;
   function filtroTv(todos, g) {
-    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h"].includes(c.grupo));
+    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo) && FECHADA_RE.test(c.k));
     if (g === "") return todos.filter((c) => c.grupo !== "regionais");
     return todos.filter((c) => c.grupo === g);
   }
