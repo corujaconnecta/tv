@@ -271,7 +271,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const NAO_KIDS_CANAL = /\b(GLOBO|SBT|RECORD|BAND|REDE ?TV|ESPN|SPORT|PREMIERE|COMBATE|NEWS|CNN|JOVEM PAN|HBO|TELECINE|TNT|AXN|SPACE|WARNER|UNIVERSAL|MEGAPIX|PARAMOUNT|CINEMAX|\bAMC\b|TCM|MULTISHOW|GNT|VIVA|MTV|COMEDY)\b/i;
   const KIDS_NOME = /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|RA ?TIM ?BUM|JUNIOR|CHAVES|CHAPOLIN|PICA ?PAU|TOM E JERRY|PEPPA|PATRULHA CANINA|BOB ESPONJA|GALINHA PINTADINHA|MUNDO BITA|LUCCAS|TURMA DA MONICA|SCOOBY|PERNALONGA|LOONEY|PANTERA COR|DORA|BLUEY|PJ ?MASKS|MASHA|BEN ?10|PATATI|CARROSSEL|DRAGON ?BALL|POKEMON|SMURF|GARFIELD|SNOOPY|PINK ?PANTHER|PAW PATROL|LUNA|COCOMELON)/i;
   const KIDS_CAT_VOD = /(INFANTI|KIDS|DESENHO|ANIMACA|ANIMACO|CRIANC|CARTOON|PIXAR|DREAMWORKS|NICK|GLOOB|TURMA DA MONICA|DISNEY(?!\s*(\+|PLUS)))/;
-  const NAO_KIDS_CAT = /(ANIME|ADULT|\+ ?1[2468]|1[2468] ?\+|MARVEL|STAR WARS|\bDC\b|TERROR|HORROR|ACAO|SUSPENSE|DRAMA|ROMANCE|GUERRA|POLICIAL|CRIME|LANCAMENTO|LEGENDADO|\+ ?PLUS|DISNEY ?\+|STAR ?\+|HBO|NETFLIX|PRIME|PARAMOUNT|APPLE|GLOBOPLAY)/;
+  const NAO_KIDS_CAT = /(ANIME|ADULT|\+ ?1[2468]|1[2468] ?\+|MARVEL|STAR WARS|\bDC\b|TERROR|HORROR|\bACAO\b|SUSPENSE|DRAMA|ROMANCE|GUERRA|POLICIAL|CRIME|LANCAMENTO|LEGENDADO|\+ ?PLUS|DISNEY ?\+|STAR ?\+|HBO|NETFLIX|PRIME|PARAMOUNT|APPLE|GLOBOPLAY)/;
+  const KIDS_CANAL = /(CARTOON|CARTOONITO|DISCOVERY KIDS|GLOOB|GLOOBINHO|NICK|NICKELODEON|NICK JR|DISNEY ?(CHANNEL|JR|JUNIOR|XD)?(?!\s*(\+|PLUS))|BOOMERANG|TOONCAST|BABY ?TV|BABY ?FIRST|ZOOMOO|RA ?TIM ?BUM|NAT ?GEO KIDS|PLAYKIDS|TV ?ZYN|DUDUZINHO|KIDS|INFANTIL)/;
   const h24 = (n) => /\b24\s*(H|HS|HRS|HORAS)\b/i.test(semAcento(n));
   const ehKids = (n) => {
     var _a, _b;
@@ -1238,13 +1239,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
       const todos = canaisTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
-      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["24h", "24 horas"], ...GRUPOS_TV.slice(1).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
+      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["esportes", "Jogos"], ["24h", "24 horas"], ...GRUPOS_TV.slice(2).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
       if (params.g === void 0 || !grupos.some((g) => g.id === params.g)) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
-      const principais = ["abertos", "fechada"];
+      const principais = ["abertos", "fechada", "esportes"];
       const desenhar = () => {
         const extra = params.mais || !principais.includes(params.g);
         const vis = grupos.filter((g) => extra || principais.includes(g.id));
-        $("#tvChips").innerHTML = vis.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("") + (grupos.length > 2 ? `<button class="chip fx chip-mais" id="tvMais">${extra ? "\u2212 Menos" : "+ Mais"}</button>` : "");
+        $("#tvChips").innerHTML = vis.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("") + (grupos.length > principais.length ? `<button class="chip fx chip-mais" id="tvMais">${extra ? "\u2212 Menos" : "+ Mais"}</button>` : "");
         $$("#tvChips .chip[data-g]").forEach((b) => b.onclick = () => {
           params.g = b.dataset.g;
           $$("#tvChips .chip[data-g]").forEach((x) => x.classList.toggle("on", x === b));
@@ -2225,10 +2226,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (S.kidsTab !== tab || !$("#kids").classList.contains("on")) return;
       const fonte = tab === "h24" ? "live" : tab;
       const nomeCat = (c) => semAcento(c.nome).toUpperCase();
-      const cats = d.cats.filter((c) => c.kids && !c.adulto && !BLOQ_KIDS.test(c.nome) && (fonte === "live" || KIDS_CAT_VOD.test(nomeCat(c)) && !NAO_KIDS_CAT.test(nomeCat(c))));
+      const cats = d.cats.filter((c) => !c.adulto && !BLOQ_KIDS.test(c.nome) && (fonte === "live" ? c.kids : KIDS_CAT_VOD.test(nomeCat(c)) && !NAO_KIDS_CAT.test(nomeCat(c))));
       const kidsIds = new Set(cats.map((c) => c.id));
       const nomeK = (i) => semAcento(i.nome).toUpperCase();
-      let itens = d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && (fonte !== "live" || !NAO_KIDS_CANAL.test(nomeK(i)) && !h24(i.nome) && !ESTRANGEIRO.test(nomeK(i))) && i.cats.some((c) => kidsIds.has(c)));
+      let itens = fonte === "live" ? d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && KIDS_CANAL.test(nomeK(i)) && !NAO_KIDS_CANAL.test(nomeK(i)) && !h24(i.nome) && !ESTRANGEIRO.test(nomeK(i))) : d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && i.cats.some((c) => kidsIds.has(c)));
       if (fonte !== "live") {
         const desenho = new Set(cats.filter((c) => /DESENHO|ANIMAC|CARTOON|PIXAR|DREAMWORKS/.test(nomeCat(c))).map((c) => c.id));
         itens.sort((a, b) => (b.cats.some((c) => desenho.has(c)) ? 1 : 0) - (a.cats.some((c) => desenho.has(c)) ? 1 : 0));
@@ -2255,14 +2256,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         setTimeout(focoInicial, 60);
         return;
       }
-      const sel = params.cat || "";
+      const sel = fonte === "live" ? "" : params.cat || cats[0] && cats[0].id || "";
       const lista = sel ? itens.filter((i) => i.cats.includes(sel)) : itens;
       if (fonte === "live") {
         const usadas = new Set(itens.flatMap((i) => i.cats));
         for (let j = cats.length - 1; j >= 0; j--) if (!usadas.has(cats[j].id)) cats.splice(j, 1);
       }
       const TIT = { live: ["\u{1F4FA}", "TV da crian\xE7ada"], vod: ["\u{1F37F}", "Filmes para assistir"], series: ["\u{1F3AC}", "Desenhos e s\xE9ries"] }[tab] || ["\u2B50", ""];
-      v.innerHTML = cats.length ? `<h2 class="k-tit"><span>${TIT[0]}</span>${TIT[1]}</h2><div class="k-chips"><button class="k-chip fx ${sel ? "" : "on"}" data-c="">Tudo</button>${cats.map((c) => `<button class="k-chip fx ${sel === c.id ? "on" : ""}" data-c="${esc(c.id)}">${esc(c.nome.replace(/^.*?[|:]\s*/, ""))}</button>`).join("")}</div><div class="k-grid" id="kGrid"></div>` : '<div class="empty">Ainda n\xE3o encontramos conte\xFAdo infantil neste servidor.</div>';
+      v.innerHTML = (fonte === "live" ? itens.length : cats.length) ? `<h2 class="k-tit"><span>${TIT[0]}</span>${TIT[1]}</h2>${fonte === "live" ? "" : `<div class="k-chips">${cats.map((c) => `<button class="k-chip fx ${sel === c.id ? "on" : ""}" data-c="${esc(c.id)}">${esc(c.nome.replace(/^.*?[|:]\s*/, ""))}</button>`).join("")}</div>`}<div class="k-grid" id="kGrid"></div>` : '<div class="empty">Ainda n\xE3o encontramos conte\xFAdo infantil neste servidor.</div>';
       $$(".k-chip", v).forEach((b) => b.onclick = () => renderKids({ cat: b.dataset.c }));
       if ($("#kGrid")) {
         const el = $("#kGrid");
