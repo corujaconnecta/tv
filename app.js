@@ -2668,9 +2668,18 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       melhor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
     }
   }
-  document.addEventListener("keydown", (e) => {
+  const TECLAS = { 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 19: "ArrowUp", 20: "ArrowDown", 21: "ArrowLeft", 22: "ArrowRight" };
+  document.addEventListener("keydown", (ev) => {
     var _a;
+    const nome = ev.key && ev.key !== "Unidentified" ? ev.key : TECLAS[ev.keyCode] || ev.key;
+    const e = { key: nome, keyCode: ev.keyCode, preventDefault: () => ev.preventDefault() };
     const tag = (_a = document.activeElement) == null ? void 0 : _a.tagName;
+    if (ev.keyCode === 23 && nome !== "Enter") {
+      ev.preventDefault();
+      const a = document.activeElement;
+      if (a && a !== document.body) return a.click();
+      return focoInicial(true);
+    }
     if ($("#player").classList.contains("on") && S.webAoVivo) {
       const sobe = e.key === "ArrowUp" || e.key === "PageUp" || e.key === "ChannelUp" || e.keyCode === 427 || e.keyCode === 33;
       const desce = e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ChannelDown" || e.keyCode === 428 || e.keyCode === 34;
