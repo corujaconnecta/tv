@@ -2220,7 +2220,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   <div class="set"><h3>${ic("info")} Aparelho e suporte</h3>
     <div class="set-row"><div><b>C\xF3digo do aparelho</b><div class="devid">${esc(idAp)}</div><p>${esc(S.cfg.app.suporte_texto || "")}</p></div>
     <button class="btn zap fx" id="cZap">${ic("zap")} Falar no WhatsApp</button></div>
-    <div class="set-row"><div><b>Vers\xE3o do app</b><p>${esc(versaoApp())}${nova ? ` \xB7 nova vers\xE3o ${esc(S.cfg.app.versao_atual)} dispon\xEDvel` : ""}</p></div>${nova ? '<button class="btn grad fx" id="cVer">Atualizar app</button>' : ""}</div></div>
+    <div class="set-row fx" tabindex="0"><div><b>Vers\xE3o do app</b><p>${esc(versaoApp())}${nova ? ` \xB7 nova vers\xE3o ${esc(S.cfg.app.versao_atual)} dispon\xEDvel` : ""}</p></div>${nova ? '<button class="btn grad fx" id="cVer">Atualizar app</button>' : ""}</div></div>
   </div>`;
     $$("[data-go]", v).forEach((b) => b.onclick = () => ir(b.dataset.go));
     if ($("#cPerfis")) $("#cPerfis").onclick = () => telaPerfis();

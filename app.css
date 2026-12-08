@@ -453,3 +453,7 @@ body.mobile .pix-qr{width:190px;height:190px;margin:0 auto}
 /* portal do cliente no celular: só Minha conta */
 body.portal #navQuem,body.portal #topPerfil,body.portal #topCel,body.portal #btnBusca{display:none!important}
 body.mobile .pix-qr{display:none}
+
+/* Ajustes: sobra espaço no fim para nada ficar escondido em TVs que cortam a borda de baixo */
+.settings{padding-bottom:30vh}
+.set-row.fx:focus{outline:2px solid var(--c1);border-radius:12px}
