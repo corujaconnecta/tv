@@ -449,3 +449,7 @@ body.mobile .k-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));ga
 .ped-form #pdAno{flex:0 0 90px;min-width:90px}
 .ped-lista{margin-top:12px;display:flex;flex-direction:column;gap:6px}.ped-lista div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:#ffffff08}.ped-lista span{color:var(--mut);font-size:13px;white-space:nowrap}
 body.mobile .pix-qr{width:190px;height:190px;margin:0 auto}
+
+/* portal do cliente no celular: só Minha conta */
+body.portal #navQuem,body.portal #topPerfil,body.portal #topCel,body.portal #btnBusca{display:none!important}
+body.mobile .pix-qr{display:none}

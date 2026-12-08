@@ -369,6 +369,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   async function iniciar() {
     if (WEB && !await passeTv()) return;
+    S.portal = WEB && /^c\./.test(store.get("tvk", ""));
     const ehCelular = /iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(navigator.userAgent) || /iPad|Macintosh/.test(navigator.userAgent) && "ontouchstart" in window && Math.min(screen.width, screen.height) < 600;
     const apkTv = !!(N && N.isTv && N.isTv());
     S.tv = apkTv || !ehCelular && (/[?&]tv=1/.test(location.search) || !("ontouchstart" in window) && innerWidth >= 1100);
@@ -666,7 +667,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     throw e;
   }
   async function entrarCom(u, p, extra = {}) {
-    var _a, _b;
+    var _a, _b, _c;
     const auto = !!extra.auto;
     $("#lBtn").innerHTML = '<span class="spin"></span> Entrando\u2026';
     $("#lBtn").disabled = true;
@@ -680,12 +681,20 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       S.sess = __spreadProps(__spreadValues({}, r), { usuario: u, senha: p, teste: !!extra.teste });
       aplicarTema(r.tema);
       store.set("login", { u, p, rota: S.rota || "", teste: !!extra.teste });
-      carregar("live").catch(() => {
-      });
-      setTimeout(() => ["vod", "series"].forEach((t) => carregar(t).catch(() => {
-      })), 2500);
+      if (!S.portal) {
+        carregar("live").catch(() => {
+        });
+        setTimeout(() => ["vod", "series"].forEach((t) => carregar(t).catch(() => {
+        })), 2500);
+      }
       vigiarAparelho();
       if (r.teste_fim) vigiarTeste();
+      if (S.portal) {
+        S.perfil = { nome: (((_a = S.sess.cliente) == null ? void 0 : _a.nome) || S.sess.usuario || "").split(" ")[0], cor: "azul" };
+        montarApp();
+        telas("app");
+        return ir("conta", {}, true);
+      }
       await carregarPerfis();
       const ultimo = S.perfis.find((x) => x.id === store.get("perfil", ""));
       if (ultimo && ultimo.tipo === "kids" && S.kids) entrarPerfil(ultimo, true);
@@ -701,7 +710,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (e.data && e.data.vencido) {
         abrirLogin();
         $("#lErr").textContent = e.message;
-        return pagarVencido(e.data.pix || ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.pix), u);
+        return pagarVencido(e.data.pix || ((_c = (_b = S.cfg) == null ? void 0 : _b.app) == null ? void 0 : _c.pix), u);
       }
       if (auto && e.status === 401) store.del("login");
       if (extra.teste) {
@@ -729,7 +738,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function montarApp() {
     var _a;
     const mobile = document.body.classList.contains("mobile");
-    const itens = mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU;
+    const itens = S.portal ? MENU.filter((m) => m[0] === "conta") : mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU;
+    document.body.classList.toggle("portal", !!S.portal);
     const pf = S.perfil || { nome: "", cor: "azul" };
     $("#nav").innerHTML = `<button class="quem fx" id="navQuem">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button><img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : n}</span></button>`).join("");
     $$("#nav .nav-it").forEach((b) => {
@@ -750,6 +760,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   $("#btnBusca").onclick = () => ir("busca");
   function ir(view, params = {}, raiz = false) {
+    if (S.portal && view !== "conta") view = "conta";
     if (raiz) S.stack = [];
     else if (S.view) S.stack.push(S.view);
     S.view = { view, params };
@@ -1474,13 +1485,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const k = store.get("tvk", ""), cod = store.get("tvcod", "");
     if (!k || !window.qrcode) return toast("Indispon\xEDvel agora");
     const r = cod ? await jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/celk/${encodeURIComponent(cod)}.json?k=${encodeURIComponent(k)}`, 8e3) : null;
-    const kc = r && r.k ? r.k : k;
-    const url = `${location.origin}${location.pathname}?k=${encodeURIComponent(kc)}`;
+    const url = `${location.origin}${location.pathname}?k=${encodeURIComponent(r.k)}`;
     const q = qrcode(0, "M");
     q.addData(url);
     q.make();
-    modal(`<h3>\u{1F4F1} Usar no celular</h3><p>Aponte a c\xE2mera do celular (iPhone ou Android) para o QR Code. ${r && r.k ? "O celular <b>j\xE1 entra com a sua conta</b>, sem digitar nada." : "Entre com o <b>mesmo c\xF3digo</b> desta TV."}</p>
-    <p class="mut">No celular, escolha o canal ou filme e toque em <b>"Na TV"</b>: ele abre aqui e o celular fica livre. No iPhone tamb\xE9m d\xE1 para usar o <b>AirPlay</b> do player.</p>
+    if (!(r && r.k)) return toast("Indispon\xEDvel agora");
+    modal(`<h3>\u{1F4F1} Minha conta no celular</h3><p>Aponte a c\xE2mera do celular para o QR Code: ele abre a <b>sua conta</b> j\xE1 entrando sozinho.</p>
+    <p class="mut">L\xE1 voc\xEA v\xEA a mensalidade, paga pelo Pix, manda o comprovante e pede filmes e s\xE9ries. Os canais continuam s\xF3 aqui na TV.</p>
     <div class="qr-box" style="margin:10px auto">${q.createSvgTag({ cellSize: 5, margin: 0, scalable: true })}</div><div class="m-btns"><button class="btn grad fx" id="mOk">Fechar</button></div>`, "#mOk");
     $("#mOk").onclick = fecharModal;
   }
@@ -1995,6 +2006,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   if (WEB) ["keydown", "click"].forEach((ev) => addEventListener(ev, telaCheia, true));
   function tocar(url, titulo, aoVivo, chave, inicio) {
+    if (S.portal) return toast("No celular fica s\xF3 a sua conta. Os canais s\xE3o na TV.");
     if (N && N.play) return N.play(url, titulo || "", !!aoVivo, chave || "", inicio || 0);
     telaCheia();
     $("#pTitle").textContent = titulo || "";
