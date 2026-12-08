@@ -1250,7 +1250,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     });
   }
   function filtroTv(todos, g) {
-    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo));
+    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h"].includes(c.grupo));
     if (g === "") return todos.filter((c) => c.grupo !== "regionais");
     return todos.filter((c) => c.grupo === g);
   }
