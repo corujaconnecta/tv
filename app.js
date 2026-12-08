@@ -1265,8 +1265,21 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     });
   }
   const FECHADA_RE = /\b(TNT(?! ?SPORTS? ?\d)|MEGAPIX|UNIVERSAL|STUDIO UNIVERSAL|TELECINE|HBO(?! ?MAX)|CINEMAX|SPACE|AXN|SONY|WARNER|TBS|\bFX\b|AMC|A ?& ?E|A ?E\b|TCM|PARAMOUNT (CHANNEL|NETWORK)|STAR CHANNEL|FILM ?& ?ARTS|CANAL BRASIL|PRIME BOX|DISCOVERY|NAT ?GEO|NATIONAL GEOGRAPHIC|HISTORY|\bH2\b|ANIMAL PLANET|TLC|HGTV|FOOD NETWORK|LIFETIME|GNT|MULTISHOW|VIVA|\bBIS\b|\bOFF\b|MTV|COMEDY CENTRAL|\bE ?!|WOOHOO|ARTE ?1|CURTA|ESPN|SPORTV|SPORT ?TV|BAND ?SPORTS?|COMBATE|TNT SPORTS|XSPORTS|GLOBO ?NEWS|CNN|BAND ?NEWS|RECORD ?NEWS|JOVEM PAN|CARTOON|CARTOONITO|DISCOVERY KIDS|GLOOB|GLOOBINHO|NICK|NICKELODEON|DISNEY(?! ?(\+|PLUS))|BOOMERANG|TOONCAST|BABY ?TV|ZOOMOO|RA ?TIM ?BUM|CANAL DO BOI|TERRA ?VIVA|SMITHSONIAN|INVESTIGACAO|ID\b|LOVE NATURE|MAIS ?NA ?TELA|CANAL SONY|SONY MOVIES)\b/;
+  const ESTRANGEIRO = /\b(USA|US|UK|LATAM|LATINO|LAT|ARG|ARGENTINA|MEX|MEXICO|MX|CHILE|COL|COLOMBIA|PERU|PT|PORTUGAL|ESPANA|SPAIN|SPANISH|ESP|FR|FRANCE|ITALIA|GERMANY|CANADA|ENGLISH|ENG|INTL|INTERNACIONAL)\b/;
+  const ORDEM_FECHADA = [
+    /\b(TELECINE|HBO|MEGAPIX|TNT(?! SPORTS)|SPACE|UNIVERSAL|STUDIO|CINEMAX|PARAMOUNT|STAR CHANNEL|SONY MOVIES|TCM|AMC|CANAL BRASIL|PRIME BOX|FILM)/,
+    /\b(WARNER|SONY|AXN|FX|TBS|A ?& ?E|A ?E\b|UNIVERSAL TV|COMEDY|MTV|MULTISHOW|GNT|VIVA|TLC|HGTV|FOOD|LIFETIME|OFF|BIS|E ?!|WOOHOO|ARTE ?1|MAIS ?NA ?TELA)/,
+    /\b(DISCOVERY(?! KIDS)|NAT ?GEO|NATIONAL GEOGRAPHIC|HISTORY|H2|ANIMAL PLANET|SMITHSONIAN|CURTA|INVESTIGACAO|ID\b|LOVE NATURE|CANAL DO BOI|TERRA ?VIVA)/,
+    /\b(ESPN|SPORTV|SPORT ?TV|BAND ?SPORTS?|COMBATE|TNT SPORTS|XSPORTS)/,
+    /\b(GLOBO ?NEWS|CNN|BAND ?NEWS|RECORD ?NEWS|JOVEM PAN)/,
+    /\b(CARTOON|DISCOVERY KIDS|GLOOB|NICK|DISNEY|BOOMERANG|TOONCAST|BABY|ZOOMOO|RA ?TIM ?BUM)/
+  ];
+  const ordemFechada = (k) => {
+    const i = ORDEM_FECHADA.findIndex((re) => re.test(k));
+    return i < 0 ? 9 : i;
+  };
   function filtroTv(todos, g) {
-    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo) && FECHADA_RE.test(c.k));
+    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo) && FECHADA_RE.test(c.k) && !ESTRANGEIRO.test(c.k)).sort((a, b) => ordemFechada(a.k) - ordemFechada(b.k) || a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
     if (g === "") return todos.filter((c) => c.grupo !== "regionais");
     return todos.filter((c) => c.grupo === g);
   }
@@ -2164,7 +2177,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       marcar();
     };
   }
-  const KTABS = [["live", "t1", "\u{1F4FA}", "Canais"], ["h24", "t5", "\u{1F501}", "24 horas"], ["vod", "t2", "\u{1F37F}", "Filmes"], ["series", "t3", "\u{1F3AC}", "S\xE9ries"], ["fav", "t4", "\u{1F49C}", "Favoritos"]];
+  const KTABS = [["live", "t1", "\u{1F4FA}", "TV infantil"], ["h24", "t5", "\u{1F501}", "24 horas"], ["vod", "t2", "\u{1F37F}", "Filmes"], ["series", "t3", "\u{1F3AC}", "S\xE9ries"], ["fav", "t4", "\u{1F49C}", "Favoritos"]];
   function entrarKids() {
     var _a;
     if (((_a = S.cfg) == null ? void 0 : _a.app) && !S.cfg.app.kids_ativo) return toast("Modo Kids desativado");
@@ -2212,7 +2225,16 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const cats = d.cats.filter((c) => c.kids && !c.adulto && !BLOQ_KIDS.test(c.nome));
       const kidsIds = new Set(cats.map((c) => c.id));
       const nomeK = (i) => semAcento(i.nome).toUpperCase();
-      let itens = d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && (fonte !== "live" || !NAO_KIDS_CANAL.test(nomeK(i))) && i.cats.some((c) => kidsIds.has(c)));
+      let itens = d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && (fonte !== "live" || !NAO_KIDS_CANAL.test(nomeK(i)) && !h24(i.nome) && !ESTRANGEIRO.test(nomeK(i))) && i.cats.some((c) => kidsIds.has(c)));
+      if (fonte === "live") {
+        const vistos = /* @__PURE__ */ new Set();
+        itens = itens.filter((i) => {
+          const k = chaveTv(i.nome);
+          if (vistos.has(k)) return false;
+          vistos.add(k);
+          return true;
+        }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+      }
       if (tab === "h24") {
         itens = d.itens.filter((i) => !i.adulto && h24(i.nome) && !BLOQ_KIDS.test(i.nome) && !NAO_KIDS_CANAL.test(nomeK(i)) && (i.cats.some((c) => kidsIds.has(c)) || KIDS_NOME.test(nomeK(i))));
         v.innerHTML = itens.length ? '<div class="k-grid" id="kGrid"></div>' : '<div class="empty">Nenhum canal 24 horas infantil neste servidor.</div>';
@@ -2227,6 +2249,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       }
       const sel = params.cat || "";
       const lista = sel ? itens.filter((i) => i.cats.includes(sel)) : itens;
+      if (fonte === "live") {
+        const usadas = new Set(itens.flatMap((i) => i.cats));
+        for (let j = cats.length - 1; j >= 0; j--) if (!usadas.has(cats[j].id)) cats.splice(j, 1);
+      }
       v.innerHTML = cats.length ? `<div class="k-chips"><button class="k-chip fx ${sel ? "" : "on"}" data-c="">Tudo</button>${cats.map((c) => `<button class="k-chip fx ${sel === c.id ? "on" : ""}" data-c="${esc(c.id)}">${esc(c.nome.replace(/^.*?[|:]\s*/, ""))}</button>`).join("")}</div><div class="k-grid" id="kGrid"></div>` : '<div class="empty">Ainda n\xE3o encontramos conte\xFAdo infantil neste servidor.</div>';
       $$(".k-chip", v).forEach((b) => b.onclick = () => renderKids({ cat: b.dataset.c }));
       if ($("#kGrid")) {
