@@ -435,3 +435,17 @@ body.leve .masc.img{animation:none}
 .k-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px}
 body.mobile .k-tit{font-size:22px}body.mobile .k-tit span{width:42px;height:42px;font-size:22px}
 body.mobile .k-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}
+
+/* login: abas código / usuário */
+.l-modo{justify-content:center}.l-modo .rota{flex:1}
+/* minha conta */
+.st-tag{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:99px;font-weight:800}
+.st-tag.ok{background:#0f3a24;color:#6ee7a0}.st-tag.warn{background:#3d2a07;color:#fcd34d}.st-tag.bad{background:#3d0f17;color:#fca5a5}
+.pix-box{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.pix-qr{background:#fff;border-radius:16px;padding:10px;width:230px;height:230px;flex:none}.pix-qr svg{width:100%;height:100%;display:block}
+.pix-info{flex:1;min-width:220px}.pix-info p{margin:0 0 10px;line-height:1.45}.pix-val{font-size:30px;font-weight:900}
+.pix-txt{width:100%;min-height:120px;background:#0b0e28;color:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
+.ped-form{display:flex;gap:10px;flex-wrap:wrap}.ped-form input{flex:1;min-width:180px;background:#0b0e28;border:1px solid var(--line);border-radius:12px;color:#fff;padding:12px;font:inherit}
+.ped-form #pdAno{flex:0 0 90px;min-width:90px}
+.ped-lista{margin-top:12px;display:flex;flex-direction:column;gap:6px}.ped-lista div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:#ffffff08}.ped-lista span{color:var(--mut);font-size:13px;white-space:nowrap}
+body.mobile .pix-qr{width:190px;height:190px;margin:0 auto}

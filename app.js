@@ -86,6 +86,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     back: '<path d="M15 18l-6-6 6-6"/>',
     check: '<path d="M5 12l5 5 9-10"/>',
     cast: '<path d="M2 16a5 5 0 0 1 5 5M2 12a9 9 0 0 1 9 9M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 20h.01"/>',
+    card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24">${ICONS[n] || ""}</svg>`;
@@ -519,13 +520,36 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     else $("#qrCard").classList.add("hidden");
     $("#codCard").classList.toggle("hidden", S.tv && !!site && !!window.qrcode);
     if (WEB) {
-      ["#lUserBox", "#lPassBox", "#lRotaBox", "#codCard", "#qrCard"].forEach((s) => $(s) && $(s).classList.add("hidden"));
+      ["#lUserBox", "#lPassBox", "#lRotaBox", "#codCard", "#qrCard", "#lModo"].forEach((s) => $(s) && $(s).classList.add("hidden"));
       $("#lCodBox").classList.remove("hidden");
       $("#login .login-card > p.mut").textContent = "Digite o c\xF3digo Coruja que voc\xEA recebeu";
       setTimeout(() => $("#lCod").focus(), 60);
-    }
+    } else modoLogin(store.get("lmodo", "cod"), rotas.length > 1);
+  }
+  let lModo = "cod";
+  function modoLogin(m, temRotas) {
+    lModo = m;
+    store.set("lmodo", m);
+    $("#lModo").classList.remove("hidden");
+    $$("#lModo .rota").forEach((b) => {
+      b.classList.toggle("on", b.dataset.m === m);
+      b.onclick = () => modoLogin(b.dataset.m, temRotas);
+    });
+    const cod = m === "cod";
+    $("#lCodBox").classList.toggle("hidden", !cod);
+    ["#lUserBox", "#lPassBox"].forEach((s) => $(s).classList.toggle("hidden", cod));
+    $("#lRotaBox").classList.toggle("hidden", cod || !temRotas);
+    $("#login .login-card > p.mut").textContent = cod ? "Digite o c\xF3digo Coruja que voc\xEA recebeu" : "Entre com o usu\xE1rio e a senha do seu plano";
+    $("#lErr").textContent = "";
   }
   async function credDoCodigo(cod) {
+    if (!WEB) {
+      try {
+        return await fn({ acao: "codigo", codigo: cod });
+      } catch (e) {
+        return e.data && e.data.erro ? e.data : null;
+      }
+    }
     const k = store.get("tvk", "");
     return jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/cred/${encodeURIComponent(cod)}.json?k=${encodeURIComponent(k)}`, 12e3);
   }
@@ -669,14 +693,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#lBtn").disabled = false;
     }
   }
-  $("#lBtn").onclick = () => WEB ? entrarCodigo() : entrar(false);
+  $("#lBtn").onclick = () => WEB || lModo === "cod" ? entrarCodigo() : entrar(false);
   $("#lCod").addEventListener("keydown", (e) => e.key === "Enter" && entrarCodigo());
   $("#bvCliente").onclick = abrirLogin;
   $("#bvTeste").onclick = iniciarTeste;
   $("#lPass").addEventListener("keydown", (e) => e.key === "Enter" && entrar(false));
   $("#lCodZap").onclick = () => zap(`Ol\xE1! Quero ativar o app Coruja Connecta. C\xF3digo do aparelho: ${S.codigo || store.get("codigo", "")}`);
   $("#lZap").onclick = () => zap("Ol\xE1! N\xE3o estou conseguindo entrar no app Coruja Connecta. Meu usu\xE1rio: " + $("#lUser").value);
-  const MENU = [["home", "home", "In\xEDcio"], ["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"], ["fav", "star", "Minha lista"], ["busca", "search", "Buscar"], ["config", "gear", "Ajustes"]];
+  const MENU = [["home", "home", "In\xEDcio"], ["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"], ["fav", "star", "Minha lista"], ["busca", "search", "Buscar"], ["conta", "card", "Minha conta"], ["config", "gear", "Ajustes"]];
   function montarApp() {
     var _a;
     const mobile = document.body.classList.contains("mobile");
@@ -744,7 +768,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const v = $("#view");
     v.scrollTop = 0;
     v.innerHTML = "";
-    ({ home: telaHome, tv: telaTv, live: telaLive, vod: telaCatalogo, series: telaCatalogo, fav: telaFav, rec: telaRec, config: telaConfig, detalhe: telaDetalhe, busca: telaBusca })[view](v, params);
+    ({ home: telaHome, tv: telaTv, live: telaLive, vod: telaCatalogo, series: telaCatalogo, fav: telaFav, rec: telaRec, config: telaConfig, conta: telaConta, detalhe: telaDetalhe, busca: telaBusca })[view](v, params);
     ativarIcones(v);
     setTimeout(() => focoInicial(), 60);
   }
@@ -2098,7 +2122,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <button class="btn sec fx" data-go="fav">${ic("star")} Favoritos</button><button class="btn sec fx" data-go="rec">${ic("clock")} Recentes</button><button class="btn sec fx" id="cPerfis">${ic("user")} Trocar perfil</button></div></div>` : ""}
   <div class="set"><h3>${ic("user")} Minha conta</h3>
     <div class="set-row"><div><b>Usu\xE1rio</b><p>${s.teste ? "Teste gr\xE1tis" : esc(s.usuario)}</p></div><div><b>Assinatura ativa at\xE9</b><p>${dataBR(venc)}</p></div><div><b>Telas simult\xE2neas</b><p>${esc(ui.max_connections || "\u2014")}</p></div></div>
-    <div class="set-row"><div><b>Renovar plano</b><p>Renove pelo Pix ou WhatsApp.</p></div><button class="btn grad fx" id="cRen">Renovar</button></div>
+    <div class="set-row"><div><b>Renovar plano</b><p>Pix com QR Code, comprovante e pedidos de conte\xFAdo.</p></div><button class="btn grad fx" id="cRen">${ic("card")} Minha conta</button></div>
     <div class="set-row"><div><b>Sair da conta</b><p>Desconecta este aparelho.</p></div><button class="btn sec fx" id="cSair">${ic("logout")} Sair</button></div></div>
   <div class="set"><h3>${ic("shield")} Controle dos pais</h3>
     <div class="set-row"><div><b>PIN</b><p>Protege conte\xFAdo adulto e a sa\xEDda do modo Kids. O PIN inicial \xE9 0000.</p></div><button class="btn sec fx" id="cPin">Alterar PIN</button></div></div>
@@ -2115,7 +2139,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $$("[data-go]", v).forEach((b) => b.onclick = () => ir(b.dataset.go));
     if ($("#cPerfis")) $("#cPerfis").onclick = () => telaPerfis();
     if ($("#cCtrl")) $("#cCtrl").onclick = abrirControle;
-    $("#cRen").onclick = modalVencimento;
+    $("#cRen").onclick = () => ir("conta");
     $("#cSair").onclick = () => {
       store.del("login");
       S.sess = null;
@@ -2156,6 +2180,145 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       toast("PIN alterado");
     };
   }
+  const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  function pixChave(k) {
+    k = String(k || "").trim();
+    if (/@/.test(k) || /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(k)) return k;
+    const d = k.replace(/\D/g, "");
+    const cpfOk = (c) => {
+      if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+      for (const t of [9, 10]) {
+        let s = 0;
+        for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i);
+        if (s * 10 % 11 % 10 !== +c[t]) return false;
+      }
+      return true;
+    };
+    if (/^\+/.test(k) || /\(/.test(k)) return "+" + (d.startsWith("55") ? d : "55" + d);
+    if (d.length === 14) return d;
+    if (d.length === 11 && cpfOk(d) && !/\d{2}\s?9\d{4}/.test(k.replace(/\D/g, " "))) return d;
+    if (d.length === 10 || d.length === 11) return "+55" + d;
+    if (d.length === 13 && d.startsWith("55")) return "+" + d;
+    return k;
+  }
+  function pixCopiaCola(chave, valor, nome) {
+    const f = (id, v) => id + String(v.length).padStart(2, "0") + v;
+    const lim = (t, n) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").toUpperCase().slice(0, n) || "CORUJA";
+    let p = f("00", "01") + f("26", f("00", "br.gov.bcb.pix") + f("01", pixChave(chave))) + f("52", "0000") + f("53", "986") + (valor > 0 ? f("54", Number(valor).toFixed(2)) : "") + f("58", "BR") + f("59", lim(nome, 25)) + f("60", "SAO PAULO") + f("62", f("05", "***")) + "6304";
+    let crc = 65535;
+    for (let i = 0; i < p.length; i++) {
+      crc ^= p.charCodeAt(i) << 8;
+      for (let j = 0; j < 8; j++) crc = crc & 32768 ? (crc << 1 ^ 4129) & 65535 : crc << 1 & 65535;
+    }
+    return p + crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+  function copiar(txt, msg) {
+    if (N && N.copy) {
+      N.copy(txt);
+      return toast(msg);
+    }
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(msg)).catch(() => modal(`<h3>Copie o c\xF3digo</h3><textarea class="pix-txt" readonly>${esc(txt)}</textarea><div class="m-btns"><button class="btn grad fx" onclick="fecharModal()">Fechar</button></div>`));
+  }
+  function arquivoParaEnvio(file) {
+    return new Promise((ok, err) => {
+      if (file.size > 15 * 1024 * 1024) return err(new Error("Arquivo grande demais."));
+      const rd = new FileReader();
+      rd.onerror = () => err(new Error("N\xE3o deu para ler o arquivo."));
+      rd.onload = () => {
+        if (!/^image\//.test(file.type)) return ok(rd.result);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+          c.width = Math.round(img.width * k);
+          c.height = Math.round(img.height * k);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          ok(c.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = () => ok(rd.result);
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+  async function telaConta(v) {
+    var _a;
+    v.innerHTML = `<div class="settings"><h1>Minha conta</h1><div class="set"><p class="mut"><span class="spin"></span> Carregando\u2026</p></div></div>`;
+    if (S.sess.teste) {
+      v.querySelector(".set").innerHTML = `<h3>${ic("card")} Teste gr\xE1tis</h3><div class="set-row"><div><b>Gostou?</b><p>Fale com a Coruja e assine o plano que preferir.</p></div><button class="btn zap fx" id="ctZap">${ic("zap")} Quero assinar</button></div>`;
+      $("#ctZap").onclick = () => zap("Ol\xE1! Fiz o teste gr\xE1tis e quero assinar a Coruja Connecta.");
+      return focoInicial();
+    }
+    let d;
+    try {
+      d = await fn({ acao: "minha_conta", token: S.sess.token });
+    } catch (e) {
+      v.querySelector(".set").innerHTML = `<p class="err">${esc(e.message)}</p>`;
+      return;
+    }
+    if (((_a = S.view) == null ? void 0 : _a.view) !== "conta") return;
+    const c = d.cliente, pix = d.pix || S.cfg.app.pix || "";
+    const st = !c ? "" : c.dias === null ? "" : c.dias < 0 ? `<span class="st-tag bad">Venceu h\xE1 ${-c.dias} dia(s)</span>` : c.dias <= 5 ? `<span class="st-tag warn">${c.dias === 0 ? "Vence hoje" : "Vence em " + c.dias + " dia(s)"}</span>` : `<span class="st-tag ok">Em dia</span>`;
+    const cc = pix ? pixCopiaCola(pix, c ? c.valor : 0, d.nome_pix) : "";
+    const comp = d.comprovante;
+    const compTxt = !comp ? "" : comp.status === "pendente" ? "\u23F3 Comprovante recebido. Aguarde a confirma\xE7\xE3o." : comp.status === "confirmado" ? "\u2705 \xDAltimo pagamento confirmado." : "\u26A0\uFE0F O \xFAltimo comprovante n\xE3o foi aceito. Fale com a Coruja.";
+    const pedSt = (s) => s === "atendido" ? "\u2705 Adicionado" : s === "recusado" ? "\u2014 N\xE3o dispon\xEDvel" : "\u23F3 Pedido";
+    v.innerHTML = `<div class="settings conta"><h1>Minha conta</h1>
+  <div class="set"><h3>${ic("user")} ${esc((c == null ? void 0 : c.nome) || S.sess.usuario)} ${st}</h3>
+    ${c ? `<div class="set-row"><div><b>Plano</b><p>${esc(c.plano || "\u2014")}</p></div><div><b>Valor</b><p>${brl(c.valor)}</p></div><div><b>Vencimento</b><p>${dataBR(c.vencimento)}</p></div></div>` : `<div class="set-row"><div><p>Seu cadastro ainda n\xE3o est\xE1 ligado a este acesso. Para renovar, use o Pix abaixo e mande o comprovante no WhatsApp.</p></div></div>`}
+    ${compTxt ? `<div class="set-row"><div><p>${compTxt}</p></div></div>` : ""}</div>
+  ${pix ? `<div class="set"><h3>${ic("card")} Renovar com Pix</h3>
+    <div class="pix-box"><div class="pix-qr" id="pixQr"></div><div class="pix-info">
+      <p>${S.tv ? "Abra o app do seu banco no celular, escolha <b>Pix \u2192 Pagar com QR Code</b> e aponte para a tela." : "Toque em <b>Copiar Pix copia e cola</b> e cole no app do seu banco (Pix \u2192 Copia e cola)."}</p>
+      ${c && c.valor ? `<p class="pix-val">${brl(c.valor)}</p>` : ""}
+      <div class="d-btns" style="justify-content:flex-start"><button class="btn grad fx" id="cpCC">Copiar Pix copia e cola</button><button class="btn sec fx" id="cpCh">Copiar chave</button></div>
+      <p class="mut" style="font-size:13px">Chave: ${esc(pix)}</p></div></div></div>` : ""}
+  <div class="set"><h3>${ic("check")} J\xE1 paguei</h3>
+    ${c ? S.tv ? `<div class="set-row"><div><b>Envie o comprovante pelo celular</b><p>Abra a Coruja no celular \u2192 Minha conta, ou mande pelo WhatsApp.</p></div><button class="btn zap fx" id="cpZap">${ic("zap")} WhatsApp</button></div>` : `<div class="set-row"><div><b>Enviar comprovante</b><p>Foto ou PDF do Pix. A Coruja confere e renova seu plano.</p></div><label class="btn grad fx" tabindex="0">Escolher arquivo<input type="file" id="cpArq" accept="image/*,application/pdf" hidden></label></div>
+      <div class="set-row"><div><p>Preferir o WhatsApp?</p></div><button class="btn sec fx" id="cpZap">${ic("zap")} Mandar no WhatsApp</button></div>` : `<div class="set-row"><div><p>Mande o comprovante no WhatsApp.</p></div><button class="btn zap fx" id="cpZap">${ic("zap")} WhatsApp</button></div>`}</div>
+  ${c ? `<div class="set"><h3>${ic("film")} Pedir filme, s\xE9rie ou canal</h3>
+    <div class="ped-form"><input class="fx" id="pdNome" placeholder="Nome do filme, s\xE9rie ou canal" maxlength="120"><input class="fx" id="pdAno" placeholder="Ano" inputmode="numeric" maxlength="4"><button class="btn grad fx" id="pdOk">Pedir</button></div>
+    <p class="mut" style="font-size:13px">Filmes ainda no cinema n\xE3o entram. Avisamos quando chegar.</p>
+    ${(d.pedidos || []).length ? `<div class="ped-lista">${d.pedidos.map((x) => `<div><b>${esc(x.conteudo)}</b>${x.ano ? ` (${x.ano})` : ""}<span>${pedSt(x.status)}</span></div>`).join("")}</div>` : ""}</div>` : ""}
+  </div>`;
+    if (cc && window.qrcode) {
+      const q = qrcode(0, "M");
+      q.addData(cc);
+      q.make();
+      $("#pixQr").innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+    } else if ($("#pixQr")) $("#pixQr").remove();
+    if ($("#cpCC")) $("#cpCC").onclick = () => copiar(cc, "Pix copia e cola copiado!");
+    if ($("#cpCh")) $("#cpCh").onclick = () => copiar(pix, "Chave Pix copiada!");
+    $("#cpZap").onclick = () => zap(`Ol\xE1! Fiz o Pix para renovar meu plano Coruja Connecta. Usu\xE1rio: ${S.sess.usuario}. Segue o comprovante:`);
+    if ($("#cpArq")) $("#cpArq").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      toast("Enviando comprovante\u2026", 8e3);
+      try {
+        await fn({ acao: "comprovante", token: S.sess.token, arquivo: await arquivoParaEnvio(f) });
+        toast("Comprovante enviado! \u2713");
+        telaConta(v);
+      } catch (er) {
+        toast(er.message);
+      }
+    };
+    if ($("#pdOk")) {
+      const pedir = async () => {
+        const conteudo = $("#pdNome").value.trim();
+        if (conteudo.length < 2) return toast("Escreva o nome");
+        try {
+          await fn({ acao: "sugerir", token: S.sess.token, conteudo, ano: $("#pdAno").value.trim() });
+          toast("Pedido enviado! \u2713");
+          telaConta(v);
+        } catch (er) {
+          toast(er.message);
+        }
+      };
+      $("#pdOk").onclick = pedir;
+      $("#pdNome").addEventListener("keydown", (e) => e.key === "Enter" && pedir());
+    }
+    ativarIcones(v);
+    setTimeout(() => focoInicial(), 60);
+  }
   function modalVencimento() {
     var _a;
     const s = S.sess;
@@ -2164,12 +2327,16 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     modal(`<h3>\u23F0 Seu plano</h3>${s.alerta ? `<p>${esc(s.alerta)}</p>` : ""}
   ${venc ? `<div class="info-row"><span>Vencimento</span><b>${dataBR(venc)}</b></div>` : ""}
   ${pix ? `<div class="info-row"><span>Chave Pix</span><b>${esc(pix)}</b></div>` : ""}
-  <div class="m-btns">${pix && N && N.copy ? '<button class="btn sec fx" id="mPix">Copiar Pix</button>' : ""}<button class="btn sec fx" id="mFechar">Fechar</button><button class="btn grad fx" id="mZap">Renovar pelo WhatsApp</button></div>`);
+  <div class="m-btns">${pix && N && N.copy ? '<button class="btn sec fx" id="mPix">Copiar Pix</button>' : ""}<button class="btn sec fx" id="mFechar">Fechar</button><button class="btn grad fx" id="mZap">${s.teste ? "Assinar" : "Pagar com Pix"}</button></div>`);
     $("#mFechar").onclick = () => {
       fecharModal();
       mostrarAvisos();
     };
-    $("#mZap").onclick = () => zap(`Ol\xE1! Quero renovar meu plano Coruja Connecta. Usu\xE1rio: ${s.usuario}`);
+    $("#mZap").onclick = () => {
+      fecharModal();
+      if (s.teste) return zap(`Ol\xE1! Quero assinar a Coruja Connecta.`);
+      ir("conta");
+    };
     if ($("#mPix")) $("#mPix").onclick = () => {
       N.copy(pix);
       toast("Pix copiado!");
