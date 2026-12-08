@@ -333,7 +333,23 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       $("#splash").addEventListener("click", acabar);
     }, 800);
   });
+  async function passeTv() {
+    const daUrl = new URLSearchParams(location.search).get("k");
+    const k = daUrl || store.get("tvk", "");
+    if (k) {
+      const r = await jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/ok/${encodeURIComponent(k)}.json`, 1e4);
+      if (r && r.ok || !r && !daUrl) {
+        store.set("tvk", k);
+        if (daUrl) history.replaceState(null, "", location.pathname + "?tv=1");
+        return true;
+      }
+    }
+    store.del("tvk");
+    document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06071a;color:#c9cdf5;font:20px system-ui,sans-serif;text-align:center;padding:40px">Abra a Coruja Connecta pelo app Media Station X da sua TV.</div>';
+    return false;
+  }
   async function iniciar() {
+    if (WEB && !await passeTv()) return;
     S.tv = /[?&]tv=1/.test(location.search) || !!(N && N.isTv && N.isTv()) || !("ontouchstart" in window) && innerWidth >= 1100;
     document.body.classList.toggle("mobile", !S.tv && innerWidth < 900);
     document.body.classList.toggle("touch", "ontouchstart" in window && !S.tv);
