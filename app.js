@@ -212,8 +212,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     return fn(__spreadValues({ acao: "api", usuario: s.usuario, senha: s.senha, servidor_id: s.servidor.id, action }, extra));
   }
-  const QUAL = [["4K", /\b(4K|UHD|2160P?)\b/i], ["FHD", /\b(FHD|FULL ?HD|1080P?)\b/i], ["HD", /\b(HD|720P?)\b/i], ["SD", /\b(SD|480P?)\b/i], ["H265", /\b(H\.?265|HEVC)\b/i]];
-  const ORDEM_Q = { "4K": 0, FHD: 1, HD: 2, SD: 3, H265: 4, "Padr\xE3o": 5 };
+  const QUAL = [["4K", /\b(4K|UHD|2160P?)\b/i], ["FHD", /\b(FHD|FULL ?HD|1080P?)\b/i], ["HD", /\b(HD|720P?)\b/i], ["SD", /\b(SD|480P?)\b/i], ["H265", /\b(H\.?265|HEVC)\b/i], ["H264", /\b(H\.?264|AVC)\b/i]];
+  const ORDEM_Q = { "4K": 0, FHD: 1, HD: 2, SD: 3, H265: 4, H264: 5, "Padr\xE3o": 6 };
   function limparNome(n) {
     let nome = String(n || "").replace(/^\s*[\[(|]?\s*(LEG|DUB|L)\s*[\])|]\s*/i, "");
     let tag = "";
@@ -352,7 +352,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const r = await jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/ok/${encodeURIComponent(k)}.json`, 1e4);
       if (r && r.ok || !r && !daUrl) {
         store.set("tvk", k);
-        if (daUrl) history.replaceState(null, "", location.pathname + "?tv=1");
+        if (/^c\./.test(k)) {
+          const cod = k.split(".")[1];
+          if (cod && store.get("tvcod", "") !== cod) {
+            store.set("tvcod", cod);
+            store.del("login");
+          }
+        }
+        if (daUrl) history.replaceState(null, "", location.pathname + (/^c\./.test(k) ? "" : "?tv=1"));
         return true;
       }
     }
@@ -363,7 +370,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   async function iniciar() {
     if (WEB && !await passeTv()) return;
     const ehCelular = /iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(navigator.userAgent) || /iPad|Macintosh/.test(navigator.userAgent) && "ontouchstart" in window && Math.min(screen.width, screen.height) < 600;
-    S.tv = !ehCelular && (/[?&]tv=1/.test(location.search) || !!(N && N.isTv && N.isTv()) || !("ontouchstart" in window) && innerWidth >= 1100);
+    const apkTv = !!(N && N.isTv && N.isTv());
+    S.tv = apkTv || !ehCelular && (/[?&]tv=1/.test(location.search) || !("ontouchstart" in window) && innerWidth >= 1100);
     document.body.classList.toggle("mobile", !S.tv && innerWidth < 900);
     document.body.classList.toggle("touch", "ontouchstart" in window && !S.tv);
     const ini = Date.now();
@@ -409,6 +417,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       $("#lPass").value = salvo.p;
       S.rota = salvo.rota || "";
       return entrar(true);
+    }
+    if (WEB && store.get("tvcod", "")) {
+      const r = await credDoCodigo(store.get("tvcod", ""));
+      if (r && r.u) return entrarCom(r.u, r.p);
     }
     telaBoasVindas();
   }
@@ -1152,7 +1164,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   const GRUPOS_TV = [
     ["abertos", "TV aberta", /\b(GLOBO(?!\s*NEWS|PLAY)|SBT|RECORD(?!\s*NEWS)|BAND(?!\s*(NEWS|SPORTS?))|REDE ?TV|CULTURA|TV BRASIL|GAZETA|APARECIDA|CANCAO NOVA|REDE VIDA|RIT\b|TV CAMARA|TV SENADO|TV JUSTICA|NOVO TEMPO|EPTV|RBS|TV TEM|INTER ?TV|NSC|TV ANHANGUERA|TV BAHIA|TV VANGUARDA|ABERTO)/],
-    ["esportes", "Esportes", /(PREMIERE|PARAMOUNT|PRIME ?VIDEO|AMAZON|HBO ?MAX|\bMAX\s*\d|DISNEY ?(\+|PLUS)|STAR ?(\+|PLUS)|DAZN|CAZE|UFC|FIGHT ?PASS|PPV|NBA ?LEAGUE|NFL ?(PASS|GAME)|ELEVEN|ONE ?FOOTBALL|GOAT|GLOBOPLAY|YOUTUBE|EVENTO|STREAMING|APP\b|APLICATIVO|BRASILEIRAO|PAULISTAO|CHAMPIONS|LIBERTADORES|COPA DO BRASIL)/],
+    ["esportes", "Esportes", /(PREMIERE|PARAMOUNT|PRIME ?VIDEO|AMAZON(?!ICA)|HBO ?MAX|\bMAX\s*\d|DISNEY ?(\+|PLUS)|STAR ?(\+|PLUS)|DAZN|CAZE|UFC|FIGHT ?PASS|PPV|NBA ?LEAGUE|NBA\s*\d|SPORTYNET|NSPORTS|RED ?BULL|NFL ?(PASS|GAME)|ELEVEN|ONE ?FOOTBALL|GOAT|GLOBOPLAY|YOUTUBE|EVENTO|STREAMING|APP\b|APLICATIVO|BRASILEIRAO|PAULISTAO|CHAMPIONS|LIBERTADORES|COPA DO BRASIL)/],
     ["esportes_tv", "Esportes na TV", /(ESPN|SPORTV|SPORT ?TV|BAND ?SPORTS?|COMBATE|TNT ?SPORTS?|XSPORTS?|SPORTS?|FUTEBOL|ESPORTE|FIGHT|NBA|NFL)/],
     ["noticias", "Not\xEDcias", /(NEWS|CNN|JOVEM PAN|NOTICIA|JORNAL)/],
     ["infantil", "Infantil", /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|TV RA ?TIM ?BUM|JUNIOR|JR\b)/],
@@ -1215,8 +1227,12 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   const ORDEM_ABERTOS = ["GLOBO", "SBT", "RECORD", "BAND", "REDE TV", "REDETV", "CULTURA", "TV BRASIL", "GAZETA"];
   const semAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
   function chaveTv(nome) {
-    return semAcento(nome).toUpperCase().replace(/^\s*[\[(|]?\s*(BR|PT|BRA|BRASIL|BRAZIL)\s*[\])|:\-]+\s*/, "").replace(/[^\w&!+ ]+/g, " ").replace(/\b(ALT|ALTERNATIVO|BACKUP|OPCAO|OP|HDR|60 ?FPS|FPS|24H|24 HORAS|AO VIVO|CANAL)\b/g, " ").replace(/\bSAO PAULO\b/g, "SP").replace(/\bRIO DE JANEIRO\b/g, "RJ").replace(/\bMINAS GERAIS\b/g, "MG").replace(/\bTV\s+/g, "TV ").replace(/\s+/g, " ").trim();
+    return semAcento(nome).toUpperCase().replace(/^\s*[\[(|]?\s*(BR|PT|BRA|BRASIL|BRAZIL)\s*[\])|:\-]+\s*/, "").replace(/[^\w&!+ ]+/g, " ").replace(/\b(ALT|ALTERNATIVO|BACKUP|OPCAO|OP|HDR|60 ?FPS|FPS|24H|24 HORAS|AO VIVO|CANAL)\b/g, " ").replace(/\bSAO PAULO\b/g, "SP").replace(/\bRIO DE JANEIRO\b/g, "RJ").replace(/\bMINAS GERAIS\b/g, "MG").replace(/\bTV\s+/g, "TV ").replace(/\s+/g, " ").trim().replace(/^(AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO) (?=TV |EPTV|INTER ?TV|RBS|NSC|RPC|REDE AMAZONICA)/, "").replace(/^TV GLOBO\b/, "GLOBO");
   }
+  const ufPrefixo = (n) => {
+    const m = semAcento(n).toUpperCase().match(/^\s*(AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\s+(TV|EPTV|INTER ?TV|RBS|NSC|RPC|REDE)\b/);
+    return m ? m[1] : "";
+  };
   function grupoTv(chave, catNomes) {
     for (const [id, , re] of GRUPOS_TV) if (re.test(chave)) return id;
     const cat = semAcento(catNomes).toUpperCase();
@@ -1232,7 +1248,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const k = chaveTv(c.nome);
       if (!k) continue;
       const catTxt = c.cats.map((i) => nomeCat.get(i) || "").join(" ");
-      if (!mapa.has(k)) mapa.set(k, __spreadProps(__spreadValues({}, c), { nome: c.nome, vars: [], k, grupo: h24(c.nome) || h24(catTxt) ? "24h" : grupoTv(k, catTxt) }));
+      if (!mapa.has(k)) mapa.set(k, __spreadProps(__spreadValues({}, c), { nome: c.nome, vars: [], k, catTxt: semAcento(catTxt).toUpperCase(), ufP: ufPrefixo(c.nome), grupo: h24(c.nome) || h24(catTxt) ? "24h" : grupoTv(k, catTxt) }));
       const g = mapa.get(k);
       if (!g.img && c.img) g.img = c.img;
       if (c.nome.length < g.nome.length) g.nome = c.nome;
@@ -1244,11 +1260,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       g.id = g.vars[0].id;
     });
     const uf = ufCliente(), melhor = /* @__PURE__ */ new Map();
-    const nota = (g) => (g.uf === uf ? 0 : g.uf === "" ? 1 : g.uf === "SP" ? 2 : 3) + (g.k.replace(/ /g, "").startsWith(g.rede) ? 0 : 0.5);
+    const nota = (g) => (g.uf === uf ? 0 : g.uf === "" ? 1 : g.uf === "SP" ? 2 : 3) + (g.k.replace(/ /g, "").startsWith(g.rede) ? 0 : 0.5) + (/CAPITA|ABERTO/.test(g.catTxt || "") ? 0 : 0.2);
     for (const g of lista) {
       if (g.grupo !== "abertos") continue;
-      g.rede = redeDo(g.k);
-      g.uf = ufDoCanal(g.k.replace(/^(REDE\s*)?(GLOBO|SBT|RECORD\s*TV|RECORDTV|RECORD|BAND|REDE ?TV)\s*(TV\s*)?/, ""));
+      g.rede = redeDo(g.k) || (/\bGLOBO\b(?! NEWS)/.test(g.catTxt || "") ? "GLOBO" : redeDo(g.catTxt || ""));
+      g.uf = g.ufP || ufDoCanal(g.k.replace(/^(REDE\s*)?(GLOBO|SBT|RECORD\s*TV|RECORDTV|RECORD|BAND|REDE ?TV)\s*(TV\s*)?/, ""));
       if (!g.rede) continue;
       const atual = melhor.get(g.rede);
       if (!atual || nota(g) < nota(atual)) melhor.set(g.rede, g);
@@ -1454,14 +1470,16 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#ftZap").onclick = () => zap(`Ol\xE1! Fiz o teste gr\xE1tis da Coruja Connecta e quero assinar. C\xF3digo do aparelho: ${S.codigo || ""}`);
     $("#ftCliente").onclick = abrirLogin;
   }
-  function abrirCelular() {
-    const k = store.get("tvk", "");
+  async function abrirCelular() {
+    const k = store.get("tvk", ""), cod = store.get("tvcod", "");
     if (!k || !window.qrcode) return toast("Indispon\xEDvel agora");
-    const url = `${location.origin}${location.pathname}?k=${encodeURIComponent(k)}`;
+    const r = cod ? await jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/celk/${encodeURIComponent(cod)}.json?k=${encodeURIComponent(k)}`, 8e3) : null;
+    const kc = r && r.k ? r.k : k;
+    const url = `${location.origin}${location.pathname}?k=${encodeURIComponent(kc)}`;
     const q = qrcode(0, "M");
     q.addData(url);
     q.make();
-    modal(`<h3>\u{1F4F1} Usar no celular</h3><p>Aponte a c\xE2mera do celular (iPhone ou Android) para o QR Code e entre com o <b>mesmo c\xF3digo</b> desta TV.</p>
+    modal(`<h3>\u{1F4F1} Usar no celular</h3><p>Aponte a c\xE2mera do celular (iPhone ou Android) para o QR Code. ${r && r.k ? "O celular <b>j\xE1 entra com a sua conta</b>, sem digitar nada." : "Entre com o <b>mesmo c\xF3digo</b> desta TV."}</p>
     <p class="mut">No celular, escolha o canal ou filme e toque em <b>"Na TV"</b>: ele abre aqui e o celular fica livre. No iPhone tamb\xE9m d\xE1 para usar o <b>AirPlay</b> do player.</p>
     <div class="qr-box" style="margin:10px auto">${q.createSvgTag({ cellSize: 5, margin: 0, scalable: true })}</div><div class="m-btns"><button class="btn grad fx" id="mOk">Fechar</button></div>`, "#mOk");
     $("#mOk").onclick = fecharModal;
@@ -2585,8 +2603,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const r = raizAtiva();
     return r ? $$(".fx", r).filter((e) => e.offsetParent !== null && !e.disabled && !e.closest(".slide:not(.on)")) : [];
   }
-  function focoInicial() {
-    if (!S.tv) return;
+  function focoInicial(forcar) {
+    if (!S.tv && !forcar) return;
     const r = raizAtiva();
     if (!r) return;
     if (r.contains(document.activeElement) && document.activeElement !== document.body) return;
@@ -2598,7 +2616,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const els = focaveis();
     const atual = document.activeElement;
     if (!els.includes(atual)) {
-      focoInicial();
+      focoInicial(true);
+      if (!els.includes(document.activeElement) && els[0]) els[0].focus();
       return;
     }
     const a = atual.getBoundingClientRect(), ac = { x: a.left + a.width / 2, y: a.top + a.height / 2 };
@@ -2646,6 +2665,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       e.preventDefault();
       mover(mapa[e.key]);
       return;
+    }
+    if ((e.key === "Enter" || e.keyCode === 23) && (!document.activeElement || document.activeElement === document.body)) {
+      e.preventDefault();
+      return focoInicial(true);
     }
     if (e.keyCode === 10009 || e.keyCode === 461 || e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace" && tag !== "INPUT") {
       e.preventDefault();
