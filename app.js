@@ -1109,6 +1109,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   ];
   const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
   const FUSO_UF = { "America/Recife": "PE", "America/Fortaleza": "CE", "America/Bahia": "BA", "America/Maceio": "AL", "America/Belem": "PA", "America/Manaus": "AM", "America/Cuiaba": "MT", "America/Campo_Grande": "MS", "America/Porto_Velho": "RO", "America/Boa_Vista": "RR", "America/Rio_Branco": "AC", "America/Araguaina": "TO", "America/Santarem": "PA" };
+  function escolherUf(depois) {
+    modal(`<h3>\u{1F4CD} Qual \xE9 o seu estado?</h3><p class="mut">Assim a TV mostra a Globo, SBT, Record e Band da sua regi\xE3o, e os canais locais na aba "Minha regi\xE3o". D\xE1 para trocar depois na aba TV.</p><div class="ufs">${UFS.map((u) => `<button class="chip fx ${u === ufCliente() ? "on" : ""}" data-u="${u}">${u}</button>`).join("")}</div>`, ".ufs .on");
+    $$(".ufs .chip").forEach((b) => b.onclick = () => {
+      store.set("uf", b.dataset.u);
+      fecharModal();
+      toast(`Regi\xE3o: ${b.dataset.u}`);
+      depois && depois();
+    });
+  }
   function ufCliente() {
     return store.get("uf", "") || FUSO_UF[Intl.DateTimeFormat().resolvedOptions().timeZone] || "SP";
   }
@@ -1192,6 +1201,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (!atual || nota(g) < nota(atual)) melhor.set(g.rede, g);
     }
     for (const g of lista) if (g.rede && melhor.get(g.rede) !== g) g.grupo = "regionais";
+    for (const g of lista) {
+      if (g.uf === void 0) g.uf = "";
+      g.local = (g.grupo === "abertos" || g.grupo === "regionais") && g.uf === uf;
+    }
     d.tvUf = uf;
     const peso = (g) => {
       if (g.grupo !== "abertos") return 99;
@@ -1206,20 +1219,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button><button class="btn sec sm fx" id="tvCats">${ic("tv")} Ver por categoria</button></div>
     <div class="chips" id="tvChips"></div><div class="tvgrid" id="tvGrade"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div>`;
     $("#tvCats").onclick = () => ir("live");
-    $("#tvUf").onclick = () => {
-      modal(`<h3>\u{1F4CD} Seu estado</h3><p class="mut">A TV oficial mostra a Globo, SBT, Record e Band da sua regi\xE3o.</p><div class="ufs">${UFS.map((u) => `<button class="chip fx ${u === ufCliente() ? "on" : ""}" data-u="${u}">${u}</button>`).join("")}</div>`, ".ufs .on");
-      $$(".ufs .chip").forEach((b) => b.onclick = () => {
-        store.set("uf", b.dataset.u);
-        fecharModal();
-        telaTv(v, params);
-      });
-    };
+    $("#tvUf").onclick = () => escolherUf(() => telaTv(v, params));
     carregar("live").then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
       const todos = canaisTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
       const grupos = [["", "Todos"], ...GRUPOS_TV.slice(0, 1).map(([id, nome]) => [id, nome]), ["24h", "24 horas"], ...GRUPOS_TV.slice(1).map(([id, nome]) => [id, nome]), ["regionais", "Regionais"], ["outros", "Outros"]].map(([id, nome]) => ({ id, nome, n: id ? todos.filter((c) => c.grupo === id).length : todos.length })).filter((g) => g.n);
+      const nLocal = todos.filter((c) => c.local).length;
+      if (nLocal) grupos.splice(1, 0, { id: "local", nome: `Minha regi\xE3o (${ufCliente()})`, n: nLocal });
       if (params.g === void 0) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
       $("#tvChips").innerHTML = grupos.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("");
       $$("#tvChips .chip").forEach((b) => b.onclick = () => {
@@ -1233,7 +1241,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     });
   }
   function gradeTv(todos, params) {
-    const lista = params.g ? todos.filter((c) => c.grupo === params.g) : todos;
+    const lista = params.g === "local" ? todos.filter((c) => c.local) : params.g ? todos.filter((c) => c.grupo === params.g) : todos;
     const el = $("#tvGrade");
     el.innerHTML = "";
     if (!lista.length) {
@@ -1588,6 +1596,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       telas("app");
       ir("home", {}, true);
       baixarProgresso();
+      if (!store.get("uf", "")) setTimeout(() => escolherUf(), 900);
     };
     if (p.pin && !direto) pedirPin(`Perfil ${p.nome}`, abrir);
     else abrir();
