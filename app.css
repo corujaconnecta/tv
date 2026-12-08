@@ -414,3 +414,6 @@ body.leve .bgimg.blur,body.leve .d-bg.blur{display:none}
 body.leve .txtmasc{mix-blend-mode:normal}
 body.leve .fx,body.leve .fx *{transition-duration:.1s!important}
 body.leve .masc.img{animation:none}
+
+.k-tab.t5{background:#1c7ed6}
+.ufs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
