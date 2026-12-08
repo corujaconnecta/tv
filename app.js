@@ -360,8 +360,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       $("#lErr").textContent = a.manutencao_msg;
       return;
     }
-    const salvo = store.get("login", null);
-    if (salvo && salvo.teste) return entrarCom(salvo.u, salvo.p, { auto: true, teste: true });
+    let salvo = store.get("login", null);
+    if (salvo && salvo.teste && WEB) {
+      store.del("login");
+      salvo = null;
+    } else if (salvo && salvo.teste) return entrarCom(salvo.u, salvo.p, { auto: true, teste: true });
     if (salvo) {
       $("#lUser").value = salvo.u;
       $("#lPass").value = salvo.p;
@@ -375,12 +378,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     telas("boas");
     $$(".cod-ap").forEach((e) => e.textContent = S.codigo || store.get("codigo", "\xB7\xB7\xB7\xB7\xB7\xB7"));
     const r = await registrarAparelho();
-    const pode = ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.teste_ativo) && !(r && r.teste_usado) && !store.get("teste_usado", false);
+    const pode = !WEB && ((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.teste_ativo) && // na Smart TV (Media Station) não há teste grátis
+    !(r && r.teste_usado) && !store.get("teste_usado", false);
     $("#bvTeste").classList.toggle("hidden", !pode);
     $("#bvHoras").textContent = (((_d = (_c = S.cfg) == null ? void 0 : _c.app) == null ? void 0 : _d.teste_horas) || 3) + " horas";
     setTimeout(() => $("#bvCliente").focus(), 60);
   }
   async function iniciarTeste() {
+    if (WEB) return;
     $("#bvTeste b").textContent = "Preparando\u2026";
     try {
       const r = await fn({ acao: "teste_iniciar", device_id: devId() });
