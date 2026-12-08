@@ -270,6 +270,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const BLOQ_KIDS = /(adult|xxx|\+ ?1[2468]|1[2468] ?\+|porn|hot\b|sexy|er[oó]tic|sensual|playboy|sexo|nud[ei]|hentai|terror|horror|suspense|thriller|policial|crime|guerra|violen|zumbi|zombie|assassin|matan|sangue|demon|exorc|possu[ií]d|serial)/i;
   const NAO_KIDS_CANAL = /\b(GLOBO|SBT|RECORD|BAND|REDE ?TV|ESPN|SPORT|PREMIERE|COMBATE|NEWS|CNN|JOVEM PAN|HBO|TELECINE|TNT|AXN|SPACE|WARNER|UNIVERSAL|MEGAPIX|PARAMOUNT|CINEMAX|\bAMC\b|TCM|MULTISHOW|GNT|VIVA|MTV|COMEDY)\b/i;
   const KIDS_NOME = /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|RA ?TIM ?BUM|JUNIOR|CHAVES|CHAPOLIN|PICA ?PAU|TOM E JERRY|PEPPA|PATRULHA CANINA|BOB ESPONJA|GALINHA PINTADINHA|MUNDO BITA|LUCCAS|TURMA DA MONICA|SCOOBY|PERNALONGA|LOONEY|PANTERA COR|DORA|BLUEY|PJ ?MASKS|MASHA|BEN ?10|PATATI|CARROSSEL|DRAGON ?BALL|POKEMON|SMURF|GARFIELD|SNOOPY|PINK ?PANTHER|PAW PATROL|LUNA|COCOMELON)/i;
+  const KIDS_CAT_VOD = /(INFANTI|KIDS|DESENHO|ANIMACA|ANIMACO|CRIANC|CARTOON|PIXAR|DREAMWORKS|NICK|GLOOB|TURMA DA MONICA|DISNEY(?!\s*(\+|PLUS)))/;
+  const NAO_KIDS_CAT = /(ANIME|ADULT|\+ ?1[2468]|1[2468] ?\+|MARVEL|STAR WARS|\bDC\b|TERROR|HORROR|ACAO|SUSPENSE|DRAMA|ROMANCE|GUERRA|POLICIAL|CRIME|LANCAMENTO|LEGENDADO|\+ ?PLUS|DISNEY ?\+|STAR ?\+|HBO|NETFLIX|PRIME|PARAMOUNT|APPLE|GLOBOPLAY)/;
   const h24 = (n) => /\b24\s*(H|HS|HRS|HORAS)\b/i.test(semAcento(n));
   const ehKids = (n) => {
     var _a, _b;
@@ -2222,10 +2224,16 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const d = await carregar(tab === "h24" ? "live" : tab);
       if (S.kidsTab !== tab || !$("#kids").classList.contains("on")) return;
       const fonte = tab === "h24" ? "live" : tab;
-      const cats = d.cats.filter((c) => c.kids && !c.adulto && !BLOQ_KIDS.test(c.nome));
+      const nomeCat = (c) => semAcento(c.nome).toUpperCase();
+      const cats = d.cats.filter((c) => c.kids && !c.adulto && !BLOQ_KIDS.test(c.nome) && (fonte === "live" || KIDS_CAT_VOD.test(nomeCat(c)) && !NAO_KIDS_CAT.test(nomeCat(c))));
       const kidsIds = new Set(cats.map((c) => c.id));
       const nomeK = (i) => semAcento(i.nome).toUpperCase();
       let itens = d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && (fonte !== "live" || !NAO_KIDS_CANAL.test(nomeK(i)) && !h24(i.nome) && !ESTRANGEIRO.test(nomeK(i))) && i.cats.some((c) => kidsIds.has(c)));
+      if (fonte !== "live") {
+        const desenho = new Set(cats.filter((c) => /DESENHO|ANIMAC|CARTOON|PIXAR|DREAMWORKS/.test(nomeCat(c))).map((c) => c.id));
+        itens.sort((a, b) => (b.cats.some((c) => desenho.has(c)) ? 1 : 0) - (a.cats.some((c) => desenho.has(c)) ? 1 : 0));
+        cats.sort((a, b) => (desenho.has(b.id) ? 1 : 0) - (desenho.has(a.id) ? 1 : 0));
+      }
       if (fonte === "live") {
         const vistos = /* @__PURE__ */ new Set();
         itens = itens.filter((i) => {
@@ -2253,7 +2261,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         const usadas = new Set(itens.flatMap((i) => i.cats));
         for (let j = cats.length - 1; j >= 0; j--) if (!usadas.has(cats[j].id)) cats.splice(j, 1);
       }
-      v.innerHTML = cats.length ? `<div class="k-chips"><button class="k-chip fx ${sel ? "" : "on"}" data-c="">Tudo</button>${cats.map((c) => `<button class="k-chip fx ${sel === c.id ? "on" : ""}" data-c="${esc(c.id)}">${esc(c.nome.replace(/^.*?[|:]\s*/, ""))}</button>`).join("")}</div><div class="k-grid" id="kGrid"></div>` : '<div class="empty">Ainda n\xE3o encontramos conte\xFAdo infantil neste servidor.</div>';
+      const TIT = { live: ["\u{1F4FA}", "TV da crian\xE7ada"], vod: ["\u{1F37F}", "Filmes para assistir"], series: ["\u{1F3AC}", "Desenhos e s\xE9ries"] }[tab] || ["\u2B50", ""];
+      v.innerHTML = cats.length ? `<h2 class="k-tit"><span>${TIT[0]}</span>${TIT[1]}</h2><div class="k-chips"><button class="k-chip fx ${sel ? "" : "on"}" data-c="">Tudo</button>${cats.map((c) => `<button class="k-chip fx ${sel === c.id ? "on" : ""}" data-c="${esc(c.id)}">${esc(c.nome.replace(/^.*?[|:]\s*/, ""))}</button>`).join("")}</div><div class="k-grid" id="kGrid"></div>` : '<div class="empty">Ainda n\xE3o encontramos conte\xFAdo infantil neste servidor.</div>';
       $$(".k-chip", v).forEach((b) => b.onclick = () => renderKids({ cat: b.dataset.c }));
       if ($("#kGrid")) {
         const el = $("#kGrid");
