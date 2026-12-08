@@ -370,9 +370,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   async function iniciar() {
     if (WEB && !await passeTv()) return;
     S.portal = WEB && /^c\./.test(store.get("tvk", ""));
-    const ehCelular = /iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(navigator.userAgent) || /iPad|Macintosh/.test(navigator.userAgent) && "ontouchstart" in window && Math.min(screen.width, screen.height) < 600;
+    const ua = navigator.userAgent;
+    const uaTv = /AFT|Fire ?TV|Silk|SMART-?TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|Android ?TV|GoogleTV|CrKey|HbbTV|NetCast|VIDAA|Roku|TV Box|\bTV\b/i.test(ua);
+    const semToque = !("ontouchstart" in window) && !(navigator.maxTouchPoints > 0);
+    const ehCelular = !uaTv && !semToque && (/iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(ua) || /iPad|Macintosh/.test(ua) && Math.min(screen.width, screen.height) < 600);
     const apkTv = !!(N && N.isTv && N.isTv());
-    S.tv = apkTv || !ehCelular && (/[?&]tv=1/.test(location.search) || !("ontouchstart" in window) && innerWidth >= 1100);
+    const modo = store.get("modoTela", "");
+    S.tv = modo === "tv" ? true : modo === "cel" ? false : apkTv || uaTv || !ehCelular && (/[?&]tv=1/.test(location.search) || semToque && innerWidth >= 1100);
     document.body.classList.toggle("mobile", !S.tv && innerWidth < 900);
     document.body.classList.toggle("touch", "ontouchstart" in window && !S.tv);
     const ini = Date.now();
@@ -2179,6 +2183,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <button class="btn sec fx" data-go="fav">${ic("star")} Favoritos</button><button class="btn sec fx" data-go="rec">${ic("clock")} Recentes</button><button class="btn sec fx" id="cPerfis">${ic("user")} Trocar perfil</button></div></div>` : ""}
   <div class="set"><h3>${ic("user")} Minha conta</h3>
     <div class="set-row"><div><b>Usu\xE1rio</b><p>${s.teste ? "Teste gr\xE1tis" : esc(s.usuario)}</p></div><div><b>Assinatura ativa at\xE9</b><p>${dataBR(venc)}</p></div><div><b>Telas simult\xE2neas</b><p>${esc(ui.max_connections || "\u2014")}</p></div></div>
+    <div class="set-row"><div><b>Tela</b><p>Se o controle n\xE3o andar ou a tela ficar pequena, troque aqui.</p></div><div class="d-btns" style="justify-content:flex-end"><button class="btn ${S.tv ? "grad" : "sec"} fx" id="cModoTv">\u{1F4FA} TV</button><button class="btn ${S.tv ? "sec" : "grad"} fx" id="cModoCel">\u{1F4F1} Celular</button></div></div>
     <div class="set-row"><div><b>Renovar plano</b><p>Pix com QR Code, comprovante e pedidos de conte\xFAdo.</p></div><button class="btn grad fx" id="cRen">${ic("card")} Minha conta</button></div>
     <div class="set-row"><div><b>Sair da conta</b><p>Desconecta este aparelho.</p></div><button class="btn sec fx" id="cSair">${ic("logout")} Sair</button></div></div>
   <div class="set"><h3>${ic("shield")} Controle dos pais</h3>
@@ -2197,6 +2202,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if ($("#cPerfis")) $("#cPerfis").onclick = () => telaPerfis();
     if ($("#cCtrl")) $("#cCtrl").onclick = abrirControle;
     $("#cRen").onclick = () => ir("conta");
+    $("#cModoTv").onclick = () => {
+      store.set("modoTela", "tv");
+      location.reload();
+    };
+    $("#cModoCel").onclick = () => {
+      store.set("modoTela", "cel");
+      location.reload();
+    };
     $("#cSair").onclick = () => {
       store.del("login");
       S.sess = null;
@@ -2667,6 +2680,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       }
     }
     const mapa = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+    if (mapa[e.key] && !S.tv && !S.portal && tag !== "INPUT" && tag !== "TEXTAREA" && !("ontouchstart" in window)) {
+      e.preventDefault();
+      store.set("modoTela", "tv");
+      return location.reload();
+    }
     if (mapa[e.key]) {
       if (tag === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && document.activeElement.value) return;
       if (tag === "SELECT" && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
