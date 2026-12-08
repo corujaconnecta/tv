@@ -691,6 +691,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     });
     $("#navQuem").onclick = () => telaPerfis();
     $("#topPerfil").onclick = () => telaPerfis();
+    $("#topCel").classList.toggle("hidden", !(WEB && S.tv));
+    $("#topCel").onclick = abrirCelular;
     $("#topPerfil") && ($("#topPerfil").innerHTML = avatar(pf, "xs"));
     const ui = S.sess.user_info || {}, venc = ((_a = S.sess.cliente) == null ? void 0 : _a.vencimento) || (ui.exp_date ? new Date(ui.exp_date * 1e3).toISOString().slice(0, 10) : "");
     $("#topConta").innerHTML = S.sess.teste ? "" : `${ic("user")} ${esc(S.sess.usuario)}${venc ? ` \xB7 Assinatura ativa at\xE9 ${dataBR(venc)}` : ""}`;
@@ -1413,6 +1415,18 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     telas("fimteste");
     $("#ftZap").onclick = () => zap(`Ol\xE1! Fiz o teste gr\xE1tis da Coruja Connecta e quero assinar. C\xF3digo do aparelho: ${S.codigo || ""}`);
     $("#ftCliente").onclick = abrirLogin;
+  }
+  function abrirCelular() {
+    const k = store.get("tvk", "");
+    if (!k || !window.qrcode) return toast("Indispon\xEDvel agora");
+    const url = `${location.origin}${location.pathname}?k=${encodeURIComponent(k)}`;
+    const q = qrcode(0, "M");
+    q.addData(url);
+    q.make();
+    modal(`<h3>\u{1F4F1} Usar no celular</h3><p>Aponte a c\xE2mera do celular (iPhone ou Android) para o QR Code e entre com o <b>mesmo c\xF3digo</b> desta TV.</p>
+    <p class="mut">No celular, escolha o canal ou filme e toque em <b>"Na TV"</b>: ele abre aqui e o celular fica livre. No iPhone tamb\xE9m d\xE1 para usar o <b>AirPlay</b> do player.</p>
+    <div class="qr-box" style="margin:10px auto">${q.createSvgTag({ cellSize: 5, margin: 0, scalable: true })}</div><div class="m-btns"><button class="btn grad fx" id="mOk">Fechar</button></div>`, "#mOk");
+    $("#mOk").onclick = fecharModal;
   }
   function abrirControle() {
     var _a, _b, _c, _d;
