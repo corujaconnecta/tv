@@ -1107,7 +1107,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     tocar(urlStream("live", sid), `${c.nome} \xB7 ${v.q}`, true, null, 0);
   }
   const GRUPOS_TV = [
-    ["abertos", "TV oficial", /\b(GLOBO(?!\s*NEWS|PLAY)|SBT|RECORD(?!\s*NEWS)|BAND(?!\s*(NEWS|SPORTS?))|REDE ?TV|CULTURA|TV BRASIL|GAZETA|APARECIDA|CANCAO NOVA|REDE VIDA|RIT\b|TV CAMARA|TV SENADO|TV JUSTICA|NOVO TEMPO|EPTV|RBS|TV TEM|INTER ?TV|NSC|TV ANHANGUERA|TV BAHIA|TV VANGUARDA|ABERTO)/],
+    ["abertos", "TV aberta", /\b(GLOBO(?!\s*NEWS|PLAY)|SBT|RECORD(?!\s*NEWS)|BAND(?!\s*(NEWS|SPORTS?))|REDE ?TV|CULTURA|TV BRASIL|GAZETA|APARECIDA|CANCAO NOVA|REDE VIDA|RIT\b|TV CAMARA|TV SENADO|TV JUSTICA|NOVO TEMPO|EPTV|RBS|TV TEM|INTER ?TV|NSC|TV ANHANGUERA|TV BAHIA|TV VANGUARDA|ABERTO)/],
     ["esportes", "Esportes", /(ESPN|SPORT|PREMIERE|COMBATE|CAZE|DAZN|UFC|NBA|NFL|FUTEBOL|ESPORTE|ELEVEN|GOAL|FIGHT|PPV|BRASILEIRAO|PAULISTAO|CHAMPIONS|COPA)/],
     ["noticias", "Not\xEDcias", /(NEWS|CNN|JOVEM PAN|NOTICIA|JORNAL)/],
     ["infantil", "Infantil", /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|TV RA ?TIM ?BUM|JUNIOR|JR\b)/],
@@ -1162,7 +1162,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     for (const [uf, re] of UF_PISTAS) if (re.test(k)) return uf;
     return "";
   };
-  const REDES = [["GLOBO", /\b(GLOBO(?!\s*(NEWS|PLAY))|EPTV|RBS|NSC|RPC|TV TEM|VANGUARDA|TV BAHIA|ANHANGUERA|INTER ?TV|MIRANTE|CABO BRANCO|LIBERAL|AMAZONICA|CLUBE|VERDES MARES|INTEGRACAO|CENTRO AMERICA|MORENA|TRIBUNA)\b/], ["SBT", /\bSBT\b/], ["RECORD", /\bRECORD(?!\s*NEWS)\b/], ["BAND", /\bBAND(?!\s*(NEWS|SPORTS?))\b/], ["REDETV", /\bREDE ?TV\b/]];
+  const REDES = [["GLOBO", /(GLOBO(?!\s*(NEWS|PLAY|NEWS))|\b(EPTV|RBS|NSC|RPC|TV TEM|VANGUARDA|TV BAHIA|ANHANGUERA|INTER ?TV|MIRANTE|CABO BRANCO|LIBERAL|AMAZONICA|VERDES MARES|INTEGRACAO|CENTRO AMERICA|TV MORENA|TV TRIBUNA)\b)/], ["SBT", /\bSBT/], ["RECORD", /RECORD(?!\s*NEWS)/], ["BAND", /\bBAND(?!\s*(NEWS|SPORTS?|NEWS))/], ["REDETV", /\bREDE ?TV/]];
   const redeDo = (k) => {
     for (const [r, re] of REDES) if (re.test(k)) return r;
     return "";
@@ -1203,7 +1203,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     for (const g of lista) {
       if (g.grupo !== "abertos") continue;
       g.rede = redeDo(g.k);
-      g.uf = ufDoCanal(g.k.replace(/^(GLOBO|SBT|RECORD|BAND|REDE ?TV)\s*/, ""));
+      g.uf = ufDoCanal(g.k.replace(/^(REDE\s*)?(GLOBO|SBT|RECORD\s*TV|RECORDTV|RECORD|BAND|REDE ?TV)\s*(TV\s*)?/, ""));
       if (!g.rede) continue;
       const atual = melhor.get(g.rede);
       if (!atual || nota(g) < nota(atual)) melhor.set(g.rede, g);
@@ -1234,10 +1234,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
       const todos = canaisTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
-      const grupos = [["", "Todos"], ...GRUPOS_TV.slice(0, 1).map(([id, nome]) => [id, nome]), ["24h", "24 horas"], ...GRUPOS_TV.slice(1).map(([id, nome]) => [id, nome]), ["regionais", "Regionais"], ["outros", "Outros"]].map(([id, nome]) => ({ id, nome, n: id ? todos.filter((c) => c.grupo === id).length : todos.length })).filter((g) => g.n);
-      const nLocal = todos.filter((c) => c.local).length;
-      if (nLocal) grupos.splice(1, 0, { id: "local", nome: `Minha regi\xE3o (${ufCliente()})`, n: nLocal });
-      if (params.g === void 0) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
+      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["24h", "24 horas"], ...GRUPOS_TV.slice(1).map(([id, nome]) => [id, nome]), ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
+      if (params.g === void 0 || !grupos.some((g) => g.id === params.g)) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
       $("#tvChips").innerHTML = grupos.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("");
       $$("#tvChips .chip").forEach((b) => b.onclick = () => {
         params.g = b.dataset.g;
@@ -1249,8 +1247,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#tvGrade").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar os canais. ${esc(e.message)}</div>`;
     });
   }
+  function filtroTv(todos, g) {
+    if (g === "fechada") return todos.filter((c) => c.grupo !== "abertos" && c.grupo !== "regionais");
+    if (g === "") return todos.filter((c) => c.grupo !== "regionais");
+    return todos.filter((c) => c.grupo === g);
+  }
   function gradeTv(todos, params) {
-    const lista = params.g === "local" ? todos.filter((c) => c.local) : params.g ? todos.filter((c) => c.grupo === params.g) : todos;
+    const lista = filtroTv(todos, params.g);
     const el = $("#tvGrade");
     el.innerHTML = "";
     if (!lista.length) {
