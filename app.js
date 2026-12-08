@@ -361,7 +361,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   async function iniciar() {
     if (WEB && !await passeTv()) return;
-    S.tv = /[?&]tv=1/.test(location.search) || !!(N && N.isTv && N.isTv()) || !("ontouchstart" in window) && innerWidth >= 1100;
+    const ehCelular = /iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(navigator.userAgent) || /iPad|Macintosh/.test(navigator.userAgent) && "ontouchstart" in window && Math.min(screen.width, screen.height) < 600;
+    S.tv = !ehCelular && (/[?&]tv=1/.test(location.search) || !!(N && N.isTv && N.isTv()) || !("ontouchstart" in window) && innerWidth >= 1100);
     document.body.classList.toggle("mobile", !S.tv && innerWidth < 900);
     document.body.classList.toggle("touch", "ontouchstart" in window && !S.tv);
     const ini = Date.now();
