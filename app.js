@@ -133,7 +133,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   function ajustarEscala() {
     let z = 1;
-    if (S.tv) z = Math.max(1, Math.min(3, Math.min(innerWidth / 1280, innerHeight / 720)));
+    const tvAntiga = /Tizen|Web0S|webOS|NetCast|SMART-TV|SmartTV|HbbTV/i.test(navigator.userAgent);
+    if (S.tv && !tvAntiga) z = Math.max(1, Math.min(3, Math.min(innerWidth / 1280, innerHeight / 720)));
     z = Math.round(z * 100) / 100;
     document.documentElement.style.zoom = z === 1 ? "" : String(z);
     document.documentElement.style.setProperty("--vh", innerHeight / z / 100 + "px");
