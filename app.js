@@ -2153,6 +2153,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     S.webChave = chave;
     S.webAoVivo = !!aoVivo;
     $("#player").classList.add("on");
+    $("#pCheia").classList.toggle("hidden", !(WEB && S.tv));
+    $("#pCheia").onclick = alternarTelaCheia;
     limparPlayerWeb();
     v.onloadedmetadata = () => {
       if (inicio) v.currentTime = inicio / 1e3;

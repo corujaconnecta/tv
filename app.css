@@ -516,6 +516,9 @@ body.tv .sk{animation:none}
 .av-estrelas button{font-size:34px;line-height:1;width:54px;height:54px;border-radius:14px;background:#ffffff0d;color:#ffffff66}
 .av-estrelas button.on{color:#ffd23f}
 .av-coment{width:100%;min-height:80px;margin-top:8px;padding:12px;border-radius:12px;background:#0b0e27;border:1px solid var(--line);color:#fff;font:inherit;resize:vertical}
+/* botão Tela cheia no player (ao lado do Voltar: chega com ◀ ▶, porque ▲ ▼ trocam o canal) */
+.player-cheia{position:absolute;top:16px;left:150px;z-index:3}
+#player .player-cheia:not(.hidden)~.p-title{left:330px}
 
 /* TV antiga */
 .velho /* botões */
