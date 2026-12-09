@@ -125,12 +125,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
     return false;
   };
-  try {
-    if (!N && window.top === window && /Tizen|Web0S|webOS|NetCast|SMART-?TV/i.test(navigator.userAgent) && innerWidth < 1200) {
-      document.querySelector("meta[name=viewport]").setAttribute("content", "width=1920, user-scalable=no");
-    }
-  } catch (e) {
-  }
   function ajustarEscala() {
     let z = 1;
     const tvAntiga = /Tizen|Web0S|webOS|NetCast|SMART-TV|SmartTV|HbbTV/i.test(navigator.userAgent);
