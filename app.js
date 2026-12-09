@@ -2011,7 +2011,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
   }
   function telaCheia() {
-    if (!WEB || !S.tv) return;
+    if (!WEB || !S.tv || !/Android|AFT|Fire ?TV/i.test(navigator.userAgent)) return;
     const d = document, el = d.documentElement;
     if (d.fullscreenElement || d.webkitFullscreenElement) return;
     try {
@@ -2023,6 +2023,22 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
   }
   if (WEB) {
+    const diag = (motivo) => {
+      try {
+        fetch(`${C.SUPABASE_URL}/rest/v1/tv_diag`, {
+          method: "POST",
+          headers: { apikey: C.SUPABASE_KEY, Authorization: "Bearer " + C.SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ dados: { motivo, ua: navigator.userAgent, w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height, dpr: devicePixelRatio, topo: window.top === window, tv: !!S.tv, cod: store.get("tvcod", ""), vv: window.visualViewport ? [visualViewport.width, visualViewport.height, visualViewport.scale] : null, doc: [document.documentElement.clientWidth, document.documentElement.clientHeight] } })
+        }).catch(() => {
+        });
+      } catch (e) {
+      }
+    };
+    setTimeout(() => diag("inicio"), 4e3);
+    let jaRes = 0;
+    addEventListener("resize", () => {
+      if (jaRes++ < 2) setTimeout(() => diag("resize"), 800);
+    });
     ["keydown", "click"].forEach((ev) => addEventListener(ev, telaCheia, true));
     const redesenhar = () => setTimeout(() => {
       document.body.style.display = "none";
