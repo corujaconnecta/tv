@@ -874,7 +874,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (((_a = S.view) == null ? void 0 : _a.view) !== "home") return ir("home", {}, true);
     modal(`<h3>Sair do app?</h3><div class="m-btns"><button class="btn sec fx" id="mNao">Ficar</button><button class="btn grad fx" id="mSim">Sair</button></div>`, "#mNao");
     $("#mNao").onclick = fecharModal;
-    $("#mSim").onclick = () => N && N.exit ? N.exit() : fecharModal();
+    $("#mSim").onclick = () => N && N.exit ? N.exit() : WEB && history.length > 1 ? history.back() : fecharModal();
   }
   window.__back = voltar;
   function render() {
@@ -2167,6 +2167,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#player").classList.add("on");
     $("#pCheia").classList.toggle("hidden", !(WEB && S.tv));
     $("#pCheia").onclick = alternarTelaCheia;
+    if (WEB && S.tv && store.get("dicaVoltar", 0) < 3) {
+      store.set("dicaVoltar", store.get("dicaVoltar", 0) + 1);
+      setTimeout(() => toast("Para sair do canal ou filme, aperte VOLTAR no controle", 4e3), 1500);
+    }
     limparPlayerWeb();
     v.onloadedmetadata = () => {
       if (inicio) v.currentTime = inicio / 1e3;
