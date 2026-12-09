@@ -2085,18 +2085,34 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
   }
   function alternarTelaCheia() {
-    const d = document, el = d.documentElement;
+    const d = document, v = $("#video"), noPlayer = $("#player").classList.contains("on");
+    const aviso = () => toast('Esta TV n\xE3o deixa aumentar por aqui. Saia da Coruja e, na tela inicial do Media Station, use "Abrir em tela cheia".', 8e3);
     try {
       if (d.fullscreenElement || d.webkitFullscreenElement) {
         (d.exitFullscreen || d.webkitExitFullscreen).call(d);
         return;
       }
-      const f = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (!f) return toast('Esta TV n\xE3o deixa usar tela cheia aqui. No Media Station, use o bot\xE3o "Abrir em tela cheia".', 6e3);
-      const r = f.call(el);
-      if (r && r.catch) r.catch(() => toast('Esta TV n\xE3o deixou. No Media Station, use o bot\xE3o "Abrir em tela cheia".', 6e3));
+      const antes = innerHeight;
+      const alvos = noPlayer ? [[v, v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen], [d.documentElement, d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen]] : [[d.documentElement, d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen]];
+      const tentar = (i) => {
+        if (i >= alvos.length) return aviso();
+        const [el, f] = alvos[i];
+        if (!f) return tentar(i + 1);
+        let r;
+        try {
+          r = f.call(el);
+        } catch (e) {
+          return tentar(i + 1);
+        }
+        const conferir = () => setTimeout(() => {
+          if (!(d.fullscreenElement || d.webkitFullscreenElement || v.webkitDisplayingFullscreen) && innerHeight <= antes) tentar(i + 1);
+        }, 900);
+        if (r && r.then) r.then(conferir, () => tentar(i + 1));
+        else conferir();
+      };
+      tentar(0);
     } catch (e) {
-      toast('Esta TV n\xE3o deixou. No Media Station, use o bot\xE3o "Abrir em tela cheia".', 6e3);
+      aviso();
     }
   }
   function telaCheia() {
