@@ -41,6 +41,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PORPERFIL = /* @__PURE__ */ new Set(["prog", "favs", "recentes", "kfavs"]);
   const kp = (k) => PORPERFIL.has(k) && typeof S !== "undefined" && S.perfil ? k + "@" + S.perfil.id : k;
+  try {
+    if (!(window.CSS && CSS.supports && CSS.supports("aspect-ratio", "1"))) document.documentElement.classList.add("velho");
+  } catch (e) {
+  }
   const store = {
     get: (k, d) => {
       try {
@@ -379,7 +383,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     store.del("tvk");
     document.title = "404";
-    document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#444;font:18px system-ui,sans-serif">404 \xB7 P\xE1gina n\xE3o encontrada</div>';
+    document.body.innerHTML = '<div style="position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#444;font:18px system-ui,sans-serif">404 \xB7 P\xE1gina n\xE3o encontrada</div>';
     document.documentElement.classList.add("ok");
     return false;
   }
@@ -1739,6 +1743,18 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       gerenciar ? editarPerfil(p) : entrarPerfil(p);
     });
     if ($("#pfNovo")) $("#pfNovo").onclick = () => editarPerfil(null);
+    $("#pfModoTv").classList.toggle("on", !!S.tv);
+    $("#pfModoCel").classList.toggle("on", !S.tv);
+    $("#pfModoTv").onclick = () => {
+      if (S.tv) return;
+      store.set("modoTela", "tv");
+      location.reload();
+    };
+    $("#pfModoCel").onclick = () => {
+      if (!S.tv) return;
+      store.set("modoTela", "cel");
+      location.reload();
+    };
     setTimeout(() => {
       var _a;
       return (_a = $("#pfLista .pf")) == null ? void 0 : _a.focus();
