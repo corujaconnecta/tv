@@ -470,3 +470,17 @@ body.mobile .pix-qr{display:none}
 /* TV: rolagem e foco sem animação pesada */
 body.tv .view,body.tv .rail,body.tv .row{scroll-behavior:auto}
 body.tv .sk{animation:none}
+/* Kids compacto em tela estreita, inclusive no modo TV (ex.: iPhone no Media Station): o botão de sair nunca some */
+.k-brand,.k-exit{flex:none}
+.k-tabs{min-width:0;overflow-x:auto;scrollbar-width:none}
+.k-tabs::-webkit-scrollbar{display:none}
+@media (max-width:1100px){
+  .k-top{flex-wrap:wrap;padding:12px 14px;gap:10px}
+  .k-brand{font-size:19px}.k-brand img{width:42px}
+  .k-tabs{order:3;width:100%;margin:0;padding:4px 2px 8px}
+  .k-tab{padding:9px 14px;font-size:14px;flex:none}
+  .k-exit{margin-left:auto;width:46px;height:46px}
+  .k-view{top:130px;padding:6px 14px 30px}
+  .k-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px}
+  .k-tit{font-size:22px}.k-tit span{width:42px;height:42px;font-size:22px}
+}
