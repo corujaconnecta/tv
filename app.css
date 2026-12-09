@@ -472,7 +472,7 @@ body.tv .view,body.tv .rail,body.tv .row{scroll-behavior:auto}
 body.tv .sk{animation:none}
 /* Kids compacto em tela estreita, inclusive no modo TV (ex.: iPhone no Media Station): o botão de sair nunca some */
 .k-brand,.k-exit{flex:none}
-.k-tabs{min-width:0;overflow-x:auto;scrollbar-width:none}
+.k-tabs{min-width:0;overflow-x:auto;scrollbar-width:none;padding:8px 8px 12px}
 .k-tabs::-webkit-scrollbar{display:none}
 @media (max-width:1100px){
   .k-top{flex-wrap:wrap;padding:12px 14px;gap:10px}
@@ -489,6 +489,33 @@ body.tv .sk{animation:none}
 .pf-modo button{padding:10px 20px;border-radius:99px;background:#ffffff12;border:2px solid #ffffff22;color:#fff;font-weight:800;font-size:15px}
 .pf-modo button.on{background:linear-gradient(90deg,#22d3ff,#a034ff);border-color:transparent}
 .pf-modo button:focus{outline:4px solid #fff;outline-offset:3px}
+/* Kids mais chamativo: bichinhos parados (sem animação, para o app ficar leve) */
+.k-bichos{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:1;overflow:hidden}
+.k-bichos i{position:absolute;font-style:normal;font-size:64px;opacity:.5;text-shadow:0 6px 0 #0002}
+.k-bichos i:nth-child(1){left:3%;top:22%}
+.k-bichos i:nth-child(2){left:91%;top:18%}
+.k-bichos i:nth-child(3){left:7%;top:72%}
+.k-bichos i:nth-child(4){left:88%;top:62%}
+.k-bichos i:nth-child(5){left:47%;top:88%}
+.k-bichos i:nth-child(6){left:72%;top:84%}
+.k-bichos i:nth-child(7){left:25%;top:86%}
+.k-bichos i:nth-child(8){left:60%;top:14%;font-size:48px}
+.k-bichos i:nth-child(9){left:34%;top:12%;font-size:44px}
+.k-bichos i:nth-child(10){left:95%;top:90%}
+.k-desfile{display:flex;gap:26px;font-size:46px;margin:0 0 6px;white-space:nowrap;overflow:hidden}
+@media (max-width:1100px){.k-bichos i{font-size:40px;opacity:.35}.k-desfile{font-size:32px;gap:16px}}
+/* pedidos: escolha do tipo e da parte da série */
+.ped-tipos{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 12px}
+.ped-tipos button{padding:10px 18px;border-radius:99px;background:#ffffff10;border:2px solid #ffffff22;color:#fff;font-weight:800;font-size:15px}
+.ped-tipos button.on{background:linear-gradient(90deg,#22d3ff,#a034ff);border-color:transparent}
+.ped-serie{margin-top:4px}
+/* avaliação */
+.av-linha{margin:14px 0}
+.av-linha b{display:block;margin-bottom:8px}
+.av-estrelas{display:flex;gap:8px}
+.av-estrelas button{font-size:34px;line-height:1;width:54px;height:54px;border-radius:14px;background:#ffffff0d;color:#ffffff66}
+.av-estrelas button.on{color:#ffd23f}
+.av-coment{width:100%;min-height:80px;margin-top:8px;padding:12px;border-radius:12px;background:#0b0e27;border:1px solid var(--line);color:#fff;font:inherit;resize:vertical}
 
 /* TV antiga */
 .velho /* botões */
@@ -568,6 +595,11 @@ body.tv .sk{animation:none}
 .velho .k-top>*{margin:0 10px 10px 0}
 .velho /* escolha TV / celular na tela de perfis */
 .pf-modo>*+*{margin-left:12px}
+.velho .k-desfile>*+*{margin-left:26px}
+.velho .k-desfile>*+*{margin-left:16px}
+.velho /* pedidos: escolha do tipo e da parte da série */
+.ped-tipos>*{margin:0 10px 10px 0}
+.velho .av-estrelas>*+*{margin-left:8px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

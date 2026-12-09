@@ -176,6 +176,44 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   $("#modal").addEventListener("click", (e) => {
     if (e.target.id === "modal") fecharModal();
   });
+  function pedirAvaliacao(tentativa = 0) {
+    if (!S.sess || !S.sess.avaliar || S.sess.teste || S.kids) return;
+    if (Date.now() - store.get("aval_adiado", 0) < 7 * 864e5) return;
+    const ocupado = $("#modal").classList.contains("on") || $("#player").classList.contains("on") || $("#splash").classList.contains("on");
+    if (ocupado) {
+      if (tentativa < 20) setTimeout(() => pedirAvaliacao(tentativa + 1), 6e4);
+      return;
+    }
+    const notas = { atendimento: 0, qualidade: 0 };
+    const linha = (k, t) => `<div class="av-linha"><b>${t}</b><div class="av-estrelas" data-k="${k}">${[1, 2, 3, 4, 5].map((n) => `<button class="fx" data-n="${n}">\u2606</button>`).join("")}</div></div>`;
+    modal(`<h3>\u2B50 Como est\xE1 a Coruja?</h3><p class="mut">Sua nota ajuda a gente a melhorar. Leva 10 segundos.</p>
+    ${linha("atendimento", "Atendimento")}${linha("qualidade", "Qualidade dos canais e filmes")}
+    ${S.tv ? "" : '<textarea class="fx av-coment" id="avCom" maxlength="500" placeholder="Quer deixar um recado? (opcional)"></textarea>'}
+    <div class="m-btns"><button class="btn sec fx" id="avX">Agora n\xE3o</button><button class="btn grad fx" id="avOk">Enviar</button></div>`, ".av-estrelas button");
+    $$(".av-estrelas").forEach((g) => $$("button", g).forEach((b) => b.onclick = () => {
+      notas[g.dataset.k] = +b.dataset.n;
+      $$("button", g).forEach((x) => {
+        const on = +x.dataset.n <= notas[g.dataset.k];
+        x.textContent = on ? "\u2605" : "\u2606";
+        x.classList.toggle("on", on);
+      });
+    }));
+    $("#avX").onclick = () => {
+      store.set("aval_adiado", Date.now());
+      fecharModal();
+    };
+    $("#avOk").onclick = async () => {
+      if (!notas.atendimento || !notas.qualidade) return toast("Escolha as estrelas das duas perguntas");
+      try {
+        await fn({ acao: "avaliar", token: S.sess.token, atendimento: notas.atendimento, qualidade: notas.qualidade, comentario: $("#avCom") ? $("#avCom").value : "" });
+        S.sess.avaliar = false;
+        fecharModal();
+        toast("Obrigado pela avalia\xE7\xE3o! \u{1F49C}");
+      } catch (e) {
+        toast(e.message);
+      }
+    };
+  }
   function pedirPin(titulo, ok) {
     modal(`<h3>${ic("lock")} ${esc(titulo)}</h3><p>Digite o PIN de 4 n\xFAmeros.</p>
   <div class="pin">${[0, 1, 2, 3].map((i) => `<input class="fx" inputmode="numeric" maxlength="1" data-i="${i}">`).join("")}</div>
@@ -736,6 +774,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (ultimo && ultimo.tipo === "kids" && S.kids) entrarPerfil(ultimo, true);
       else telaPerfis();
       setTimeout(() => r.alerta ? modalVencimento() : mostrarAvisos(), 900);
+      if (r.avaliar) setTimeout(pedirAvaliacao, 3e4);
       if (r.aparelho && r.aparelho.canal) ouvirCelular(r.aparelho.canal);
     } catch (e) {
       if (e.data && e.data.teste_acabou) {
@@ -2444,9 +2483,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     ${c ? S.tv ? `<div class="set-row"><div><b>Envie o comprovante pelo celular</b><p>Abra a Coruja no celular \u2192 Minha conta, ou mande pelo WhatsApp.</p></div><button class="btn zap fx" id="cpZap">${ic("zap")} WhatsApp</button></div>` : `<div class="set-row"><div><b>Enviar comprovante</b><p>Foto ou PDF do Pix. A Coruja confere e renova seu plano.</p></div><label class="btn grad fx" tabindex="0">Escolher arquivo<input type="file" id="cpArq" accept="image/*,application/pdf" hidden></label></div>
       <div class="set-row"><div><p>Preferir o WhatsApp?</p></div><button class="btn sec fx" id="cpZap">${ic("zap")} Mandar no WhatsApp</button></div>` : `<div class="set-row"><div><p>Mande o comprovante no WhatsApp.</p></div><button class="btn zap fx" id="cpZap">${ic("zap")} WhatsApp</button></div>`}</div>
   ${c ? `<div class="set"><h3>${ic("film")} Pedir filme, s\xE9rie ou canal</h3>
-    <div class="ped-form"><input class="fx" id="pdNome" placeholder="Nome do filme, s\xE9rie ou canal" maxlength="120"><input class="fx" id="pdAno" placeholder="Ano" inputmode="numeric" maxlength="4"><button class="btn grad fx" id="pdOk">Pedir</button></div>
+    <div class="ped-tipos" id="pdTipos"><button class="fx on" data-t="filme">\u{1F3AC} Filme</button><button class="fx" data-t="serie">\u{1F4FA} S\xE9rie</button><button class="fx" data-t="canal">\u{1F4E1} Canal</button></div>
+    <div class="ped-form"><input class="fx" id="pdNome" placeholder="Nome do filme" maxlength="120"><input class="fx" id="pdAno" placeholder="Ano" inputmode="numeric" maxlength="4"></div>
+    <div class="ped-serie hidden" id="pdSerie"><div class="ped-tipos" id="pdQual"><button class="fx on" data-q="toda">S\xE9rie inteira</button><button class="fx" data-q="temp">Uma temporada</button><button class="fx" data-q="ep">Um epis\xF3dio</button></div>
+      <div class="ped-form"><input class="fx hidden" id="pdTemp" placeholder="Temporada" inputmode="numeric" maxlength="3"><input class="fx hidden" id="pdEp" placeholder="Epis\xF3dio" inputmode="numeric" maxlength="4"></div></div>
+    ${S.tv ? "" : `<div class="set-row"><div><b>Foto do cartaz (opcional)</b><p id="pdFotoTxt">Ajuda a achar o certo.</p></div><label class="btn sec fx" tabindex="0">Escolher foto<input type="file" id="pdFoto" accept="image/*" hidden></label></div>`}
+    <div class="d-btns" style="justify-content:flex-start"><button class="btn grad fx" id="pdOk">Enviar pedido</button></div>
     <p class="mut" style="font-size:13px">Filmes ainda no cinema n\xE3o entram. Avisamos quando chegar.</p>
-    ${(d.pedidos || []).length ? `<div class="ped-lista">${d.pedidos.map((x) => `<div><b>${esc(x.conteudo)}</b>${x.ano ? ` (${x.ano})` : ""}<span>${pedSt(x.status)}</span></div>`).join("")}</div>` : ""}</div>` : ""}
+    ${(d.pedidos || []).length ? `<div class="ped-lista">${d.pedidos.map((x) => `<div><b>${{ filme: "\u{1F3AC} ", serie: "\u{1F4FA} ", canal: "\u{1F4E1} " }[x.tipo] || ""}${esc(x.conteudo)}${x.ano ? ` (${x.ano})` : ""}${x.temporada ? ` \xB7 T${esc(x.temporada)}` : ""}${x.episodio ? ` E${esc(x.episodio)}` : ""}</b><span>${pedSt(x.status)}</span></div>`).join("")}</div>` : ""}</div>` : ""}
   </div>`;
     if (cc && window.qrcode) {
       const q = qrcode(0, "M");
@@ -2470,19 +2514,61 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       }
     };
     if ($("#pdOk")) {
-      const pedir = async () => {
-        const conteudo = $("#pdNome").value.trim();
-        if (conteudo.length < 2) return toast("Escreva o nome");
+      let tipo = "filme", qual = "toda", foto = "";
+      const ajustar = () => {
+        $$("#pdTipos button").forEach((b) => b.classList.toggle("on", b.dataset.t === tipo));
+        $$("#pdQual button").forEach((b) => b.classList.toggle("on", b.dataset.q === qual));
+        $("#pdNome").placeholder = { filme: "Nome do filme", serie: "Nome da s\xE9rie", canal: "Nome do canal" }[tipo];
+        $("#pdAno").classList.toggle("hidden", tipo === "canal");
+        $("#pdSerie").classList.toggle("hidden", tipo !== "serie");
+        $("#pdTemp").classList.toggle("hidden", qual === "toda");
+        $("#pdEp").classList.toggle("hidden", qual !== "ep");
+      };
+      $$("#pdTipos button").forEach((b) => b.onclick = () => {
+        tipo = b.dataset.t;
+        ajustar();
+      });
+      $$("#pdQual button").forEach((b) => b.onclick = () => {
+        qual = b.dataset.q;
+        ajustar();
+      });
+      if ($("#pdFoto")) $("#pdFoto").onchange = async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
         try {
-          await fn({ acao: "sugerir", token: S.sess.token, conteudo, ano: $("#pdAno").value.trim() });
-          toast("Pedido enviado! \u2713");
-          telaConta(v);
+          foto = await arquivoParaEnvio(f);
+          $("#pdFotoTxt").textContent = "\u2713 Foto escolhida";
         } catch (er) {
           toast(er.message);
         }
       };
+      const pedir = async () => {
+        const conteudo = $("#pdNome").value.trim();
+        if (conteudo.length < 2) return toast("Escreva o nome");
+        if (tipo === "serie" && qual !== "toda" && !$("#pdTemp").value.trim()) return toast("Diga qual temporada");
+        if (tipo === "serie" && qual === "ep" && !$("#pdEp").value.trim()) return toast("Diga qual epis\xF3dio");
+        $("#pdOk").disabled = true;
+        try {
+          await fn({
+            acao: "sugerir",
+            token: S.sess.token,
+            tipo,
+            conteudo,
+            ano: tipo === "canal" ? "" : $("#pdAno").value.trim(),
+            temporada: tipo === "serie" && qual !== "toda" ? $("#pdTemp").value.trim() : "",
+            episodio: tipo === "serie" && qual === "ep" ? $("#pdEp").value.trim() : "",
+            imagem: foto
+          });
+          toast("Pedido enviado! \u2713");
+          telaConta(v);
+        } catch (er) {
+          toast(er.message);
+          $("#pdOk").disabled = false;
+        }
+      };
       $("#pdOk").onclick = pedir;
       $("#pdNome").addEventListener("keydown", (e) => e.key === "Enter" && pedir());
+      ajustar();
     }
     ativarIcones(v);
     setTimeout(() => focoInicial(), 60);
@@ -2597,7 +2683,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       }
       if (tab === "h24") {
         itens = d.itens.filter((i) => !i.adulto && h24(i.nome) && !BLOQ_KIDS.test(i.nome) && !NAO_KIDS_CANAL.test(nomeK(i)) && (i.cats.some((c) => kidsIds.has(c)) || KIDS_NOME.test(nomeK(i))));
-        v.innerHTML = itens.length ? '<div class="k-grid" id="kGrid"></div>' : '<div class="empty">Nenhum canal 24 horas infantil neste servidor.</div>';
+        v.innerHTML = itens.length ? '<div class="k-desfile" aria-hidden="true"><span>\u{1F981}</span><span>\u{1F418}</span><span>\u{1F992}</span><span>\u{1F422}</span><span>\u{1F427}</span><span>\u{1F98A}</span><span>\u{1F43B}</span></div><h2 class="k-tit"><span>\u{1F501}</span>Desenhos sem parar</h2><div class="k-grid" id="kGrid"></div>' : '<div class="empty">Nenhum canal 24 horas infantil neste servidor.</div>';
         if (itens.length) {
           const el = $("#kGrid");
           const mapa = new Map(itens.map((i) => [chaveItem(i), i]));
