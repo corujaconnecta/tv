@@ -131,6 +131,15 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
   } catch (e) {
   }
+  function ajustarEscala() {
+    let z = 1;
+    if (S.tv) z = Math.max(1, Math.min(3, Math.min(innerWidth / 1280, innerHeight / 720)));
+    z = Math.round(z * 100) / 100;
+    document.documentElement.style.zoom = z === 1 ? "" : String(z);
+    document.documentElement.style.setProperty("--vh", innerHeight / z / 100 + "px");
+    S.zoom = z;
+  }
+  addEventListener("resize", () => setTimeout(ajustarEscala, 50));
   const IMG_BASE = (() => {
     try {
       return N && N.imgBase ? N.imgBase() : "";
@@ -391,6 +400,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const apkTv = !!(N && N.isTv && N.isTv());
     const modo = store.get("modoTela", "");
     S.tv = modo === "tv" ? true : modo === "cel" ? false : apkTv || uaTv || !ehCelular && (/[?&]tv=1/.test(location.search) || semToque && innerWidth >= 1100);
+    ajustarEscala();
     document.body.classList.toggle("mobile", !S.tv && innerWidth < 900);
     document.body.classList.toggle("touch", "ontouchstart" in window && !S.tv);
     const ini = Date.now();
