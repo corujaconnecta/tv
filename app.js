@@ -336,7 +336,15 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return S.loading[tipo];
   }
   const fimAbertura = new Promise((fim) => {
-    const v = $("#spVid"), box = v && v.parentNode;
+    const arte = store.get("abertura", "");
+    if (arte) {
+      const img = $("#spArte");
+      img.onload = () => {
+        img.classList.remove("hidden");
+        $("#spFixa").classList.add("hidden");
+      };
+      img.src = IMG_BASE && /^https?:/.test(arte) ? IMG_BASE + encodeURIComponent(arte) : arte;
+    }
     let feito = false;
     const acabar = () => {
       if (feito) return;
@@ -349,24 +357,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       e.stopPropagation();
       acabar();
     };
-    if (!v) return setTimeout(acabar, 2600);
-    if (WEB) {
-      box.classList.add("img");
-      return setTimeout(acabar, 1600);
-    }
-    const semVideo = () => {
-      box.classList.add("img");
-      setTimeout(acabar, 2800);
-    };
-    v.addEventListener("ended", acabar);
-    v.addEventListener("error", semVideo);
-    const p = v.play();
-    if (p && p.catch) p.catch(semVideo);
-    setTimeout(acabar, 7e3);
+    setTimeout(acabar, 2200);
     setTimeout(() => {
       addEventListener("keydown", pular, true);
       $("#splash").addEventListener("click", acabar);
-    }, 800);
+    }, 400);
   });
   async function passeTv() {
     const daUrl = new URLSearchParams(location.search).get("k");
@@ -401,12 +396,15 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const modo = store.get("modoTela", "");
     S.tv = modo === "tv" ? true : modo === "cel" ? false : apkTv || uaTv || !ehCelular && (/[?&]tv=1/.test(location.search) || semToque && innerWidth >= 1100);
     ajustarEscala();
+    document.body.classList.toggle("tv", !!S.tv);
+    document.body.classList.toggle("leve", !!S.tv);
     document.body.classList.toggle("mobile", !S.tv && innerWidth < 900);
     document.body.classList.toggle("touch", "ontouchstart" in window && !S.tv);
     const ini = Date.now();
     try {
       S.cfg = await fn({ acao: "config" });
       store.set("cfg", S.cfg);
+      guardarAbertura(S.cfg);
     } catch (e) {
       S.cfg = store.get("cfg", null);
     }
@@ -537,6 +535,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }, 5e3);
   }
   const TEMAS = ["neon", "dourado", "esmeralda", "cinema"];
+  function guardarAbertura(cfg) {
+    try {
+      const b = (cfg && cfg.banners || []).find((x) => x.tipo === "abertura" && x.imagem_url);
+      if (b) store.set("abertura", b.imagem_url);
+      else store.del("abertura");
+    } catch (e) {
+    }
+  }
   function aplicarTema(t) {
     t = TEMAS.includes(t) ? t : "neon";
     if (t === "neon") delete document.body.dataset.tema;
@@ -923,7 +929,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!el) return;
     clearInterval(S.heroT);
     const mobile = document.body.classList.contains("mobile");
-    const lista = (((_a = S.sess) == null ? void 0 : _a.banners) || S.cfg.banners || []).filter((b) => b.publico !== "kids");
+    const lista = (((_a = S.sess) == null ? void 0 : _a.banners) || S.cfg.banners || []).filter((b) => b.publico !== "kids" && b.tipo !== "abertura");
     const pessoal = slidePessoal();
     const bs = [...pessoal ? [pessoal] : [], ...lista.filter((b) => b.publico !== "todos"), ...lista.filter((b) => b.publico === "todos")].filter((b) => b.tipo === "texto" || b.imagem_url).map((b) => ({ banner: b }));
     const rec = [...((_b = S.data.vod) == null ? void 0 : _b.itens) || []].filter((i) => !i.adulto && i.img).sort((a, b) => b.added - a.added).slice(0, 4);
@@ -2721,11 +2727,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
     if (melhor) {
       melhor.focus({ preventScroll: true });
-      melhor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+      melhor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: S.tv ? "auto" : "smooth" });
     } else if (dir === "down" || dir === "up") {
       let el = atual.parentElement;
       while (el && el !== document.body && !(el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
-      if (el && el !== document.body) el.scrollBy({ top: (dir === "down" ? 1 : -1) * el.clientHeight * 0.6, behavior: "smooth" });
+      if (el && el !== document.body) el.scrollBy({ top: (dir === "down" ? 1 : -1) * el.clientHeight * 0.6, behavior: S.tv ? "auto" : "smooth" });
     }
   }
   const TECLAS = { 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 19: "ArrowUp", 20: "ArrowDown", 21: "ArrowLeft", 22: "ArrowRight" };
