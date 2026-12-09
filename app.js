@@ -378,11 +378,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           }
         }
         if (daUrl) history.replaceState(null, "", location.pathname + (/^c\./.test(k) ? "" : "?tv=1"));
+        document.documentElement.classList.add("ok");
         return true;
       }
     }
     store.del("tvk");
-    document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06071a;color:#c9cdf5;font:20px system-ui,sans-serif;text-align:center;padding:40px">Abra a Coruja Connecta pelo app Media Station X da sua TV.</div>';
+    document.title = "404";
+    document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#444;font:18px system-ui,sans-serif">404 \xB7 P\xE1gina n\xE3o encontrada</div>';
+    document.documentElement.classList.add("ok");
     return false;
   }
   async function iniciar() {
