@@ -874,7 +874,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (((_a = S.view) == null ? void 0 : _a.view) !== "home") return ir("home", {}, true);
     modal(`<h3>Sair do app?</h3><div class="m-btns"><button class="btn sec fx" id="mNao">Ficar</button><button class="btn grad fx" id="mSim">Sair</button></div>`, "#mNao");
     $("#mNao").onclick = fecharModal;
-    $("#mSim").onclick = () => N && N.exit ? N.exit() : WEB && history.length > 1 ? history.back() : fecharModal();
+    $("#mSim").onclick = () => N && N.exit ? N.exit() : WEB ? sairWeb() : fecharModal();
   }
   window.__back = voltar;
   function render() {
@@ -1200,7 +1200,12 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <button class="btn sec sm fx" id="lFav">${favIds().has(chaveItem(c)) ? "\u2605 Nos favoritos" : "\u2606 Favoritar canal"}</button>
     <div class="epg" id="epg"></div>`;
     ativarIcones(el);
-    $$(".qbtn", el).forEach((b) => b.onclick = () => tocarCanal(c, b.dataset.s));
+    $$(".qbtn", el).forEach((b) => b.onclick = () => {
+      S.voltarPara = () => {
+        if (document.body.contains(b)) b.focus();
+      };
+      tocarCanal(c, b.dataset.s);
+    });
     $("#lFav").onclick = () => {
       $("#lFav").textContent = alternarFav(c) ? "\u2605 Nos favoritos" : "\u2606 Favoritar canal";
     };
@@ -1232,11 +1237,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if ($("#mTvC")) $("#mTvC").onclick = () => enviarParaTv({ t: "live", id: c.vars[0].id, nome: c.nome });
     $$("#modal .qbtn").forEach((b) => b.onclick = () => {
       fecharModal();
+      S.voltarPara = () => escolherQualidade(c);
       tocarCanal(c, b.dataset.s);
     });
     $$("#modal .ufs .chip").forEach((b) => b.onclick = () => {
       const r = regs[+b.dataset.r];
       fecharModal();
+      S.voltarPara = () => escolherQualidade(c);
       tocarCanal(r, r.vars[0].id);
     });
     $("#mX").onclick = fecharModal;
@@ -2165,6 +2172,22 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     S.webChave = chave;
     S.webAoVivo = !!aoVivo;
     $("#player").classList.add("on");
+    const deOnde = document.activeElement && !document.activeElement.closest("#modal, #player") ? document.activeElement : null;
+    S.voltarAtual = S.voltarPara || (deOnde ? () => {
+      if (document.body.contains(deOnde)) {
+        deOnde.focus();
+        deOnde.scrollIntoView({ block: "nearest" });
+      }
+    } : null);
+    S.voltarPara = null;
+    if (S.tv) {
+      v.controls = false;
+      v.tabIndex = -1;
+      setTimeout(() => {
+        const b = $("#player [data-back]");
+        b && b.focus();
+      }, 300);
+    }
     $("#pCheia").classList.toggle("hidden", !(WEB && S.tv));
     $("#pCheia").onclick = alternarTelaCheia;
     if (WEB && S.tv && store.get("dicaVoltar", 0) < 3) {
@@ -2274,10 +2297,37 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function fecharPlayerWeb() {
     const v = $("#video");
+    if (!$("#player").classList.contains("on")) return;
     if (S.webChave && v.duration) window.__progresso(S.webChave, Math.floor(v.currentTime * 1e3), Math.floor(v.duration * 1e3));
     limparPlayerWeb();
     $("#player").classList.remove("on");
     focoInicial();
+    const volta = S.voltarAtual;
+    S.voltarAtual = null;
+    if (volta) setTimeout(volta, 80);
+  }
+  let saindoWeb = false, ultimoBack = 0;
+  const marcaHistorico = () => {
+    try {
+      history.pushState({ cc: "app" }, "");
+    } catch (e) {
+    }
+  };
+  if (WEB) {
+    marcaHistorico();
+    addEventListener("popstate", () => {
+      if (saindoWeb) return;
+      marcaHistorico();
+      if (Date.now() - ultimoBack < 700) return;
+      voltar();
+    });
+  }
+  function sairWeb() {
+    saindoWeb = true;
+    try {
+      history.go(-2);
+    } catch (e) {
+    }
   }
   $("#player [data-back]").onclick = fecharPlayerWeb;
   const resumo = (it) => ({ t: it.t, id: it.id, nome: it.nome, img: it.img, tag: it.tag, nota: it.nota, ext: it.ext, added: it.added, vars: it.vars });
@@ -2924,6 +2974,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
     if (e.keyCode === 10009 || e.keyCode === 461 || e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace" && tag !== "INPUT") {
       e.preventDefault();
+      ultimoBack = Date.now();
       voltar();
     }
   });
