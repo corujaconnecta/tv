@@ -474,6 +474,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         store.del("tvcod");
         salvo = null;
         if (r.bloqueado) return telaBloqueado();
+        if (r.outro_aparelho) setTimeout(() => toast(r.erro, 9e3), 1200);
       } else if (r) {
         salvo.u = r.u;
         salvo.p = r.p;
@@ -634,16 +635,20 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#login .login-card > p.mut").textContent = cod ? "Digite o c\xF3digo Coruja que voc\xEA recebeu" : "Entre com o usu\xE1rio e a senha do seu plano";
     $("#lErr").textContent = "";
   }
+  const tipoAparelho = () => {
+    const u = navigator.userAgent;
+    return /AFT|Fire ?TV/i.test(u) ? "Fire Stick" : /Tizen/i.test(u) ? "TV Samsung" : /Web0S|webOS|NetCast/i.test(u) ? "TV LG" : /iPhone|iPad/i.test(u) ? "iPhone" : S.tv ? "TV / TV Box" : "Celular";
+  };
   async function credDoCodigo(cod) {
     if (!WEB) {
       try {
-        return await fn({ acao: "codigo", codigo: cod });
+        return await fn({ acao: "codigo", codigo: cod, device_id: devId(), aparelho: tipoAparelho() });
       } catch (e) {
         return e.data && e.data.erro ? e.data : null;
       }
     }
     const k = store.get("tvk", "");
-    return jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/cred/${encodeURIComponent(cod)}.json?k=${encodeURIComponent(k)}`, 12e3);
+    return jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/cred/${encodeURIComponent(cod)}.json?k=${encodeURIComponent(k)}&d=${encodeURIComponent(devId())}&ap=${encodeURIComponent(tipoAparelho())}`, 12e3);
   }
   async function entrarCodigo() {
     const cod = $("#lCod").value.trim();
