@@ -833,8 +833,6 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#topPerfil").onclick = () => telaPerfis();
     $("#topCel").classList.toggle("hidden", !(WEB && S.tv));
     $("#topCel").onclick = abrirCelular;
-    $("#topCheia").classList.toggle("hidden", !(WEB && S.tv));
-    $("#topCheia").onclick = alternarTelaCheia;
     $("#topPerfil") && ($("#topPerfil").innerHTML = avatar(pf, "xs"));
     const ui = S.sess.user_info || {}, venc = ((_a = S.sess.cliente) == null ? void 0 : _a.vencimento) || (ui.exp_date ? new Date(ui.exp_date * 1e3).toISOString().slice(0, 10) : "");
     $("#topConta").innerHTML = S.sess.teste ? "" : `${ic("user")} ${esc(S.sess.usuario)}${venc ? ` \xB7 Assinatura ativa at\xE9 ${dataBR(venc)}` : ""}`;
@@ -1791,8 +1789,6 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if ($("#pfNovo")) $("#pfNovo").onclick = () => editarPerfil(null);
     $("#pfModoTv").classList.toggle("on", !!S.tv);
     $("#pfModoCel").classList.toggle("on", !S.tv);
-    $("#pfCheia").classList.toggle("hidden", !(WEB && S.tv));
-    $("#pfCheia").onclick = alternarTelaCheia;
     $("#pfModoTv").onclick = () => {
       if (S.tv) return;
       store.set("modoTela", "tv");
