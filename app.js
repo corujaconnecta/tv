@@ -186,8 +186,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
   })();
   const tmdb = (u, tam) => String(u || "").replace(/(image\.tmdb\.org\/t\/p\/)(original|w\d{3,4})\//, `$1${tam}/`);
-  const im = (u) => esc(IMG_BASE && /^https?:\/\//.test(u || "") ? IMG_BASE + encodeURIComponent(u) : tmdb(u, "w342"));
-  const fundoUrl = (u) => IMG_BASE ? u || "" : tmdb(u, "w1280");
+  const im = (u) => {
+    const x = tmdb(u, "w342");
+    return esc(IMG_BASE && /^https?:\/\//.test(x) ? IMG_BASE + encodeURIComponent(x) : x);
+  };
+  const fundoUrl = (u) => tmdb(u, S.tv ? "w1280" : "w780");
   const versaoApp = () => N && N.version ? N.version() : C.VERSAO;
   const fmtTempo = (ms) => {
     const s = Math.floor(ms / 1e3), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
@@ -401,18 +404,20 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         semCat.forEach((i) => i.cats.push("__sem"));
       }
       const adultos = new Set(catsFinal.filter((c) => c.adulto).map((c) => c.id));
+      S.catsAdultas = S.catsAdultas || {};
+      S.catsAdultas[tipo] = adultos;
       norm.forEach((i) => {
         i.adulto = i.cats.length > 0 && i.cats.every((c) => adultos.has(c));
       });
       const d = { cats: catsFinal, itens: norm, porId: new Map(norm.map((i) => [i.id, i])) };
       if (tipo !== "live") d.novos = norm.filter((i) => !i.adulto && i.img).slice(0, 60);
       d.qtd = /* @__PURE__ */ new Map();
-      let semAdulto = 0;
+      let semAdulto2 = 0;
       norm.forEach((i) => {
-        if (!i.adulto) semAdulto++;
+        if (!i.adulto) semAdulto2++;
         i.cats.forEach((c) => d.qtd.set(c, (d.qtd.get(c) || 0) + 1));
       });
-      d.qtdTodos = semAdulto;
+      d.qtdTodos = semAdulto2;
       S.data[tipo] = d;
       delete S.loading[tipo];
       return d;
@@ -1069,7 +1074,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         <div class="cap"><div class="kicker">${sl.it.t === "series" ? "S\xE9rie" : "Filme"} \xB7 novidade</div><h1>${esc(sl.it.nome)}</h1>${sl.it.plot ? `<p>${esc(sl.it.plot)}</p>` : ""}
         <button class="btn grad fx" data-k="${esc(chaveItem(sl.it))}">${ic("play")} ${sl.it.t === "series" ? "Ver epis\xF3dios" : "Assistir"}</button></div></div>`;
     };
-    el.innerHTML = slides.map(htmlSlide).join("") + (slides.length > 1 ? `<button class="dots fx" id="heroDots" aria-label="Trocar destaque">${slides.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</button>` : "");
+    el.innerHTML = slides.map((sl, i) => {
+      const h = htmlSlide(sl, i);
+      return i < 2 ? h : h.replace(/style="background-image:/g, 'data-bg="').replace(/<img class="poster" src=/g, '<img class="poster" data-src=');
+    }).join("") + (slides.length > 1 ? `<button class="dots fx" id="heroDots" aria-label="Trocar destaque">${slides.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</button>` : "");
     $$("#hero [data-k]").forEach((b) => b.onclick = () => abrirItem(itemPorChave(b.dataset.k)));
     $$("#hero [data-b]").forEach((b) => b.onclick = () => acaoBanner(slides[+b.dataset.b].banner));
     S.heroI = 0;
@@ -1078,19 +1086,50 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if ($("#hero") && !$("#hero").contains(document.activeElement)) heroIr(1, false);
     }, 7e3);
   }
+  function carregarSlide(s) {
+    $$("[data-bg]", s).forEach((b) => {
+      b.setAttribute("style", "background-image:" + b.dataset.bg);
+      b.removeAttribute("data-bg");
+    });
+    $$("img[data-src]", s).forEach((b) => {
+      b.src = b.dataset.src;
+      b.removeAttribute("data-src");
+    });
+  }
   function heroIr(d, focar = true) {
     const n = (S.heroSlides || []).length;
     if (n < 2 || !$("#hero")) return;
     S.heroI = (S.heroI + d + n) % n;
-    $$("#hero .slide").forEach((s, k) => s.classList.toggle("on", k === S.heroI));
+    $$("#hero .slide").forEach((s, k) => {
+      s.classList.toggle("on", k === S.heroI);
+      if (k === S.heroI || k === (S.heroI + 1) % n) carregarSlide(s);
+    });
     $$("#hero .dots i").forEach((x, k) => x.classList.toggle("on", k === S.heroI));
     if (focar) {
       const b = $("#hero .slide.on .fx") || $("#heroDots");
       b && b.focus({ preventScroll: true });
     }
   }
+  const NOME_ADULTO = /(adult|xxx|porn|\+\s?18|18\s?\+|er[oó]tic)/i;
+  function itemAdulto(t, it) {
+    if (!it) return false;
+    if (it.adulto || (t === "live" ? ehAdulto(it.nome) : NOME_ADULTO.test(it.nome || ""))) return true;
+    const base = t && S.data[t] && S.data[t].porId.get(String(it.id));
+    if (base && base.adulto) return true;
+    const cats = base && base.cats || it.cats || [], ad = S.catsAdultas && S.catsAdultas[t];
+    return !!(ad && cats.some((c) => ad.has(c)));
+  }
+  function progAdulto(p) {
+    const m = p && p.meta;
+    if (!m) return false;
+    if (m.adulto) return true;
+    if (m.t === "ep") return NOME_ADULTO.test(m.nome || "") || itemAdulto("series", m.serie);
+    return itemAdulto(m.t === "vod" ? "vod" : m.t, { id: m.id, nome: m.nome });
+  }
+  const tipoDe = (it) => it && (it.t === "series" ? "series" : it.t === "vod" ? "vod" : "live");
+  const semAdulto = (lista) => lista.filter((i) => !itemAdulto(tipoDe(i), i));
   function listaContinuar() {
-    return Object.entries(prog()).map(([chave, p]) => __spreadValues({ chave }, p)).filter((p) => p.meta && p.pos > 6e4 && (!p.dur || p.pos < p.dur * 0.94)).sort((a, b) => b.ts - a.ts).slice(0, 20);
+    return Object.entries(prog()).map(([chave, p]) => __spreadValues({ chave }, p)).filter((p) => p.meta && p.pos > 6e4 && (!p.dur || p.pos < p.dur * 0.94) && !progAdulto(p)).sort((a, b) => b.ts - a.ts).slice(0, 20);
   }
   function montarFileiras() {
     const el = $("#rows");
@@ -1098,8 +1137,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const cont = listaContinuar();
     const vod = S.data.vod ? S.data.vod.novos.slice(0, 24) : null;
     const ser = S.data.series ? S.data.series.novos.slice(0, 24) : null;
-    const fs = favs().slice(0, 20);
-    const recCanais = recentes().filter((r) => r.t === "live").slice(0, 12);
+    const fs = semAdulto(favs()).slice(0, 20);
+    const recCanais = semAdulto(recentes().filter((r) => r.t === "live")).slice(0, 12);
     const top = S.data.vod ? S.data.vod.top || (S.data.vod.top = S.data.vod.itens.filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24)) : [];
     const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
     const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
@@ -1813,7 +1852,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const cont = listaContinuar();
       el.innerHTML = cont.length ? cab("CONTINUAR", "De onde voc\xEA parou", "") + `<div class="prail">${cont.slice(0, 8).map(cartaoLargo).join("")}</div>` : cab("NOVIDADES", "Chegou agora na Coruja", "") + capas(novos("vod"));
     } else if (id === "tv") {
-      const rc = recentes().filter((r) => r.t === "live");
+      const rc = semAdulto(recentes().filter((r) => r.t === "live"));
       const n = S.data.live ? S.data.live.tv ? S.data.live.tv.length : canaisTv(S.data.live).length : 0;
       el.innerHTML = cab("AO VIVO", n ? `${n} canais, cada um uma vez s\xF3` : "Canais ao vivo", "Aperte OK para abrir a TV.") + (rc.length ? `<div class="prail">${rc.slice(0, 8).map((c) => `<button class="pch fx" data-live="${esc(c.id)}"><img src="${im(c.img || "icon.png")}" onerror="this.src='icon.png'" alt=""><span>${esc(c.nome)}</span></button>`).join("")}</div>` : "");
       $$("#prev [data-live]").forEach((b) => b.onclick = () => abrirItem(rc.find((x) => String(x.id) === b.dataset.live)));
@@ -2093,12 +2132,12 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function tocarFilme(it, inicio) {
     const k = chaveFilme(it);
-    salvarMeta(k, { t: "vod", id: it.id, nome: it.nome, img: it.img, ext: it.ext, srv: S.sess.servidor.id });
+    salvarMeta(k, { t: "vod", id: it.id, nome: it.nome, img: it.img, ext: it.ext, srv: S.sess.servidor.id, adulto: itemAdulto("vod", it) || void 0 });
     tocar(urlStream("vod", it.id, it.ext), it.nome, false, k, inicio);
   }
   const metaEp = (serie, e, temp) => {
     var _a;
-    return { t: "ep", id: String(e.id), nome: serie.nome, sub: `T${temp} \xB7 E${e.episode_num}`, temp: String(temp), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } };
+    return { adulto: itemAdulto("series", serie) || void 0, t: "ep", id: String(e.id), nome: serie.nome, sub: `T${temp} \xB7 E${e.episode_num}`, temp: String(temp), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } };
   };
   function tocarEpisodio(serie, e, temp, inicio) {
     const nome = `${serie.nome} \xB7 T${temp} E${e.episode_num}`;
@@ -2136,9 +2175,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       store.set("prog", p);
       enviarProgresso(chave);
     }
-    if (store.get("autoProximo", true) === false) return;
+    const fechar = () => {
+      if (N) {
+        if (N.playerCmd) N.playerCmd("fechar");
+      } else fecharPlayerWeb();
+    };
+    if (store.get("autoProximo", true) === false) return fechar();
     const prox = await proximoEp(chave);
-    if (!prox) return;
+    if (!prox) return fechar();
     const nome = `${prox.serie.nome} \xB7 T${prox.t} E${prox.e.episode_num}`;
     const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num);
     const url = urlStream("series", prox.e.id, prox.e.container_extension);
@@ -2562,6 +2606,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     return !tem;
   }
   function addRecente(it) {
+    if (itemAdulto(tipoDe(it), it)) return;
     const k = chaveItem(it);
     store.set("recentes", [resumo(it), ...recentes().filter((x) => chaveItem(x) !== k)].slice(0, 60));
   }
@@ -2575,8 +2620,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     v.innerHTML = `${cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : ""}
     <div class="cat-head"><h1>Vistos recentemente</h1></div><div class="grid" id="grade"></div>`;
     ligarCartoes(v, itemPorChave);
-    gradeInfinita($("#grade"), recentes(), (i) => cartaoPoster(i));
-    if (!recentes().length) $("#grade").innerHTML = '<div class="empty">Nada assistido ainda.</div>';
+    gradeInfinita($("#grade"), semAdulto(recentes()), (i) => cartaoPoster(i));
+    if (!semAdulto(recentes()).length) $("#grade").innerHTML = '<div class="empty">Nada assistido ainda.</div>';
   }
   function telaBusca(v) {
     v.innerHTML = `<div class="cat-head"><input class="inp fx" id="qBusca" placeholder="Digite o nome do canal, filme ou s\xE9rie" autocomplete="off"></div><div id="qRes"><div class="empty">Comece a digitar para buscar.</div></div>`;
