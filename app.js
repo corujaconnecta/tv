@@ -2442,6 +2442,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
     $("#pCheia").classList.toggle("hidden", !(WEB && S.tv));
     $("#pCheia").onclick = alternarTelaCheia;
+    prepararTransmitir(v);
     if (WEB && S.tv && store.get("dicaVoltar", 0) < 3) {
       store.set("dicaVoltar", store.get("dicaVoltar", 0) + 1);
       setTimeout(() => toast("Para sair do canal ou filme, aperte VOLTAR no controle", 4e3), 1500);
@@ -2464,6 +2465,46 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     S.webFalhou = proxima;
     proxima();
     setTimeout(() => $("#player .player-back").focus(), 50);
+  }
+  function prepararTransmitir(v) {
+    if (!$("#pCast")) $("#pCheia").insertAdjacentHTML("afterend", '<button class="btn glass fx player-cast hidden" id="pCast">\u{1F4FA} Transmitir</button>');
+    const b = $("#pCast");
+    b.classList.add("hidden");
+    if (!WEB || S.tv) return;
+    if (v.webkitShowPlaybackTargetPicker && window.WebKitPlaybackTargetAvailabilityEvent) {
+      if (!v._castOk) {
+        v._castOk = 1;
+        v.addEventListener("webkitplaybacktargetavailabilitychanged", (e) => {
+          if ($("#player").classList.contains("on")) b.classList.toggle("hidden", e.availability !== "available");
+        });
+      }
+      b.onclick = () => {
+        try {
+          v.webkitShowPlaybackTargetPicker();
+        } catch (e) {
+        }
+      };
+    } else if (v.remote && v.remote.watchAvailability) {
+      const olhar = () => {
+        try {
+          v.remote.cancelWatchAvailability().catch(() => {
+          });
+        } catch (e) {
+        }
+        try {
+          v.remote.watchAvailability((ok) => b.classList.toggle("hidden", !ok)).catch(() => b.classList.add("hidden"));
+        } catch (e) {
+        }
+      };
+      v.addEventListener("playing", olhar, { once: true });
+      b.onclick = () => {
+        try {
+          v.remote.prompt().catch(() => {
+          });
+        } catch (e) {
+        }
+      };
+    }
   }
   const carregarLib = (glob, src) => window[glob] ? Promise.resolve() : new Promise((ok, erro) => {
     const sc = document.createElement("script");
