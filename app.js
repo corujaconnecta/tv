@@ -146,8 +146,38 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     document.documentElement.style.zoom = z === 1 ? "" : String(z);
     document.documentElement.style.setProperty("--vh", innerHeight / z / 100 + "px");
     S.zoom = z;
+    aplicarTamanhoTela();
   }
   addEventListener("resize", () => setTimeout(ajustarEscala, 50));
+  const TELA_MIN = 70, TELA_MAX = 110;
+  function aplicarTamanhoTela() {
+    const t = store.get("tamanhoTela", 100), b = document.body;
+    b.style.transform = t === 100 ? "" : `scale(${t / 100})`;
+    b.style.transformOrigin = t === 100 ? "" : "50% 50%";
+  }
+  function ajustarTela() {
+    const mostrar = () => {
+      const el = $("#tVal");
+      if (el) el.textContent = store.get("tamanhoTela", 100) + "%";
+    };
+    const mudar = (d) => {
+      store.set("tamanhoTela", Math.max(TELA_MIN, Math.min(TELA_MAX, store.get("tamanhoTela", 100) + d)));
+      aplicarTamanhoTela();
+      mostrar();
+    };
+    modal(`<h3>Ajustar tela</h3><p>Se a imagem passa da borda da TV, aperte <b>Diminuir</b>. Se sobra espa\xE7o nas bordas, aperte <b>Aumentar</b>.</p>
+    <div class="m-btns tela-aj"><button class="btn sec fx" id="tMenos">\u2212 Diminuir</button><b id="tVal"></b><button class="btn sec fx" id="tMais">+ Aumentar</button></div>
+    <div class="m-btns"><button class="btn sec fx" id="tPadrao">Voltar ao padr\xE3o</button><button class="btn grad fx" id="tOk">Pronto</button></div>`, "#tMenos");
+    mostrar();
+    $("#tMenos").onclick = () => mudar(-2);
+    $("#tMais").onclick = () => mudar(2);
+    $("#tPadrao").onclick = () => {
+      store.set("tamanhoTela", 100);
+      aplicarTamanhoTela();
+      mostrar();
+    };
+    $("#tOk").onclick = fecharModal;
+  }
   const IMG_BASE = (() => {
     try {
       return N && N.imgBase ? N.imgBase() : "";
@@ -855,6 +885,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#topPerfil").onclick = () => telaPerfis();
     $("#topCel").classList.toggle("hidden", !(WEB && S.tv));
     $("#topCel").onclick = abrirCelular;
+    if (!$("#topTela")) $("#topPerfil").insertAdjacentHTML("beforebegin", '<button class="btn sec sm fx top-perfil" id="topTela">\u26F6 Ajustar tela</button>');
+    $("#topTela").classList.toggle("hidden", !S.tv);
+    $("#topTela").onclick = ajustarTela;
     $("#topPerfil") && ($("#topPerfil").innerHTML = avatar(pf, "xs"));
     const ui = S.sess.user_info || {}, venc = ((_a = S.sess.cliente) == null ? void 0 : _a.vencimento) || (ui.exp_date ? new Date(ui.exp_date * 1e3).toISOString().slice(0, 10) : "");
     $("#topConta").innerHTML = S.sess.teste ? "" : `${ic("user")} ${esc(S.sess.usuario)}${venc ? ` \xB7 Assinatura ativa at\xE9 ${dataBR(venc)}` : ""}`;
@@ -1829,6 +1862,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if ($("#pfNovo")) $("#pfNovo").onclick = () => editarPerfil(null);
     $("#pfModoTv").classList.toggle("on", !!S.tv);
     $("#pfModoCel").classList.toggle("on", !S.tv);
+    if (!$("#pfTela")) $("#pfModoCel").insertAdjacentHTML("afterend", '<button class="fx" id="pfTela">\u26F6 Ajustar tela</button>');
+    $("#pfTela").classList.toggle("hidden", !S.tv);
+    $("#pfTela").onclick = ajustarTela;
     $("#pfModoTv").onclick = () => {
       if (S.tv) return;
       store.set("modoTela", "tv");
@@ -2580,6 +2616,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   <div class="set"><h3>${ic("user")} Minha conta</h3>
     <div class="set-row"><div><b>Usu\xE1rio</b><p>${s.teste ? "Teste gr\xE1tis" : esc(s.usuario)}</p></div><div><b>Assinatura ativa at\xE9</b><p>${dataBR(venc)}</p></div><div><b>Telas simult\xE2neas</b><p>${esc(ui.max_connections || "\u2014")}</p></div></div>
     <div class="set-row"><div><b>Tela</b><p>Se o controle n\xE3o andar ou a tela ficar pequena, troque aqui.</p></div><div class="d-btns" style="justify-content:flex-end"><button class="btn ${S.tv ? "grad" : "sec"} fx" id="cModoTv">\u{1F4FA} TV</button><button class="btn ${S.tv ? "sec" : "grad"} fx" id="cModoCel">\u{1F4F1} Celular</button></div></div>
+    ${S.tv ? `<div class="set-row"><div><b>Tamanho da tela</b><p>A imagem passa da borda da TV ou sobra espa\xE7o? Ajuste aqui (agora em ${store.get("tamanhoTela", 100)}%).</p></div><button class="btn sec fx" id="cTela">\u26F6 Ajustar tela</button></div>` : ""}
     <div class="set-row"><div><b>Renovar plano</b><p>Pix com QR Code, comprovante e pedidos de conte\xFAdo.</p></div><button class="btn grad fx" id="cRen">${ic("card")} Minha conta</button></div>
     <div class="set-row"><div><b>Sair da conta</b><p>Desconecta este aparelho.</p></div><button class="btn sec fx" id="cSair">${ic("logout")} Sair</button></div></div>
   <div class="set"><h3>${ic("shield")} Controle dos pais</h3>
@@ -2622,6 +2659,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       store.del("recentes");
       toast("Hist\xF3rico limpo");
     };
+    if ($("#cTela")) $("#cTela").onclick = ajustarTela;
     $("#cAuto").onclick = () => {
       const liga = store.get("autoProximo", true) === false;
       store.set("autoProximo", liga);

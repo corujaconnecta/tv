@@ -228,7 +228,8 @@ body.touch .fx:focus{transform:none;box-shadow:none}
 .p-prox{position:absolute;right:40px;bottom:50px;z-index:4;background:#0b0e27ee;border:1px solid #ffffff22;border-radius:18px;padding:20px 24px;max-width:460px}
 .p-prox small{color:#b9b6e6;font-size:15px}.p-prox small b{color:#fff}
 .p-prox .t{font-weight:800;font-size:20px;margin:6px 0 14px}
-.p-prox .m-btns{justify-content:flex-start}.p-title{position:absolute;top:28px;left:150px;font-weight:800;text-shadow:0 1px 6px #000}
+.p-prox .m-btns{justify-content:flex-start}
+.tela-aj{justify-content:center;align-items:center}.tela-aj b{min-width:90px;text-align:center;font-size:26px;font-weight:800}.p-title{position:absolute;top:28px;left:150px;font-weight:800;text-shadow:0 1px 6px #000}
 
 /* ===== KIDS ===== */
 .kids{background:linear-gradient(135deg,#46c3ff 0%,#7b6cff 45%,#ff7ac0 100%);z-index:10}
