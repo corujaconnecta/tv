@@ -875,7 +875,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function montarApp() {
     var _a;
     const mobile = document.body.classList.contains("mobile");
-    const itens = S.portal ? MENU.filter((m) => m[0] === "conta") : mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU;
+    const itens = S.portal ? MENU.filter((m) => m[0] === "conta") : mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU.filter((m) => m[0] !== "conta");
     document.body.classList.toggle("portal", !!S.portal);
     const pf = S.perfil || { nome: "", cor: "azul" };
     $("#nav").innerHTML = `<button class="quem fx" id="navQuem">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button><img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : n}</span></button>`).join("");
@@ -1111,9 +1111,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
   }
   const NOME_ADULTO = /(adult|xxx|porn|\+\s?18|18\s?\+|er[oó]tic)/i;
-  function itemAdulto(t, it) {
+  function itemAdulto(t, it, naoSei = false) {
     if (!it) return false;
     if (it.adulto || (t === "live" ? ehAdulto(it.nome) : NOME_ADULTO.test(it.nome || ""))) return true;
+    if (t && !S.data[t]) return naoSei;
     const base = t && S.data[t] && S.data[t].porId.get(String(it.id));
     if (base && base.adulto) return true;
     const cats = base && base.cats || it.cats || [], ad = S.catsAdultas && S.catsAdultas[t];
@@ -1123,11 +1124,12 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const m = p && p.meta;
     if (!m) return false;
     if (m.adulto) return true;
-    if (m.t === "ep") return NOME_ADULTO.test(m.nome || "") || itemAdulto("series", m.serie);
-    return itemAdulto(m.t === "vod" ? "vod" : m.t, { id: m.id, nome: m.nome });
+    if (m.ok18) return false;
+    if (m.t === "ep") return NOME_ADULTO.test(m.nome || "") || itemAdulto("series", m.serie, true);
+    return itemAdulto(m.t === "vod" ? "vod" : m.t, { id: m.id, nome: m.nome }, true);
   }
   const tipoDe = (it) => it && (it.t === "series" ? "series" : it.t === "vod" ? "vod" : "live");
-  const semAdulto = (lista) => lista.filter((i) => !itemAdulto(tipoDe(i), i));
+  const semAdulto = (lista) => lista.filter((i) => !itemAdulto(tipoDe(i), i, true));
   function listaContinuar() {
     return Object.entries(prog()).map(([chave, p]) => __spreadValues({ chave }, p)).filter((p) => p.meta && p.pos > 6e4 && (!p.dur || p.pos < p.dur * 0.94) && !progAdulto(p)).sort((a, b) => b.ts - a.ts).slice(0, 20);
   }
@@ -2132,12 +2134,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function tocarFilme(it, inicio) {
     const k = chaveFilme(it);
-    salvarMeta(k, { t: "vod", id: it.id, nome: it.nome, img: it.img, ext: it.ext, srv: S.sess.servidor.id, adulto: itemAdulto("vod", it) || void 0 });
+    salvarMeta(k, __spreadValues({ t: "vod", id: it.id, nome: it.nome, img: it.img, ext: it.ext, srv: S.sess.servidor.id }, marca18("vod", it)));
     tocar(urlStream("vod", it.id, it.ext), it.nome, false, k, inicio);
   }
+  const marca18 = (t, it) => itemAdulto(t, it) ? { adulto: true } : S.data[t] ? { ok18: true } : {};
   const metaEp = (serie, e, temp) => {
     var _a;
-    return { adulto: itemAdulto("series", serie) || void 0, t: "ep", id: String(e.id), nome: serie.nome, sub: `T${temp} \xB7 E${e.episode_num}`, temp: String(temp), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } };
+    return __spreadProps(__spreadValues({}, marca18("series", serie)), { t: "ep", id: String(e.id), nome: serie.nome, sub: `T${temp} \xB7 E${e.episode_num}`, temp: String(temp), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } });
   };
   function tocarEpisodio(serie, e, temp, inicio) {
     const nome = `${serie.nome} \xB7 T${temp} E${e.episode_num}`;
