@@ -45,24 +45,33 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (!(window.CSS && CSS.supports && CSS.supports("aspect-ratio", "1"))) document.documentElement.classList.add("velho");
   } catch (e) {
   }
+  const MEMO = /* @__PURE__ */ new Set(["favs", "kfavs", "recentes"]), memo = /* @__PURE__ */ new Map();
   const store = {
     get: (k, d) => {
+      const key = "cc_" + kp(k);
+      if (MEMO.has(k) && memo.has(key)) return memo.get(key);
       try {
-        const v = localStorage.getItem("cc_" + kp(k));
-        return v ? JSON.parse(v) : d;
+        const v = localStorage.getItem(key);
+        const r = v ? JSON.parse(v) : d;
+        if (MEMO.has(k) && v) memo.set(key, r);
+        return r;
       } catch (e) {
         return d;
       }
     },
     set: (k, v) => {
+      const key = "cc_" + kp(k);
+      memo.delete(key);
       try {
-        localStorage.setItem("cc_" + kp(k), JSON.stringify(v));
+        localStorage.setItem(key, JSON.stringify(v));
       } catch (e) {
       }
     },
     del: (k) => {
+      const key = "cc_" + kp(k);
+      memo.delete(key);
       try {
-        localStorage.removeItem("cc_" + kp(k));
+        localStorage.removeItem(key);
       } catch (e) {
       }
     }
@@ -146,7 +155,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       return "";
     }
   })();
-  const im = (u) => esc(IMG_BASE && /^https?:\/\//.test(u || "") ? IMG_BASE + encodeURIComponent(u) : u || "");
+  const tmdb = (u, tam) => String(u || "").replace(/(image\.tmdb\.org\/t\/p\/)(original|w\d{3,4})\//, `$1${tam}/`);
+  const im = (u) => esc(IMG_BASE && /^https?:\/\//.test(u || "") ? IMG_BASE + encodeURIComponent(u) : tmdb(u, "w342"));
+  const fundoUrl = (u) => IMG_BASE ? u || "" : tmdb(u, "w1280");
   const versaoApp = () => N && N.version ? N.version() : C.VERSAO;
   const fmtTempo = (ms) => {
     const s = Math.floor(ms / 1e3), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
@@ -349,11 +360,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const cs = (Array.isArray(cats) ? cats : []).map((c) => ({ id: String(c.category_id), nome: c.category_name || "Sem nome", adulto: ehAdulto(c.category_name), kids: ehKids(c.category_name) }));
       let norm;
       if (tipo === "live") norm = agruparCanais(lista);
-      else norm = lista.map(tipo === "vod" ? normVod : normSerie);
+      else norm = lista.map(tipo === "vod" ? normVod : normSerie).sort((a, b) => b.added - a.added);
       const usados = /* @__PURE__ */ new Set();
       norm.forEach((i) => i.cats.forEach((c) => usados.add(c)));
       const catsFinal = cs.filter((c) => usados.has(c.id));
-      const semCat = norm.filter((i) => !i.cats.length || !i.cats.some((c) => catsFinal.some((x) => x.id === c)));
+      const idsCat = new Set(catsFinal.map((c) => c.id));
+      const semCat = norm.filter((i) => !i.cats.length || !i.cats.some((c) => idsCat.has(c)));
       if (semCat.length) {
         catsFinal.push({ id: "__sem", nome: "Outros", adulto: false, kids: false });
         semCat.forEach((i) => i.cats.push("__sem"));
@@ -363,6 +375,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         i.adulto = i.cats.length > 0 && i.cats.every((c) => adultos.has(c));
       });
       const d = { cats: catsFinal, itens: norm, porId: new Map(norm.map((i) => [i.id, i])) };
+      if (tipo !== "live") d.novos = norm.filter((i) => !i.adulto && i.img).slice(0, 60);
+      d.qtd = /* @__PURE__ */ new Map();
+      let semAdulto = 0;
+      norm.forEach((i) => {
+        if (!i.adulto) semAdulto++;
+        i.cats.forEach((c) => d.qtd.set(c, (d.qtd.get(c) || 0) + 1));
+      });
+      d.qtdTodos = semAdulto;
       S.data[tipo] = d;
       delete S.loading[tipo];
       return d;
@@ -637,7 +657,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   const tipoAparelho = () => {
     const u = navigator.userAgent;
-    return /AFT|Fire ?TV/i.test(u) ? "Fire Stick" : /Tizen/i.test(u) ? "TV Samsung" : /Web0S|webOS|NetCast/i.test(u) ? "TV LG" : /iPhone|iPad/i.test(u) ? "iPhone" : S.tv ? "TV / TV Box" : "Celular";
+    return /Windows NT/i.test(u) && N ? "Windows" : /AFT|Fire ?TV/i.test(u) ? "Fire Stick" : /Tizen/i.test(u) ? "TV Samsung" : /Web0S|webOS|NetCast/i.test(u) ? "TV LG" : /iPhone|iPad/i.test(u) ? "iPhone" : S.tv ? "TV / TV Box" : "Celular";
   };
   async function credDoCodigo(cod) {
     if (!WEB) {
@@ -776,7 +796,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       }
       await carregarPerfis();
       const ultimo = S.perfis.find((x) => x.id === store.get("perfil", ""));
-      if (ultimo && ultimo.tipo === "kids" && S.kids) entrarPerfil(ultimo, true);
+      const ret = retomada(u), pfRet = ret && S.perfis.find((x) => x.id === ret.perfil && x.tipo !== "kids");
+      if (pfRet) entrarPerfil(pfRet, false, ret);
+      else if (ultimo && ultimo.tipo === "kids" && S.kids) entrarPerfil(ultimo, true);
       else telaPerfis();
       setTimeout(() => r.alerta ? modalVencimento() : mostrarAvisos(), 900);
       if (r.avaliar) setTimeout(pedirAvaliacao, 3e4);
@@ -874,11 +896,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (((_a = S.view) == null ? void 0 : _a.view) !== "home") return ir("home", {}, true);
     modal(`<h3>Sair do app?</h3><div class="m-btns"><button class="btn sec fx" id="mNao">Ficar</button><button class="btn grad fx" id="mSim">Sair</button></div>`, "#mNao");
     $("#mNao").onclick = fecharModal;
-    $("#mSim").onclick = () => N && N.exit ? N.exit() : WEB ? sairWeb() : fecharModal();
+    $("#mSim").onclick = () => (store.del("retomar"), N && N.exit) ? N.exit() : WEB ? sairWeb() : fecharModal();
   }
   window.__back = voltar;
   function render() {
     const { view, params } = S.view;
+    S.detEps = null;
+    lembrarTela();
     document.body.classList.toggle("menu-largo", S.tv && view === "home");
     $$("#nav .nav-it").forEach((b) => b.classList.toggle("on", b.dataset.go === view || view === "live" && b.dataset.go === "tv" && document.body.classList.contains("mobile") || view === "detalhe" && b.dataset.go === params.t));
     const v = $("#view");
@@ -906,7 +930,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     ${pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ""}</button>`;
   }
   const chaveItem = (it) => `${it.t}:${it.id}`;
-  const favIds = () => new Set(favs().map(chaveItem));
+  let favIdsCache = null, favIdsDe = null;
+  const favIds = () => {
+    const f = favs();
+    if (f !== favIdsDe) {
+      favIdsDe = f;
+      favIdsCache = new Set(f.map(chaveItem));
+    }
+    return favIdsCache;
+  };
   function ligarCartoes(raiz, fonte) {
     $$(".poster-card", raiz).forEach((b) => b.onclick = () => abrirItem(fonte(b.dataset.k)));
     $$(".wide-card", raiz).forEach((b) => b.onclick = () => continuar(b.dataset.prog));
@@ -978,8 +1010,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const lista = (((_a = S.sess) == null ? void 0 : _a.banners) || S.cfg.banners || []).filter((b) => b.publico !== "kids" && b.tipo !== "abertura");
     const pessoal = slidePessoal();
     const bs = [...pessoal ? [pessoal] : [], ...lista.filter((b) => b.publico !== "todos"), ...lista.filter((b) => b.publico === "todos")].filter((b) => b.tipo === "texto" || b.imagem_url).map((b) => ({ banner: b }));
-    const rec = [...((_b = S.data.vod) == null ? void 0 : _b.itens) || []].filter((i) => !i.adulto && i.img).sort((a, b) => b.added - a.added).slice(0, 4);
-    const recS = [...((_c = S.data.series) == null ? void 0 : _c.itens) || []].filter((i) => !i.adulto && i.img).sort((a, b) => b.added - a.added).slice(0, 2);
+    const rec = (((_b = S.data.vod) == null ? void 0 : _b.novos) || []).slice(0, 4);
+    const recS = (((_c = S.data.series) == null ? void 0 : _c.novos) || []).slice(0, 2);
     const slides = [...bs, ...[...rec, ...recS].slice(0, Math.max(2, 8 - bs.length)).map((i) => ({ it: i }))];
     S.heroSlides = slides;
     if (!slides.length) {
@@ -999,7 +1031,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         return `<div class="slide banner ${ajusta ? "ajusta" : ""} ${on}">${ajusta ? `<div class="bgimg blur" style="background-image:url('${esc(img)}')"></div>` : ""}<div class="bgimg img" style="background-image:url('${esc(img)}')"></div>
         ${b.botao && b.acao ? `<div class="cap bcap"><button class="btn grad fx" data-b="${i}">${esc(b.botao)}</button></div>` : ""}</div>`;
       }
-      return `<div class="slide ${on}"><div class="bgimg ${sl.it.fundo ? "" : "blur"}" style="background-image:url('${esc(sl.it.fundo || sl.it.img)}')"></div>
+      return `<div class="slide ${on}"><div class="bgimg ${sl.it.fundo ? "" : "blur"}" style="background-image:url('${esc(fundoUrl(sl.it.fundo || sl.it.img))}')"></div>
         ${sl.it.fundo ? "" : `<img class="poster" src="${im(sl.it.img)}" alt="">`}
         <div class="cap"><div class="kicker">${sl.it.t === "series" ? "S\xE9rie" : "Filme"} \xB7 novidade</div><h1>${esc(sl.it.nome)}</h1>${sl.it.plot ? `<p>${esc(sl.it.plot)}</p>` : ""}
         <button class="btn grad fx" data-k="${esc(chaveItem(sl.it))}">${ic("play")} ${sl.it.t === "series" ? "Ver epis\xF3dios" : "Assistir"}</button></div></div>`;
@@ -1031,11 +1063,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const el = $("#rows");
     if (!el) return;
     const cont = listaContinuar();
-    const vod = S.data.vod ? [...S.data.vod.itens].filter((i) => !i.adulto).sort((a, b) => b.added - a.added).slice(0, 24) : null;
-    const ser = S.data.series ? [...S.data.series.itens].filter((i) => !i.adulto).sort((a, b) => b.added - a.added).slice(0, 24) : null;
+    const vod = S.data.vod ? S.data.vod.novos.slice(0, 24) : null;
+    const ser = S.data.series ? S.data.series.novos.slice(0, 24) : null;
     const fs = favs().slice(0, 20);
     const recCanais = recentes().filter((r) => r.t === "live").slice(0, 12);
-    const top = S.data.vod ? [...S.data.vod.itens].filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24) : [];
+    const top = S.data.vod ? S.data.vod.top || (S.data.vod.top = S.data.vod.itens.filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24)) : [];
     const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
     const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
     el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="wide-card fx" data-live="${esc(c.id)}"><img class="wimg contain" loading="lazy" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span class="play">${ic("play")}</span><div class="meta"><div class="t">${esc(c.nome)}</div><div class="s">Ao vivo</div></div></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
@@ -1057,7 +1089,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== tipo) return;
       const cats = d.cats.filter((c) => !(S.kids && !c.kids));
-      $("#chips").innerHTML = `<button class="chip fx ${!params.cat ? "on" : ""}" data-c="">Todos <small>${d.itens.filter((i) => !i.adulto).length}</small></button>` + cats.map((c) => `<button class="chip fx ${params.cat === c.id ? "on" : ""}" data-c="${esc(c.id)}">${c.adulto ? ic("lock") : ""}${esc(c.nome)}</button>`).join("");
+      $("#chips").innerHTML = `<button class="chip fx ${!params.cat ? "on" : ""}" data-c="">Todos <small>${d.qtdTodos}</small></button>` + cats.map((c) => `<button class="chip fx ${params.cat === c.id ? "on" : ""}" data-c="${esc(c.id)}">${c.adulto ? ic("lock") : ""}${esc(c.nome)}</button>`).join("");
       ativarIcones($("#chips"));
       $$("#chips .chip").forEach((b) => b.onclick = () => {
         const c = d.cats.find((x) => x.id === b.dataset.c);
@@ -1084,7 +1116,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function desenharGrade(d, params) {
     let lista = params.cat ? d.itens.filter((i) => i.cats.includes(params.cat)) : d.itens.filter((i) => !i.adulto);
     const ord = params.ord || "rec";
-    lista = [...lista].sort(ord === "az" ? (a, b) => a.nome.localeCompare(b.nome, "pt") : ord === "nota" ? (a, b) => b.nota - a.nota : (a, b) => b.added - a.added);
+    if (ord !== "rec") lista = [...lista].sort(ord === "az" ? (a, b) => a.nome.localeCompare(b.nome, "pt") : (a, b) => b.nota - a.nota);
     gradeInfinita($("#grade"), lista, (i) => cartaoPoster(i));
   }
   function gradeInfinita(el, lista, tpl, lote = 60) {
@@ -1127,7 +1159,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     carregar("live").then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "live") return;
-      const cats = [{ id: "", nome: "Todos os canais", n: d.itens.filter((i) => !i.adulto).length }, ...d.cats.map((c) => __spreadProps(__spreadValues({}, c), { n: d.itens.filter((i) => i.cats.includes(c.id)).length }))];
+      const cats = [{ id: "", nome: "Todos os canais", n: d.qtdTodos }, ...d.cats.map((c) => __spreadProps(__spreadValues({}, c), { n: d.qtd.get(c.id) || 0 }))];
       const html = cats.map((c) => `<button class="lcat fx ${(params.cat || "") === c.id ? "on" : ""}" data-c="${esc(c.id)}"><span>${c.adulto ? `<span class="lock">${ic("lock")}</span> ` : ""}${esc(c.nome)}</span><small>${c.n}</small></button>`).join("");
       $("#lCats").innerHTML = html;
       if ($("#lChips")) $("#lChips").innerHTML = cats.map((c) => `<button class="chip fx ${(params.cat || "") === c.id ? "on" : ""}" data-c="${esc(c.id)}">${c.adulto ? ic("lock") : ""}${esc(c.nome)}</button>`).join("");
@@ -1741,7 +1773,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!el) return;
     S.prevAtual = id;
     const capas = (lista, n = 10) => `<div class="prail">${lista.slice(0, n).map((i) => cartaoPoster(i)).join("")}</div>`;
-    const novos = (t) => S.data[t] ? [...S.data[t].itens].filter((i) => !i.adulto && i.img).sort((a, b) => b.added - a.added) : [];
+    const novos = (t) => S.data[t] ? S.data[t].novos || [] : [];
     const hoje = (t) => novos(t).filter((i) => i.added && Date.now() / 1e3 - i.added < 86400).length;
     const cab = (k, h, sub) => `<div class="pk">${k}</div><h2 class="ph2">${h}</h2>${sub ? `<p class="pp">${sub}</p>` : ""}`;
     if (id === "home") {
@@ -1784,6 +1816,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function telaPerfis(gerenciar = false) {
     clearInterval(S.heroT);
+    store.del("retomar");
     telas("perfis");
     $("#pfTitulo").textContent = gerenciar ? "Gerenciar perfis" : "Quem vai assistir?";
     $("#pfLista").innerHTML = S.perfis.map((p, i) => `<button class="pf fx" data-i="${i}">${avatar(p)}${gerenciar ? '<span class="pf-ed">\u270E</span>' : ""}<b>${esc(p.nome)}</b>${p.tipo === "kids" ? "<small>s\xF3 infantil</small>" : p.pin ? "<small>\u{1F512} com PIN</small>" : ""}</button>`).join("") + (S.perfis.length < 6 ? `<button class="pf fx" id="pfNovo"><span class="av add">+</span><b>Novo perfil</b></button>` : "");
@@ -1811,7 +1844,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       return (_a = $("#pfLista .pf")) == null ? void 0 : _a.focus();
     }, 60);
   }
-  function entrarPerfil(p, direto) {
+  function entrarPerfil(p, direto, ret) {
     const abrir = () => {
       S.perfil = p;
       store.set("perfil", p.id);
@@ -1825,7 +1858,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       store.set("kids", false);
       montarApp();
       telas("app");
-      ir("home", {}, true);
+      if (ret) {
+        S.stack = ret.stack || [];
+        S.view = ret.view;
+        try {
+          render();
+        } catch (e) {
+          ir("home", {}, true);
+        }
+      } else ir("home", {}, true);
       baixarProgresso();
       if (!store.get("uf", "")) setTimeout(() => escolherUf(), 900);
     };
@@ -1888,7 +1929,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function telaDetalhe(v, { it }) {
     addRecente(it);
     const fav = favIds().has(chaveItem(it));
-    v.innerHTML = `<div class="detail"><div class="d-bg ${it.fundo ? "" : "blur"}" id="dBg" style="background-image:url('${esc(it.fundo || it.img)}')"></div>
+    v.innerHTML = `<div class="detail"><div class="d-bg ${it.fundo ? "" : "blur"}" id="dBg" style="background-image:url('${esc(fundoUrl(it.fundo || it.img))}')"></div>
     <div class="d-body"><img class="d-poster ${it.img ? "" : "ph"}" src="${im(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <div class="d-info"><h1>${esc(it.nome)}</h1><div class="d-meta" id="dMeta">${it.tag ? `<span class="pill">${esc(it.tag)}</span>` : ""}${it.nota ? `<span class="stars">\u2605 ${(+it.nota).toFixed(1)}</span>` : ""}<span class="mut">Carregando detalhes\u2026</span></div>
     <p class="d-plot" id="dPlot">${esc(it.plot || "")}</p>
@@ -1912,7 +1953,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         if ((_a = d.movie_data) == null ? void 0 : _a.container_extension) it.ext = d.movie_data.container_extension;
         const fundo = Array.isArray(i.backdrop_path) ? i.backdrop_path[0] : i.backdrop_path;
         if (fundo && $("#dBg")) {
-          $("#dBg").style.backgroundImage = `url('${fundo}')`;
+          $("#dBg").style.backgroundImage = `url('${fundoUrl(fundo)}')`;
           $("#dBg").classList.remove("blur");
         }
         metaDetalhe(it, [String(i.releasedate || i.year || "").slice(0, 4), i.genre, i.duration ? String(i.duration).replace(/^00:/, "") : "", i.age || i.mpaa_rating ? `<span class="pill">${esc(i.age || i.mpaa_rating)}</span>` : ""], i.plot || i.description, i.rating);
@@ -1940,23 +1981,45 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const i = d.info || {};
     const fundo = Array.isArray(i.backdrop_path) ? i.backdrop_path[0] : "";
     if (fundo && $("#dBg")) {
-      $("#dBg").style.backgroundImage = `url('${fundo}')`;
+      $("#dBg").style.backgroundImage = `url('${fundoUrl(fundo)}')`;
       $("#dBg").classList.remove("blur");
     }
     metaDetalhe(it, [String(i.releaseDate || i.year || "").slice(0, 4), i.genre, `${temps.length} temporada${temps.length > 1 ? "s" : ""}`], i.plot, i.rating);
-    const p = prog();
+    guardarEps(it.id, eps);
     let ultimo = null;
-    temps.forEach((t) => (eps[t] || []).forEach((e) => {
-      const x = p[chaveEp(it.nome, t, e.episode_num)];
-      if (x && (!ultimo || x.ts > ultimo.x.ts)) ultimo = { e, t, x };
-    }));
-    if (ultimo && $("#dCont")) {
-      $("#dCont").classList.remove("hidden");
-      $("#dCont").innerHTML = `${ic("play")} Continuar T${ultimo.t} \xB7 E${ultimo.e.episode_num}`;
-      $("#dCont").onclick = () => tocarEpisodio(it, ultimo.e, ultimo.t, ultimo.x.pos < (ultimo.x.dur || 1) * 0.94 ? ultimo.x.pos : 0);
-    }
+    const acharUltimo = () => {
+      const p = prog();
+      ultimo = null;
+      temps.forEach((t) => (eps[t] || []).forEach((e) => {
+        const x = p[chaveEp(it.nome, t, e.episode_num)];
+        if (x && (!ultimo || x.ts > ultimo.x.ts)) ultimo = { e, t, x };
+      }));
+      if (ultimo && $("#dCont")) {
+        $("#dCont").classList.remove("hidden");
+        $("#dCont").innerHTML = `${ic("play")} Continuar T${ultimo.t} \xB7 E${ultimo.e.episode_num}`;
+        $("#dCont").onclick = () => tocarEpisodio(it, ultimo.e, ultimo.t, ultimo.x.pos < (ultimo.x.dur || 1) * 0.94 ? ultimo.x.pos : 0);
+      }
+    };
+    acharUltimo();
     $("#dSeasons").innerHTML = temps.map((t) => `<button class="chip fx" data-t="${esc(t)}">Temporada ${esc(t)}</button>`).join("");
+    let tAtual = null;
+    S.detEps = () => {
+      if (!$("#dEps")) return;
+      acharUltimo();
+      let alvo = null;
+      if (S.epTocado) temps.forEach((t2) => (eps[t2] || []).forEach((e) => {
+        if (String(e.id) === S.epTocado) alvo = { t: t2, id: String(e.id) };
+      }));
+      const t = alvo ? alvo.t : tAtual;
+      if (t != null) mostrar(t);
+      const b = alvo ? $$("#dEps .ep").find((x) => x.dataset.id === alvo.id) : null;
+      if (b) {
+        b.focus();
+        b.scrollIntoView({ block: "nearest" });
+      }
+    };
     const mostrar = (t) => {
+      tAtual = t;
       $$("#dSeasons .chip").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
       const pr = prog();
       $("#dEps").innerHTML = (eps[t] || []).map((e) => {
@@ -1997,12 +2060,110 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     salvarMeta(k, { t: "vod", id: it.id, nome: it.nome, img: it.img, ext: it.ext, srv: S.sess.servidor.id });
     tocar(urlStream("vod", it.id, it.ext), it.nome, false, k, inicio);
   }
-  function tocarEpisodio(serie, e, temp, inicio) {
+  const metaEp = (serie, e, temp) => {
     var _a;
+    return { t: "ep", id: String(e.id), nome: serie.nome, sub: `T${temp} \xB7 E${e.episode_num}`, temp: String(temp), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } };
+  };
+  function tocarEpisodio(serie, e, temp, inicio) {
     const nome = `${serie.nome} \xB7 T${temp} E${e.episode_num}`;
     const k = chaveEp(serie.nome, temp, e.episode_num);
-    salvarMeta(k, { t: "ep", id: String(e.id), nome: serie.nome, sub: `T${temp} \xB7 E${e.episode_num}`, temp: String(temp), ep: String(e.episode_num), img: ((_a = e.info) == null ? void 0 : _a.movie_image) || serie.img, ext: e.container_extension, srv: S.sess.servidor.id, serie: { t: "series", id: serie.id, nome: serie.nome, img: serie.img } });
+    salvarMeta(k, metaEp(serie, e, temp));
+    S.epTocado = String(e.id);
     tocar(urlStream("series", e.id, e.container_extension), nome, false, k, inicio);
+  }
+  S.epsCache = {};
+  function guardarEps(serieId, eps) {
+    if (serieId != null && eps) S.epsCache[String(serieId)] = eps;
+  }
+  const listaEps = (eps) => Object.keys(eps || {}).sort((a, b) => +a - +b).flatMap((t) => (eps[t] || []).slice().sort((x, y) => (+x.episode_num || 0) - (+y.episode_num || 0)).map((e) => ({ e, t })));
+  async function proximoEp(chave) {
+    const p = prog()[chave], m = p && p.meta;
+    if (!m || m.t !== "ep" || !m.serie || m.srv && S.sess && m.srv !== S.sess.servidor.id) return null;
+    let eps = S.epsCache[String(m.serie.id)];
+    if (!eps) {
+      try {
+        eps = (await xt("get_series_info", { series_id: m.serie.id })).episodes;
+        guardarEps(m.serie.id, eps);
+      } catch (e) {
+        return null;
+      }
+    }
+    const l = listaEps(eps), i = l.findIndex((x) => String(x.e.id) === String(m.id));
+    return i >= 0 && l[i + 1] ? { serie: m.serie, e: l[i + 1].e, t: l[i + 1].t } : null;
+  }
+  window.__fimVideo = async (chave, dur) => {
+    const p = prog();
+    if (p[chave] && dur > 0) {
+      p[chave].pos = dur;
+      p[chave].dur = dur;
+      p[chave].ts = Date.now();
+      store.set("prog", p);
+      enviarProgresso(chave);
+    }
+    if (store.get("autoProximo", true) === false) return;
+    const prox = await proximoEp(chave);
+    if (!prox) return;
+    const nome = `${prox.serie.nome} \xB7 T${prox.t} E${prox.e.episode_num}`;
+    const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num);
+    const url = urlStream("series", prox.e.id, prox.e.container_extension);
+    const comecar = () => {
+      salvarMeta(k, metaEp(prox.serie, prox.e, prox.t));
+      S.epTocado = String(prox.e.id);
+    };
+    if (N) {
+      if (N.proximo) {
+        comecar();
+        N.proximo(url, nome, k);
+      }
+      return;
+    }
+    contagemWeb(nome, () => {
+      comecar();
+      const volta = S.voltarAtual;
+      tocar(url, nome, false, k, 0);
+      S.voltarAtual = volta;
+    });
+  };
+  let proxT = null;
+  function pararContagem() {
+    clearInterval(proxT);
+    proxT = null;
+    const el = $("#pProx");
+    if (el) el.remove();
+  }
+  function contagemWeb(nome, seguir) {
+    pararContagem();
+    if (!$("#player").classList.contains("on")) return;
+    let s = 10;
+    $("#player").insertAdjacentHTML("beforeend", `<div class="p-prox" id="pProx"><small>Pr\xF3ximo epis\xF3dio em <b id="pProxS">${s}</b> s</small><div class="t">${esc(nome)}</div>
+    <div class="m-btns"><button class="btn grad fx" id="pProxJa">\u25B6 Assistir agora</button><button class="btn sec fx" id="pProxX">Cancelar</button></div></div>`);
+    const ja = () => {
+      pararContagem();
+      seguir();
+    };
+    $("#pProxJa").onclick = ja;
+    $("#pProxX").onclick = () => {
+      pararContagem();
+      fecharPlayerWeb();
+    };
+    setTimeout(() => $("#pProxJa") && $("#pProxJa").focus(), 30);
+    proxT = setInterval(() => {
+      s--;
+      if ($("#pProxS")) $("#pProxS").textContent = s;
+      if (s <= 0) ja();
+    }, 1e3);
+  }
+  function lembrarTela(tocando) {
+    try {
+      if (S.portal || S.kids || !S.sess || !S.perfil || !S.view) return;
+      store.set("retomar", { u: S.sess.usuario, perfil: S.perfil.id, view: S.view, stack: S.stack.slice(-8), ts: Date.now(), tocando: !!tocando });
+    } catch (e) {
+    }
+  }
+  function retomada(usuario) {
+    const r = store.get("retomar", null);
+    if (!r || r.u !== usuario || !r.view) return null;
+    return Date.now() - r.ts < (r.tocando ? 4 * 36e5 : 30 * 6e4) ? r : null;
   }
   function salvarMeta(chave, meta) {
     const p = prog();
@@ -2010,7 +2171,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     store.set("prog", p);
   }
   window.__progresso = (chave, pos, dur) => {
-    var _a, _b;
+    var _a, _b, _c;
     const p = prog();
     if (!p[chave]) return;
     p[chave].pos = pos;
@@ -2020,8 +2181,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     ks.slice(300).forEach((k) => delete p[k]);
     store.set("prog", p);
     enviarProgresso(chave);
-    if (((_a = S.view) == null ? void 0 : _a.view) === "home") montarFileiras();
-    if (((_b = S.view) == null ? void 0 : _b.view) === "detalhe") render();
+    lembrarTela(false);
+    const foco = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    if (((_a = S.view) == null ? void 0 : _a.view) === "home" && !S.tv) montarFileiras();
+    else if (((_b = S.view) == null ? void 0 : _b.view) === "home" && S.tv && S.prevAtual === "home") previa("home");
+    if (((_c = S.view) == null ? void 0 : _c.view) === "detalhe") {
+      if (S.detEps) S.detEps();
+      else render();
+    }
+    if (foco && !document.body.contains(foco)) setTimeout(focoInicial, 80);
   };
   async function continuar(chave) {
     const p = prog()[chave];
@@ -2166,6 +2334,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function tocar(url, titulo, aoVivo, chave, inicio) {
     if (S.portal) return toast("No celular fica s\xF3 a sua conta. Os canais s\xE3o na TV.");
+    lembrarTela(true);
     if (N && N.play) return N.play(url, titulo || "", !!aoVivo, chave || "", inicio || 0);
     $("#pTitle").textContent = titulo || "";
     const v = $("#video");
@@ -2276,6 +2445,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function limparPlayerWeb() {
     const v = $("#video");
+    pararContagem();
     if (S.hls) {
       try {
         S.hls.destroy();
@@ -2302,21 +2472,32 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     limparPlayerWeb();
     $("#player").classList.remove("on");
     focoInicial();
+    lembrarTela(false);
     const volta = S.voltarAtual;
     S.voltarAtual = null;
     if (volta) setTimeout(volta, 80);
   }
-  let saindoWeb = false, ultimoBack = 0;
+  let saindoWeb = false, ultimoBack = 0, marcaValida = false, marcas = 0;
   const marcaHistorico = () => {
     try {
       history.pushState({ cc: "app" }, "");
+      marcas++;
     } catch (e) {
     }
   };
   if (WEB) {
     marcaHistorico();
+    const comGesto = (e) => {
+      if (saindoWeb || marcaValida) return;
+      if (e.type === "keydown" && (e.keyCode === 10009 || e.keyCode === 461 || e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace")) return;
+      marcaValida = true;
+      marcaHistorico();
+    };
+    ["keydown", "mousedown", "touchstart"].forEach((ev) => addEventListener(ev, comGesto, true));
     addEventListener("popstate", () => {
       if (saindoWeb) return;
+      marcas = Math.max(0, marcas - 1);
+      marcaValida = false;
       marcaHistorico();
       if (Date.now() - ultimoBack < 700) return;
       voltar();
@@ -2325,11 +2506,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function sairWeb() {
     saindoWeb = true;
     try {
-      history.go(-2);
+      history.go(-(marcas + 1));
     } catch (e) {
     }
   }
   $("#player [data-back]").onclick = fecharPlayerWeb;
+  $("#video").addEventListener("ended", () => {
+    const v = $("#video");
+    if (!S.webAoVivo && S.webChave) window.__fimVideo(S.webChave, Math.floor((v.duration || 0) * 1e3));
+  });
   const resumo = (it) => ({ t: it.t, id: it.id, nome: it.nome, img: it.img, tag: it.tag, nota: it.nota, ext: it.ext, added: it.added, vars: it.vars });
   function alternarFav(it) {
     const k = chaveItem(it);
@@ -2376,7 +2561,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
     el.innerHTML = '<div class="loading"><span class="spin"></span> Buscando\u2026</div>';
     const [l, f, s] = await Promise.all(["live", "vod", "series"].map((t) => carregar(t).catch(() => null)));
-    const ach = (d) => d ? d.itens.filter((i) => !i.adulto && i.nome.toLowerCase().includes(q)).slice(0, 40) : [];
+    const ach = (d) => d ? d.itens.filter((i) => !i.adulto && (i.nl || (i.nl = i.nome.toLowerCase())).includes(q)).slice(0, 40) : [];
     const grupos = [["Canais", ach(l)], ["Filmes", ach(f)], ["S\xE9ries", ach(s)]].filter((g) => g[1].length);
     if (!$("#qRes")) return;
     el.innerHTML = grupos.length ? grupos.map(([t, it]) => `<section class="row"><h2>${t} <small>${it.length}</small></h2><div class="rail">${it.map((i) => cartaoPoster(i)).join("")}</div></section>`).join("") : '<div class="empty">Nada encontrado.</div>';
@@ -2403,6 +2588,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <div class="set-row"><div><b>Limpar hist\xF3rico</b><p>Apaga "Continuar assistindo" e "Recentes" deste aparelho. Os favoritos continuam.</p></div><button class="btn sec fx" id="cHist">Limpar</button></div></div>
   <div class="set"><h3>${ic("refresh")} Conte\xFAdo</h3>
     <div class="set-row"><div><b>Atualizar lista</b><p>Busca de novo canais, filmes e s\xE9ries no servidor.</p></div><button class="btn sec fx" id="cAtu">${ic("refresh")} Atualizar</button></div></div>
+  <div class="set"><h3>${ic("play")} S\xE9ries</h3>
+    <div class="set-row"><div><b>Pr\xF3ximo epis\xF3dio autom\xE1tico</b><p>Quando um epis\xF3dio acaba, o pr\xF3ximo come\xE7a sozinho em 10 segundos.</p></div><button class="btn sec fx" id="cAuto">${store.get("autoProximo", true) === false ? "Desligado" : "Ligado"}</button></div></div>
   ${S.tv ? `<div class="set"><h3>\u{1F4F1} Controle pelo celular</h3><div class="set-row"><div><b>Use o celular como controle</b><p>Setas, OK, pausar, canal + e \u2212, e digitar a busca pelo celular.</p></div><button class="btn grad fx" id="cCtrl">Mostrar QR Code</button></div></div>` : ""}
   <div class="set"><h3>${ic("info")} Aparelho e suporte</h3>
     <div class="set-row"><div><b>C\xF3digo do aparelho</b><div class="devid">${esc(idAp)}</div><p>${esc(S.cfg.app.suporte_texto || "")}</p></div>
@@ -2434,6 +2621,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       store.del("prog");
       store.del("recentes");
       toast("Hist\xF3rico limpo");
+    };
+    $("#cAuto").onclick = () => {
+      const liga = store.get("autoProximo", true) === false;
+      store.set("autoProximo", liga);
+      $("#cAuto").textContent = liga ? "Ligado" : "Desligado";
     };
     $("#cAtu").onclick = () => {
       S.data = {};
@@ -2850,6 +3042,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       try {
         const d = await xt("get_series_info", { series_id: it.id });
         const eps = d.episodes || {};
+        guardarEps(it.id, eps);
         const lista = Object.keys(eps).sort((a, b) => +a - +b).flatMap((t) => (eps[t] || []).map((e) => ({ e, t })));
         $("#kEps").innerHTML = lista.slice(0, 200).map(({ e, t }, i) => {
           var _a;
