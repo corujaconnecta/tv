@@ -224,6 +224,16 @@ body.touch .fx:focus{transform:none;box-shadow:none}
 /* player web */
 #player{background:#000;z-index:20}#video{width:100%;height:100%;background:#000}
 .player-back{position:absolute;top:16px;left:16px;z-index:3}
+/* barra de controles na TV (aparece com qualquer tecla, some sozinha) */
+.p-bar{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:60px 40px 34px;background:linear-gradient(transparent,#000c);display:none}
+.p-bar .p-btns{display:flex;justify-content:center;gap:14px}
+.p-bar.vivo .p-vod{display:none}.p-bar:not(.vivo) .p-live{display:none}
+.p-tempo{text-align:center;font-weight:800;font-size:18px;margin-bottom:14px}
+.p-linha{height:6px;border-radius:9px;background:#ffffff33;margin:10px auto 0;max-width:900px;overflow:hidden}.p-linha i{display:block;height:100%;background:linear-gradient(90deg,#22d3ff,#a034ff)}
+.p-aovivo{color:#ff4d6d}
+body.tv #player .player-back,body.tv #player .player-cheia,body.tv #player .p-title{transition:opacity .2s}
+body.tv #player:not(.ctl) .player-back,body.tv #player:not(.ctl) .player-cheia,body.tv #player:not(.ctl) .p-title{opacity:0}
+body.tv #player.ctl .p-bar{display:block}
 .player-cast{position:absolute;top:16px;right:16px;z-index:3}
 /* próximo episódio (contagem no fim do episódio) */
 .p-prox{position:absolute;right:40px;bottom:50px;z-index:4;background:#0b0e27ee;border:1px solid #ffffff22;border-radius:18px;padding:20px 24px;max-width:460px}
@@ -566,6 +576,7 @@ body.tv .sk{animation:none}
 .velho .info-row>*+*{margin-left:12px}
 .velho .pin>*+*{margin-left:12px}
 .velho .alerta>*+*{margin-left:12px}
+.velho .p-bar .p-btns>*+*{margin-left:14px}
 .velho .k-top>*+*{margin-left:20px}
 .velho .k-brand>*+*{margin-left:12px}
 .velho .k-tabs>*+*{margin-left:12px}

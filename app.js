@@ -176,7 +176,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       aplicarTamanhoTela();
       mostrar();
     };
-    $("#tOk").onclick = fecharModal;
+    $("#tOk").onclick = () => {
+      fecharModal();
+      if ($("#player").classList.contains("on")) mostrarBarra(true);
+    };
   }
   const IMG_BASE = (() => {
     try {
@@ -383,17 +386,67 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     var _a, _b;
     return (((_b = (_a = S.cfg) == null ? void 0 : _a.app) == null ? void 0 : _b.kids_palavras) || "kids,infantil,desenho").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).some((k) => String(n || "").toLowerCase().includes(k));
   };
+  let ajudanteUrl = null;
+  function codigoAjudante() {
+    const fns = [limparNome, normVod, normSerie, qualidadeDe, agruparCanais].map((f) => f.toString()).join("\n");
+    return `const QUAL = [${QUAL.map(([q, re]) => `[${JSON.stringify(q)}, ${re.toString()}]`).join(",")}];
+const ORDEM_Q = ${JSON.stringify(ORDEM_Q)};
+const catsDe = ${catsDe.toString()};
+const num = ${num.toString()};
+${fns}
+async function pegar(url) { const c = new AbortController(); const t = setTimeout(() => c.abort(), 60000); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('rede'); return await r.json(); } finally { clearTimeout(t); } }
+onmessage = async ev => {
+  const { tipo, urlCats, urlItens } = ev.data;
+  try {
+    const [cats, itens] = await Promise.all([pegar(urlCats), pegar(urlItens)]);
+    const lista = Array.isArray(itens) ? itens : Object.values(itens || {});
+    const norm = tipo === 'live' ? agruparCanais(lista) : lista.map(tipo === 'vod' ? normVod : normSerie).sort((a, b) => b.added - a.added);
+    postMessage({ ok: true, cats: (Array.isArray(cats) ? cats : []).map(c => ({ category_id: c.category_id, category_name: c.category_name })), norm });
+  } catch (e) { postMessage({ ok: false }); }
+};`;
+  }
+  function carregarNoAjudante(tipo) {
+    const s = S.sess;
+    if (!WEB || !window.Worker || !window.Blob || !s || !podeDireto(s.servidor.dns) || S.direto === false) return Promise.resolve(null);
+    return new Promise((ok) => {
+      let w;
+      try {
+        ajudanteUrl = ajudanteUrl || URL.createObjectURL(new Blob([codigoAjudante()], { type: "text/javascript" }));
+        w = new Worker(ajudanteUrl);
+      } catch (e) {
+        return ok(null);
+      }
+      const base = `${s.servidor.dns}/player_api.php?` + new URLSearchParams({ username: s.usuario, password: s.senha });
+      const fim = (r) => {
+        clearTimeout(t);
+        try {
+          w.terminate();
+        } catch (e) {
+        }
+        ok(r);
+      };
+      const t = setTimeout(() => fim(null), 9e4);
+      w.onmessage = (ev) => fim(ev.data && ev.data.ok ? ev.data : null);
+      w.onerror = () => fim(null);
+      w.postMessage({ tipo, urlCats: base + "&action=" + API[tipo][0], urlItens: base + "&action=" + API[tipo][1] });
+    });
+  }
   const API = { live: ["get_live_categories", "get_live_streams"], vod: ["get_vod_categories", "get_vod_streams"], series: ["get_series_categories", "get_series"] };
   async function carregar(tipo) {
     if (S.data[tipo]) return S.data[tipo];
     if (S.loading[tipo]) return S.loading[tipo];
     S.loading[tipo] = (async () => {
-      const [cats, itens] = await Promise.all([xt(API[tipo][0]), xt(API[tipo][1])]);
-      const lista = Array.isArray(itens) ? itens : Object.values(itens || {});
+      let pronto = await carregarNoAjudante(tipo).catch(() => null);
+      let cats, norm;
+      if (pronto) ({ cats, norm } = pronto);
+      else {
+        let itens;
+        [cats, itens] = await Promise.all([xt(API[tipo][0]), xt(API[tipo][1])]);
+        const lista = Array.isArray(itens) ? itens : Object.values(itens || {});
+        if (tipo === "live") norm = agruparCanais(lista);
+        else norm = lista.map(tipo === "vod" ? normVod : normSerie).sort((a, b) => b.added - a.added);
+      }
       const cs = (Array.isArray(cats) ? cats : []).map((c) => ({ id: String(c.category_id), nome: c.category_name || "Sem nome", adulto: ehAdulto(c.category_name), kids: ehKids(c.category_name) }));
-      let norm;
-      if (tipo === "live") norm = agruparCanais(lista);
-      else norm = lista.map(tipo === "vod" ? normVod : normSerie).sort((a, b) => b.added - a.added);
       const usados = /* @__PURE__ */ new Set();
       norm.forEach((i) => i.cats.forEach((c) => usados.add(c)));
       const catsFinal = cs.filter((c) => usados.has(c.id));
@@ -818,7 +871,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (!S.portal) {
         carregar("live").catch(() => {
         });
-        setTimeout(() => ["vod", "series"].forEach((t) => carregar(t).catch(() => {
+        if (!(WEB && S.tv)) setTimeout(() => ["vod", "series"].forEach((t) => carregar(t).catch(() => {
         })), 2500);
       }
       vigiarAparelho();
@@ -890,9 +943,6 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#topPerfil").onclick = () => telaPerfis();
     $("#topCel").classList.toggle("hidden", !(WEB && S.tv));
     $("#topCel").onclick = abrirCelular;
-    if (!$("#topTela")) $("#topPerfil").insertAdjacentHTML("beforebegin", '<button class="btn sec sm fx top-perfil" id="topTela">\u26F6 Ajustar tela</button>');
-    $("#topTela").classList.toggle("hidden", !S.tv);
-    $("#topTela").onclick = ajustarTela;
     $("#topPerfil") && ($("#topPerfil").innerHTML = avatar(pf, "xs"));
     const ui = S.sess.user_info || {}, venc = ((_a = S.sess.cliente) == null ? void 0 : _a.vencimento) || (ui.exp_date ? new Date(ui.exp_date * 1e3).toISOString().slice(0, 10) : "");
     $("#topConta").innerHTML = S.sess.teste ? "" : `${ic("user")} ${esc(S.sess.usuario)}${venc ? ` \xB7 Assinatura ativa at\xE9 ${dataBR(venc)}` : ""}`;
@@ -993,7 +1043,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       v.innerHTML = `<div class="hero" id="hero"><div class="slide on"><div class="bgimg sk"></div></div></div><div id="prev" class="prev"></div>`;
       montarHero();
       previa(S.prevAtual || "home");
-      Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null)]).then(() => {
+      if (!WEB) Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null)]).then(() => {
         var _a2;
         if (((_a2 = S.view) == null ? void 0 : _a2.view) === "home") {
           montarHero();
@@ -1903,9 +1953,6 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if ($("#pfNovo")) $("#pfNovo").onclick = () => editarPerfil(null);
     $("#pfModoTv").classList.toggle("on", !!S.tv);
     $("#pfModoCel").classList.toggle("on", !S.tv);
-    if (!$("#pfTela")) $("#pfModoCel").insertAdjacentHTML("afterend", '<button class="fx" id="pfTela">\u26F6 Ajustar tela</button>');
-    $("#pfTela").classList.toggle("hidden", !S.tv);
-    $("#pfTela").onclick = ajustarTela;
     $("#pfModoTv").onclick = () => {
       if (S.tv) return;
       store.set("modoTela", "tv");
@@ -2443,6 +2490,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#pCheia").classList.toggle("hidden", !(WEB && S.tv));
     $("#pCheia").onclick = alternarTelaCheia;
     prepararTransmitir(v);
+    prepararBarra(v, !!aoVivo);
     if (WEB && S.tv && store.get("dicaVoltar", 0) < 3) {
       store.set("dicaVoltar", store.get("dicaVoltar", 0) + 1);
       setTimeout(() => toast("Para sair do canal ou filme, aperte VOLTAR no controle", 4e3), 1500);
@@ -2465,6 +2513,83 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     S.webFalhou = proxima;
     proxima();
     setTimeout(() => $("#player .player-back").focus(), 50);
+  }
+  function prepararBarra(v, aoVivo) {
+    if (!$("#pBar")) {
+      $("#player").insertAdjacentHTML("beforeend", `<div class="p-bar" id="pBar"><div class="p-tempo" id="pTempo"></div><div class="p-btns">
+      <button class="btn glass fx p-live" id="pCanalMenos">\u25BC Canal</button><button class="btn glass fx p-vod" id="pVolta">\u23EA 10 s</button><button class="btn grad fx" id="pPlay">\u23F8 Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s \u23E9</button><button class="btn glass fx p-live" id="pCanalMais">\u25B2 Canal</button><button class="btn glass fx" id="pTela">\u26F6 Ajustar tela</button></div></div>`);
+      $("#pCanalMais").onclick = () => {
+        window.__zap && window.__zap(1);
+        mostrarBarra();
+      };
+      $("#pCanalMenos").onclick = () => {
+        window.__zap && window.__zap(-1);
+        mostrarBarra();
+      };
+      $("#pPlay").onclick = () => {
+        alternarPausa();
+        mostrarBarra();
+      };
+      $("#pVolta").onclick = () => {
+        v.currentTime = Math.max(0, v.currentTime - 10);
+        mostrarBarra();
+      };
+      $("#pAvanca").onclick = () => {
+        if (v.duration) v.currentTime = Math.min(v.duration - 1, v.currentTime + 10);
+        mostrarBarra();
+      };
+      $("#pTela").onclick = () => {
+        clearTimeout(S.barT);
+        ajustarTela();
+      };
+      const rotulo = () => {
+        if ($("#pPlay")) $("#pPlay").textContent = v.paused ? "\u25B6 Continuar" : "\u23F8 Pausar";
+      };
+      v.addEventListener("play", rotulo);
+      v.addEventListener("pause", () => {
+        rotulo();
+        if (S.tv && $("#player").classList.contains("on")) mostrarBarra();
+      });
+      v.addEventListener("timeupdate", () => {
+        if ($("#player").classList.contains("ctl")) tempoBarra(v);
+      });
+    }
+    $("#pBar").classList.toggle("vivo", !!aoVivo);
+    $("#pBar").classList.toggle("hidden", !(WEB && S.tv));
+    $("#player").classList.remove("ctl");
+    if (WEB && S.tv) setTimeout(() => mostrarBarra(true), 400);
+  }
+  function tempoBarra(v) {
+    const el = $("#pTempo");
+    if (!el) return;
+    const f = (x) => {
+      x = Math.max(0, Math.floor(x || 0));
+      const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), s = x % 60;
+      return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+    };
+    el.innerHTML = S.webAoVivo ? '<span class="p-aovivo">\u25CF AO VIVO</span>' : v.duration ? `${f(v.currentTime)} / ${f(v.duration)}<div class="p-linha"><i style="width:${Math.min(100, v.currentTime / v.duration * 100)}%"></i></div>` : "";
+  }
+  function alternarPausa() {
+    const v = $("#video");
+    if (v.paused) {
+      const r = v.play();
+      if (r && r.catch) r.catch(() => {
+      });
+    } else v.pause();
+  }
+  function mostrarBarra(focar) {
+    const p = $("#player");
+    if (!p.classList.contains("on") || !S.tv) return;
+    p.classList.add("ctl");
+    tempoBarra($("#video"));
+    if (focar || !p.contains(document.activeElement)) {
+      const b = $("#pPlay");
+      b && b.focus();
+    }
+    clearTimeout(S.barT);
+    S.barT = setTimeout(() => {
+      if (!$("#video").paused && !$("#modal").classList.contains("on")) p.classList.remove("ctl");
+    }, 5e3);
   }
   function prepararTransmitir(v) {
     if (!$("#pCast")) $("#pCheia").insertAdjacentHTML("afterend", '<button class="btn glass fx player-cast hidden" id="pCast">\u{1F4FA} Transmitir</button>');
@@ -2594,7 +2719,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!$("#player").classList.contains("on")) return;
     if (S.webChave && v.duration) window.__progresso(S.webChave, Math.floor(v.currentTime * 1e3), Math.floor(v.duration * 1e3));
     limparPlayerWeb();
-    $("#player").classList.remove("on");
+    $("#player").classList.remove("on", "ctl");
+    clearTimeout(S.barT);
     focoInicial();
     lembrarTela(false);
     const volta = S.voltarAtual;
@@ -3251,6 +3377,17 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (el && el !== document.body) el.scrollBy({ top: (dir === "down" ? 1 : -1) * el.clientHeight * 0.6, behavior: S.tv ? "auto" : "smooth" });
     }
   }
+  const TECLA_CANAL_MAIS = (e) => e.key === "ChannelUp" || e.key === "PageUp" || e.keyCode === 427 || e.keyCode === 33 || e.keyCode === 166;
+  const TECLA_CANAL_MENOS = (e) => e.key === "ChannelDown" || e.key === "PageDown" || e.keyCode === 428 || e.keyCode === 34 || e.keyCode === 167;
+  try {
+    if (window.tizen && tizen.tvinputdevice) ["ChannelUp", "ChannelDown", "MediaPlayPause", "MediaPlay", "MediaPause"].forEach((k) => {
+      try {
+        tizen.tvinputdevice.registerKey(k);
+      } catch (e) {
+      }
+    });
+  } catch (e) {
+  }
   const TECLAS = { 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 19: "ArrowUp", 20: "ArrowDown", 21: "ArrowLeft", 22: "ArrowRight" };
   document.addEventListener("keydown", (ev) => {
     var _a;
@@ -3263,9 +3400,24 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (a && a !== document.body) return a.click();
       return focoInicial(true);
     }
+    if ($("#player").classList.contains("on") && S.tv && WEB && !$("#modal").classList.contains("on") && !$("#pProx")) {
+      const ehVoltar = e.keyCode === 10009 || e.keyCode === 461 || e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace";
+      const ehMidia = e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause" || e.keyCode === 10252 || e.keyCode === 415 || e.keyCode === 179;
+      if (ehMidia) {
+        e.preventDefault();
+        alternarPausa();
+        return mostrarBarra();
+      }
+      const teclaCanal = TECLA_CANAL_MAIS(e) || TECLA_CANAL_MENOS(e);
+      if (!ehVoltar && !teclaCanal && !$("#player").classList.contains("ctl")) {
+        e.preventDefault();
+        return mostrarBarra(true);
+      }
+      if (!ehVoltar && !teclaCanal) mostrarBarra();
+    }
     if ($("#player").classList.contains("on") && S.webAoVivo) {
-      const sobe = e.key === "ArrowUp" || e.key === "PageUp" || e.key === "ChannelUp" || e.keyCode === 427 || e.keyCode === 33;
-      const desce = e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ChannelDown" || e.keyCode === 428 || e.keyCode === 34;
+      const sobe = !S.tv && e.key === "ArrowUp" || TECLA_CANAL_MAIS(e);
+      const desce = !S.tv && e.key === "ArrowDown" || TECLA_CANAL_MENOS(e);
       if (sobe || desce) {
         e.preventDefault();
         return window.__zap && window.__zap(sobe ? 1 : -1);
