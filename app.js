@@ -39,13 +39,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const PORPERFIL = /* @__PURE__ */ new Set(["prog", "favs", "recentes", "kfavs"]);
+  const PORPERFIL = /* @__PURE__ */ new Set(["prog", "favs", "recentes", "kfavs", "uso"]);
   const kp = (k) => PORPERFIL.has(k) && typeof S !== "undefined" && S.perfil ? k + "@" + S.perfil.id : k;
   try {
     if (!(window.CSS && CSS.supports && CSS.supports("aspect-ratio", "1"))) document.documentElement.classList.add("velho");
   } catch (e) {
   }
-  const MEMO = /* @__PURE__ */ new Set(["favs", "kfavs", "recentes"]), memo = /* @__PURE__ */ new Map();
+  const MEMO = /* @__PURE__ */ new Set(["favs", "kfavs", "recentes", "uso"]), memo = /* @__PURE__ */ new Map();
   const store = {
     get: (k, d) => {
       const key = "cc_" + kp(k);
@@ -1449,10 +1449,34 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#grade").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar. ${esc(e.message)}<br><br><button class="btn sec fx" onclick="location.reload()">Tentar de novo</button></div>`;
     });
   }
+  function gostoPrimeiro(d, lista) {
+    const u = store.get("uso", {});
+    if (!Object.keys(u).length) return lista;
+    const gostoCat = /* @__PURE__ */ new Map();
+    const tipo = lista[0] && lista[0].t;
+    for (const k of Object.keys(u)) {
+      const i = k.indexOf(":"), t = k.slice(0, i), id = k.slice(i + 1);
+      if (t !== tipo) continue;
+      const it = d.porId && d.porId.get(id);
+      if (!it) continue;
+      const p = pontosUso(it);
+      (it.cats || []).forEach((c) => gostoCat.set(c, (gostoCat.get(c) || 0) + p));
+    }
+    const pts = /* @__PURE__ */ new Map();
+    lista.forEach((i) => {
+      let p = pontosUso(i) * 3;
+      for (const c of i.cats || []) p += (gostoCat.get(c) || 0) * 0.3;
+      if (p > 0.05) pts.set(i, p + (i.nota || 0) / 20);
+    });
+    if (!pts.size) return lista;
+    const frente = [...pts.keys()].sort((a, b) => pts.get(b) - pts.get(a)).slice(0, 40), fs = new Set(frente);
+    return [...frente, ...lista.filter((i) => !fs.has(i))];
+  }
   function desenharGrade(d, params) {
     let lista = params.cat ? d.itens.filter((i) => i.cats.includes(params.cat)) : d.itens.filter((i) => !i.adulto);
     const ord = params.ord || "rec";
     if (ord !== "rec") lista = [...lista].sort(ord === "az" ? (a, b) => a.nome.localeCompare(b.nome, "pt") : (a, b) => b.nota - a.nota);
+    else lista = gostoPrimeiro(d, lista);
     gradeInfinita($("#grade"), lista, (i) => cartaoPoster(i));
   }
   function gradeInfinita(el, lista, tpl, lote = 60) {
@@ -1782,7 +1806,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
           vistos.push(c);
         }
       }
-      const linhas = [...vistos.length ? [{ id: "vistos", nome: "Vistos por \xFAltimo", lista: vistos.slice(0, 20) }] : [], ...gruposTv(todos)];
+      const linhas = [
+        ...vistos.length ? [{ id: "vistos", nome: "Seus canais mais assistidos", lista: maisVistosPrimeiro(vistos).slice(0, 20) }] : [],
+        ...gruposTv(todos).map((l) => l.id === "adultos" ? l : __spreadProps(__spreadValues({}, l), { lista: maisVistosPrimeiro(l.lista) }))
+      ];
       if (!linhas.length) {
         $("#tvFil").innerHTML = '<div class="empty">Nenhum canal encontrado.</div>';
         return;
@@ -1959,7 +1986,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     return todos.filter((c) => pastaTv(c) === g);
   }
   function gradeTv(todos, params) {
-    const lista = filtroTv(todos, params.g);
+    const lista = params.g === "adultos" ? filtroTv(todos, params.g) : maisVistosPrimeiro(filtroTv(todos, params.g));
     const el = $("#tvGrade");
     el.innerHTML = "";
     if (!lista.length) {
@@ -2146,7 +2173,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!z || !z.lista || !z.lista.length) return;
     z.i = (z.i + d + z.lista.length) % z.lista.length;
     const c = z.lista[z.i], id = c.vars ? c.vars[0].id : c.id;
-    addRecente(c);
+    addRecente(c, true);
     const url = urlStream("live", id);
     if (N && N.trocar) N.trocar(url, c.nome);
     else tocar(url, c.nome, true, null, 0);
@@ -2829,6 +2856,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (S.portal) return toast("No celular fica s\xF3 a sua conta. Os canais s\xE3o na TV.");
     lembrarTela(true);
     if (N && N.play) return N.play(url, titulo || "", !!aoVivo, chave || "", inicio || 0);
+    const viaApp = (x) => N && N.streamBase ? N.streamBase() + encodeURIComponent(x) : x;
     $("#pTitle").textContent = titulo || "";
     const v = $("#video");
     S.webChave = chave;
@@ -2865,10 +2893,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     };
     const tentativas = [];
     if (/\.m3u8($|\?)/.test(url)) {
-      if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, url));
-      tentativas.push(() => viaNativo(v, url));
-      if (aoVivo) tentativas.push(() => viaTs(v, url.replace(/\.m3u8($|\?)/, ".ts$1")));
-    } else tentativas.push(() => viaNativo(v, url));
+      if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, viaApp(url)));
+      tentativas.push(() => viaNativo(v, viaApp(url)));
+      if (aoVivo) tentativas.push(() => viaTs(v, viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1"))));
+    } else tentativas.push(() => viaNativo(v, viaApp(url)));
     let n = 0;
     const proxima = () => {
       if (n >= tentativas.length) return toast("N\xE3o foi poss\xEDvel abrir este conte\xFAdo. Tente outro canal ou rota.");
@@ -3184,10 +3212,36 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     toast(tem ? "Removido dos favoritos" : "Adicionado aos favoritos \u2B50");
     return !tem;
   }
-  function addRecente(it) {
+  function addRecente(it, zapeando) {
     if (itemAdulto(tipoDe(it), it)) return;
     const k = chaveItem(it);
     store.set("recentes", [resumo(it), ...recentes().filter((x) => chaveItem(x) !== k)].slice(0, 60));
+    if (!zapeando) contarUso(it);
+  }
+  const chaveUso = (it) => it.t === "live" || tipoDe(it) === "live" ? "live:" + chaveTv(it.nome || "") : chaveItem(it);
+  function contarUso(it) {
+    const u = __spreadValues({}, store.get("uso", {})), k = chaveUso(it), agora = Date.now(), a = u[k] || [0, 0];
+    if (agora - a[1] < 6e4) return;
+    u[k] = [a[0] + 1, agora];
+    const ks = Object.keys(u);
+    if (ks.length > 400) ks.sort((x, y) => u[x][1] - u[y][1]).slice(0, ks.length - 400).forEach((x) => delete u[x]);
+    store.set("uso", u);
+  }
+  function pontosUso(it) {
+    const a = store.get("uso", {})[chaveUso(it)];
+    if (!a) return 0;
+    const dias = (Date.now() - a[1]) / 864e5;
+    return a[0] * Math.pow(0.5, dias / 30);
+  }
+  function maisVistosPrimeiro(lista) {
+    if (!Object.keys(store.get("uso", {})).length) return lista;
+    const pts = /* @__PURE__ */ new Map();
+    lista.forEach((i) => {
+      const p = pontosUso(i);
+      if (p > 0.05) pts.set(i, p);
+    });
+    if (!pts.size) return lista;
+    return [...[...pts.keys()].sort((a, b) => pts.get(b) - pts.get(a)), ...lista.filter((i) => !pts.has(i))];
   }
   function telaFav(v) {
     v.innerHTML = `<div class="cat-head"><h1>Favoritos</h1></div><div class="grid" id="grade"></div>`;
