@@ -544,6 +544,32 @@ body:not(.mobile) #btnBusca{display:none}
 .row h2 .pasta:hover .mais,.row h2 .pasta:focus .mais{color:#fff}
 body.mobile .row h2 .pasta{padding:2px 6px;margin:-2px -6px}
 
+/* 1.7.5 design: menu fino com a foto do perfil embaixo; topo só com o relógio; abas pequenas e destaque em Filmes/Séries */
+body:not(.mobile) #topCel,body:not(.mobile) #topPerfil,body:not(.mobile) #topConta{display:none!important}
+body:not(.mobile):not(.menu-largo) .nav .quem{display:flex;justify-content:center;margin:8px 0 2px;padding:5px;border-radius:50%}
+body:not(.mobile):not(.menu-largo) .nav .quem span:not(.av){display:none}
+body.tv .hero{max-height:calc(var(--vh,1vh)*46)}
+.abas{display:flex;gap:10px;margin-left:26px;overflow-x:auto;scrollbar-width:none}
+.aba{white-space:nowrap;padding:8px 18px;border-radius:99px;background:var(--s1);border:1px solid var(--line);font-weight:700;font-size:14px;color:#cdd3f5}
+.aba.on{background:linear-gradient(90deg,#1e3c6e,#461e78);border-color:transparent;color:#fff}
+.dest{position:relative;margin:0 28px 24px;height:300px;height:clamp(220px,30vh,300px);border-radius:24px;overflow:hidden;background:var(--s1)}
+.dest .slide h1{font-size:46px;font-size:clamp(26px,3.4vw,46px);margin:6px 0 6px}
+.dest .slide .cap{padding:26px 40px}
+.dest .dmeta{color:var(--mut);font-weight:600;margin-bottom:16px}
+.dest .d-btns{display:flex;gap:14px;flex-wrap:wrap}
+.atalhos{display:flex;gap:16px;padding:8px 28px 14px;flex-wrap:wrap}
+.atalho{width:220px;height:124px;border-radius:16px;background:var(--s1);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:18px}
+.atalho .ic{font-size:34px}
+body.tv .poster-card .meta{position:absolute;left:0;right:0;bottom:0;padding:28px 10px 10px;background:linear-gradient(180deg,#0000,#000000e0);opacity:0;transition:opacity .15s}
+body.tv .poster-card:focus .meta,body.tv .poster-card.kfocus .meta,body.tv .poster-card .pimg.ph~.meta{opacity:1}
+body.mobile .cat-head{flex-wrap:wrap}
+body.mobile .abas{margin:8px 0 0;width:100%}
+body.mobile .aba{font-size:12.5px;padding:6px 12px}
+body.mobile .dest{margin:0 14px 18px;height:200px;border-radius:18px}
+body.mobile .dest .slide .cap{padding:16px;text-align:left}
+body.mobile .dest .slide .poster{display:none}
+body.mobile .dest .slide .cap .btn{width:auto;padding:10px 16px;font-size:14px}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
@@ -629,6 +655,10 @@ body.mobile .row h2 .pasta{padding:2px 6px;margin:-2px -6px}
 .ped-tipos>*{margin:0 10px 10px 0}
 .velho .av-estrelas>*+*{margin-left:8px}
 .velho .row h2 .pasta>*+*{margin-left:12px}
+.velho .abas>*+*{margin-left:10px}
+.velho .dest .d-btns>*{margin:0 14px 14px 0}
+.velho .atalhos>*{margin:0 16px 16px 0}
+.velho .atalho>*+*{margin-top:10px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

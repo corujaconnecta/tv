@@ -924,14 +924,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   $("#lPass").addEventListener("keydown", (e) => e.key === "Enter" && entrar(false));
   $("#lCodZap").onclick = () => zap(`Ol\xE1! Quero ativar o app Coruja Connecta. C\xF3digo do aparelho: ${S.codigo || store.get("codigo", "")}`);
   $("#lZap").onclick = () => zap("Ol\xE1! N\xE3o estou conseguindo entrar no app Coruja Connecta. " + ($("#lCod").value ? "Meu c\xF3digo: " + $("#lCod").value : "Meu usu\xE1rio: " + $("#lUser").value));
-  const MENU = [["home", "home", "In\xEDcio"], ["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"], ["fav", "star", "Minha lista"], ["busca", "search", "Buscar"], ["conta", "card", "Minha conta"], ["config", "gear", "Ajustes"]];
+  const MENU = [["busca", "search", "Buscar"], ["home", "home", "In\xEDcio"], ["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"], ["fav", "star", "Minha lista"], ["conta", "card", "Minha conta"], ["config", "gear", "Ajustes"]];
   function montarApp() {
     var _a;
     const mobile = document.body.classList.contains("mobile");
     const itens = S.portal ? MENU.filter((m) => m[0] === "conta") : mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU.filter((m) => m[0] !== "conta");
     document.body.classList.toggle("portal", !!S.portal);
     const pf = S.perfil || { nome: "", cor: "azul" };
-    $("#nav").innerHTML = `<button class="quem fx" id="navQuem">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button><img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : n}</span></button>`).join("");
+    $("#nav").innerHTML = `<img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : n}</span></button>`).join("") + `<button class="quem fx" id="navQuem" title="Trocar perfil">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button>`;
     $$("#nav .nav-it").forEach((b) => {
       b.onclick = () => ir(b.dataset.go, {}, true);
       b.addEventListener("focus", () => {
@@ -991,7 +991,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const { view, params } = S.view;
     S.detEps = null;
     lembrarTela();
-    document.body.classList.toggle("menu-largo", S.tv && view === "home");
+    document.body.classList.remove("menu-largo");
     $$("#nav .nav-it").forEach((b) => b.classList.toggle("on", b.dataset.go === view || view === "live" && b.dataset.go === "tv" && document.body.classList.contains("mobile") || view === "detalhe" && b.dataset.go === params.t));
     const v = $("#view");
     v.scrollTop = 0;
@@ -1039,25 +1039,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function telaHome(v) {
     var _a;
     const s = S.sess;
-    if (S.tv) {
-      v.innerHTML = `<div class="hero" id="hero"><div class="slide on"><div class="bgimg sk"></div></div></div><div id="prev" class="prev"></div>`;
-      montarHero();
-      previa(S.prevAtual || "home");
-      if (!WEB) Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null)]).then(() => {
-        var _a2;
-        if (((_a2 = S.view) == null ? void 0 : _a2.view) === "home") {
-          montarHero();
-          previa(S.prevAtual || "home");
-        }
-      });
-      return;
-    }
     v.innerHTML = `${s.alerta && !slidePessoal() ? `<div class="alerta ${((_a = s.cliente) == null ? void 0 : _a.dias) < 0 ? "bad" : ""}"><span>\u23F0 ${esc(s.alerta)}</span><button class="btn sm grad fx" id="alRen">Renovar agora</button></div>` : ""}
     <div class="hero" id="hero"><div class="slide on"><div class="bgimg sk"></div></div></div>
     <div id="rows"><div class="loading"><span class="spin"></span> Carregando o seu cat\xE1logo\u2026</div></div>`;
     if ($("#alRen")) $("#alRen").onclick = modalVencimento;
     montarHero();
     montarFileiras();
+    if (S.tv && WEB) return;
     Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null)]).then(() => {
       var _a2;
       if (((_a2 = S.view) == null ? void 0 : _a2.view) !== "home") return;
@@ -1186,6 +1174,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function montarFileiras() {
     const el = $("#rows");
     if (!el) return;
+    const leve = S.tv && WEB;
     const cont = listaContinuar();
     const vod = S.data.vod ? S.data.vod.novos.slice(0, 24) : null;
     const ser = S.data.series ? S.data.series.novos.slice(0, 24) : null;
@@ -1194,7 +1183,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const top = S.data.vod ? S.data.vod.top || (S.data.vod.top = S.data.vod.itens.filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24)) : [];
     const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
     const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
-    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="wide-card fx" data-live="${esc(c.id)}"><img class="wimg contain" loading="lazy" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span class="play">${ic("play")}</span><div class="meta"><div class="t">${esc(c.nome)}</div><div class="s">Ao vivo</div></div></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
+    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="wide-card fx" data-live="${esc(c.id)}"><img class="wimg contain" loading="lazy" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span class="play">${ic("play")}</span><div class="meta"><div class="t">${esc(c.nome)}</div><div class="s">Ao vivo</div></div></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : leve ? "" : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : leve ? "" : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
+    if (!el.innerHTML.trim()) el.innerHTML = `<section class="row"><h2>Comece por aqui</h2><div class="atalhos">${[["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"]].map(([g, i, n]) => `<button class="atalho fx" data-go="${g}">${ic(i)}<span>${n}</span></button>`).join("")}</div></section>`;
+    $$(".atalho", el).forEach((b) => b.onclick = () => ir(b.dataset.go, {}, true));
     ativarIcones(el);
     ligarCartoes(el, itemPorChave);
     $$("[data-live]", el).forEach((b) => b.onclick = () => {
@@ -1206,9 +1197,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const tipo = S.view.view;
     const titulo = tipo === "vod" ? "Filmes" : "S\xE9ries";
     if (params.modo === "grade") return telaGradeCat(v, params, tipo, titulo);
-    v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1><span class="sp"></span><button class="btn sec sm fx" id="todasCats">Todas as categorias</button></div>
-    <div id="fileiras"><div class="loading"><span class="spin"></span> Carregando ${titulo.toLowerCase()}\u2026</div></div>`;
-    $("#todasCats").onclick = () => ir(tipo, { modo: "grade" });
+    v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1>${abasCat(tipo, false)}<span class="sp"></span></div>
+    <div id="destCat"></div><div id="fileiras"><div class="loading"><span class="spin"></span> Carregando ${titulo.toLowerCase()}\u2026</div></div>`;
+    ligarAbasCat(tipo);
     carregar(tipo).then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== tipo || S.view.params !== params) return;
@@ -1245,6 +1236,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       return;
     }
     el.innerHTML = "";
+    destaqueCat(novos.find((i) => i.img) || novos[0]);
     const achar = (k) => d.porId.get(k.split(":")[1]) || itemPorChave(k);
     let n = 0;
     const lote = () => {
@@ -1277,11 +1269,41 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     lote();
     setTimeout(() => focoInicial(), 30);
   }
+  function abasCat(tipo, grade) {
+    return `<div class="abas"><button class="aba fx ${grade ? "" : "on"}" id="abaInicio">${tipo === "vod" ? "In\xEDcio dos filmes" : "In\xEDcio das s\xE9ries"}</button><button class="aba fx ${grade ? "on" : ""}" id="abaTodas">Todas as categorias</button></div>`;
+  }
+  function ligarAbasCat(tipo) {
+    $("#abaTodas").onclick = () => {
+      if (!(S.view.params.modo === "grade" && !S.view.params.cat)) ir(tipo, { modo: "grade" });
+    };
+    $("#abaInicio").onclick = () => {
+      if (S.view.params.modo !== "grade") return;
+      const ant = S.stack[S.stack.length - 1];
+      if (ant && ant.view === tipo && ant.params.modo !== "grade") voltar();
+      else ir(tipo, {}, true);
+    };
+  }
+  function destaqueCat(it) {
+    const el = $("#destCat");
+    if (!el || !it) return;
+    const fav = () => favIds().has(chaveItem(it));
+    el.innerHTML = `<div class="dest"><div class="slide on"><div class="bgimg ${it.fundo ? "" : "blur"}" style="background-image:url('${esc(fundoUrl(it.fundo || it.img))}')"></div>
+    ${it.fundo ? "" : `<img class="poster" src="${im(it.img)}" alt="">`}
+    <div class="cap"><div class="kicker">Em destaque</div><h1>${esc(it.nome)}</h1>
+    <div class="dmeta">${[it.t === "series" ? "S\xE9rie" : "Filme", it.nota ? "\u2605 " + (+it.nota).toFixed(1).replace(".0", "").replace(".", ",") : ""].filter(Boolean).map(esc).join(" \xB7 ")}</div>
+    <div class="d-btns"><button class="btn grad fx" id="destVer">${ic("play")} ${it.t === "series" ? "Ver epis\xF3dios" : "Assistir"}</button><button class="btn sec fx" id="destFav">${fav() ? "\u2605 Na minha lista" : "+ Minha lista"}</button></div></div></div></div>`;
+    ativarIcones(el);
+    $("#destVer").onclick = () => abrirItem(it);
+    $("#destFav").onclick = () => {
+      $("#destFav").textContent = alternarFav(it) ? "\u2605 Na minha lista" : "+ Minha lista";
+    };
+  }
   function telaGradeCat(v, params, tipo, titulo) {
-    v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1><span class="sp"></span>
+    v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1>${abasCat(tipo, true)}<span class="sp"></span>
     <select class="sel fx" id="ord"><option value="rec">Adicionados recentemente</option><option value="az">Nome (A\u2013Z)</option><option value="nota">Mais bem avaliados</option></select></div>
     <div class="chips" id="chips"></div><div class="grid" id="grade"><div class="loading"><span class="spin"></span> Carregando ${titulo.toLowerCase()}\u2026</div></div>`;
     $("#ord").value = params.ord || "rec";
+    ligarAbasCat(tipo);
     carregar(tipo).then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== tipo || S.view.params !== params) return;
@@ -2907,6 +2929,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <div class="set-row"><div><b>Usu\xE1rio</b><p>${s.teste ? "Teste gr\xE1tis" : esc(s.usuario)}</p></div><div><b>Assinatura ativa at\xE9</b><p>${dataBR(venc)}</p></div><div><b>Telas simult\xE2neas</b><p>${esc(ui.max_connections || "\u2014")}</p></div></div>
     <div class="set-row"><div><b>Tela</b><p>Se o controle n\xE3o andar ou a tela ficar pequena, troque aqui.</p></div><div class="d-btns" style="justify-content:flex-end"><button class="btn ${S.tv ? "grad" : "sec"} fx" id="cModoTv">\u{1F4FA} TV</button><button class="btn ${S.tv ? "sec" : "grad"} fx" id="cModoCel">\u{1F4F1} Celular</button></div></div>
     ${S.tv ? `<div class="set-row"><div><b>Tamanho da tela</b><p>A imagem passa da borda da TV ou sobra espa\xE7o? Ajuste aqui (agora em ${store.get("tamanhoTela", 100)}%).</p></div><button class="btn sec fx" id="cTela">\u26F6 Ajustar tela</button></div>` : ""}
+    ${WEB && S.tv ? `<div class="set-row"><div><b>Conta no celular</b><p>Abra a sua conta no celular para pagar, mandar comprovante e pedir filmes.</p></div><button class="btn sec fx" id="cCel">\u{1F4F1} Abrir no celular</button></div>` : ""}
     <div class="set-row"><div><b>Renovar plano</b><p>Pix com QR Code, comprovante e pedidos de conte\xFAdo.</p></div><button class="btn grad fx" id="cRen">${ic("card")} Minha conta</button></div>
     <div class="set-row"><div><b>Sair da conta</b><p>Desconecta este aparelho.</p></div><button class="btn sec fx" id="cSair">${ic("logout")} Sair</button></div></div>
   <div class="set"><h3>${ic("shield")} Controle dos pais</h3>
@@ -2923,6 +2946,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <div class="set-row fx" tabindex="0"><div><b>Vers\xE3o do app</b><p>${esc(versaoApp())}${nova ? ` \xB7 nova vers\xE3o ${esc(S.cfg.app.versao_atual)} dispon\xEDvel` : ""}</p></div>${nova ? '<button class="btn grad fx" id="cVer">Atualizar app</button>' : ""}</div></div>
   </div>`;
     $$("[data-go]", v).forEach((b) => b.onclick = () => ir(b.dataset.go));
+    if ($("#cCel")) $("#cCel").onclick = abrirCelular;
     if ($("#cPerfis")) $("#cPerfis").onclick = () => telaPerfis();
     $("#cRen").onclick = () => ir("conta");
     $("#cModoTv").onclick = () => {
