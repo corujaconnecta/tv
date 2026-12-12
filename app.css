@@ -109,11 +109,11 @@ body.touch .fx:focus{transform:none;box-shadow:none}
 
 /* fileiras */
 .row{margin:0 0 26px}
-.row h2{margin:0 28px 12px;font-size:21px;font-weight:800;display:flex;align-items:center;gap:10px}
+.row h2{margin:0 28px 10px;font-size:19px;font-weight:800;display:flex;align-items:center;gap:10px}
 .row h2 small{font-size:13px;color:var(--mut);font-weight:600}
 .rail{display:flex;gap:16px;overflow-x:auto;padding:8px 28px 14px;scroll-padding:0 28px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-.rail .poster-card{width:168px;flex-shrink:0}
+.rail .poster-card{width:142px;flex-shrink:0}
 .rail .wide-card{width:300px;flex-shrink:0}
 
 /* cartões */
@@ -141,12 +141,12 @@ body.touch .fx:focus{transform:none;box-shadow:none}
 .cat-head h1{margin:0;font-size:28px;font-weight:900}
 .cat-head .sp{flex:1}
 .sel{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--txt)}
-.chips{display:flex;gap:10px;overflow-x:auto;padding:6px 28px 14px;scrollbar-width:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 28px 14px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{white-space:nowrap;padding:10px 18px;border-radius:99px;background:var(--s1);border:1px solid var(--line);font-weight:700;font-size:14.5px;color:#cdd3f5;display:inline-flex;gap:8px;align-items:center}
+.chip{white-space:nowrap;padding:7px 14px;border-radius:99px;background:var(--s1);border:1px solid var(--line);font-weight:700;font-size:13px;color:#cdd3f5;display:inline-flex;gap:8px;align-items:center}
 .chip.on{background:var(--g);border-color:transparent;color:#fff}
 .chip .ic{font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:18px;padding:6px 28px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:14px;padding:6px 28px 20px}
 .empty{color:var(--mut);text-align:center;padding:60px 20px;grid-column:1/-1}
 .loading{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--mut);padding:70px 20px;grid-column:1/-1}
 .spin{width:26px;height:26px;border:3px solid #ffffff22;border-top-color:var(--c1);border-radius:50%;animation:spin 1s linear infinite}
@@ -277,7 +277,7 @@ body.mobile .nav-it.on::before{left:30%;right:30%;top:-1px;bottom:auto;height:3p
 body.mobile .topbar{left:0;padding:0 14px;gap:10px;height:var(--top)}
 body.mobile .brand-m{display:flex;align-items:center;gap:8px;font-weight:900;letter-spacing:.1em;font-size:15px}
 body.mobile .brand-m img{width:34px;border-radius:10px}
-body.mobile .search{flex:1;padding:10px 12px;font-size:14px}
+body.mobile .search{flex:0 0 auto;margin-left:auto;padding:10px;border-radius:50%;font-size:18px}body.mobile .search span{display:none}
 body.mobile .search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.mobile .top-info{display:none}
 body.mobile .view{left:0;bottom:66px;padding-top:calc(var(--top) + 2px)}
@@ -288,11 +288,11 @@ body.mobile .slide .cap{padding:20px;text-align:center;width:100%}
 body.mobile .slide .cap .btn{width:100%}
 body.mobile .row h2{margin:0 14px 10px;font-size:18px}
 body.mobile .rail{padding:6px 14px 10px;gap:12px}
-body.mobile .rail .poster-card{width:118px}
+body.mobile .rail .poster-card{width:102px}
 body.mobile .rail .wide-card{width:230px}
 body.mobile .cat-head{padding:0 14px 10px}body.mobile .cat-head h1{font-size:24px}
 body.mobile .chips{padding:4px 14px 12px}
-body.mobile .grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:12px;padding:4px 14px 20px}
+body.mobile .grid{grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:10px;padding:4px 14px 20px}
 body.mobile .poster-card .meta{padding:7px 8px 9px}body.mobile .poster-card .t{font-size:12.5px}
 body.mobile .live{display:block;height:auto}
 body.mobile .live .col.cats{display:none}
@@ -537,6 +537,13 @@ body.tv .sk{animation:none}
 .player-cheia{position:absolute;top:16px;left:150px;z-index:3}
 #player .player-cheia:not(.hidden)~.p-title{left:330px}
 
+/* 1.7.5: busca só pelo menu (no celular fica a lupa pequena no topo); título da categoria abre a lista completa */
+body:not(.mobile) #btnBusca{display:none}
+.row h2 .pasta{background:none;border:0;color:inherit;font:inherit;display:inline-flex;align-items:baseline;gap:12px;padding:4px 10px;margin:-4px -10px;border-radius:10px;cursor:pointer;text-align:left}
+.row h2 .pasta .mais{font-size:13px;font-weight:600;color:var(--mut)}
+.row h2 .pasta:hover .mais,.row h2 .pasta:focus .mais{color:#fff}
+body.mobile .row h2 .pasta{padding:2px 6px;margin:-2px -6px}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
@@ -559,7 +566,7 @@ body.tv .sk{animation:none}
 .velho .poster-card .s>*+*{margin-left:8px}
 .velho /* grade de catálogo */
 .cat-head>*+*{margin-left:14px}
-.velho .chips>*+*{margin-left:10px}
+.velho .chips>*+*{margin-left:8px}
 .velho .chip>*+*{margin-left:8px}
 .velho .lcat>*+*{margin-left:8px}
 .velho .ch>*+*{margin-left:14px}
@@ -621,6 +628,7 @@ body.tv .sk{animation:none}
 .velho /* pedidos: escolha do tipo e da parte da série */
 .ped-tipos>*{margin:0 10px 10px 0}
 .velho .av-estrelas>*+*{margin-left:8px}
+.velho .row h2 .pasta>*+*{margin-left:12px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

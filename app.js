@@ -1205,13 +1205,86 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function telaCatalogo(v, params) {
     const tipo = S.view.view;
     const titulo = tipo === "vod" ? "Filmes" : "S\xE9ries";
+    if (params.modo === "grade") return telaGradeCat(v, params, tipo, titulo);
+    v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1><span class="sp"></span><button class="btn sec sm fx" id="todasCats">Todas as categorias</button></div>
+    <div id="fileiras"><div class="loading"><span class="spin"></span> Carregando ${titulo.toLowerCase()}\u2026</div></div>`;
+    $("#todasCats").onclick = () => ir(tipo, { modo: "grade" });
+    carregar(tipo).then((d) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== tipo || S.view.params !== params) return;
+      desenharFileiras(d, tipo);
+    }).catch((e) => {
+      const f = $("#fileiras");
+      if (f) f.innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar. ${esc(e.message)}<br><br><button class="btn sec fx" onclick="location.reload()">Tentar de novo</button></div>`;
+    });
+  }
+  const POR_FILEIRA = 18;
+  function itensPorCategoria(d) {
+    if (d.porCat) return d.porCat;
+    const m = /* @__PURE__ */ new Map();
+    for (const it of d.itens) {
+      if (it.adulto) continue;
+      for (const c of it.cats) {
+        let a = m.get(c);
+        if (!a) m.set(c, a = []);
+        if (a.length < POR_FILEIRA) a.push(it);
+      }
+    }
+    return d.porCat = m;
+  }
+  function desenharFileiras(d, tipo) {
+    const el = $("#fileiras");
+    if (!el) return;
+    const porCat = itensPorCategoria(d);
+    const cats = d.cats.filter((c) => !c.adulto && !(S.kids && !c.kids) && (porCat.get(c.id) || []).length);
+    const okKids = S.kids ? new Set(cats.map((c) => c.id)) : null;
+    const novos = d.itens.filter((i) => !i.adulto && (!okKids || i.cats.some((c) => okKids.has(c)))).slice(0, POR_FILEIRA);
+    const linhas = [{ id: "", nome: "Adicionados recentemente", itens: novos }, ...cats.map((c) => ({ id: c.id, nome: c.nome, itens: porCat.get(c.id) }))].filter((l) => l.itens.length);
+    if (!linhas.length) {
+      el.innerHTML = '<div class="empty">Nada por aqui ainda.</div>';
+      return;
+    }
+    el.innerHTML = "";
+    const achar = (k) => d.porId.get(k.split(":")[1]) || itemPorChave(k);
+    let n = 0;
+    const lote = () => {
+      const parte = linhas.slice(n, n + 5);
+      n += parte.length;
+      el.insertAdjacentHTML("beforeend", parte.map((l) => `<section class="row"><h2><button class="pasta fx" data-cat="${esc(l.id)}">${esc(l.nome)} <span class="mais">Ver tudo \u203A</span></button></h2><div class="rail">${l.itens.map((i) => cartaoPoster(i)).join("")}</div></section>`).join(""));
+      $$(".pasta:not([data-ok])", el).forEach((b) => {
+        b.dataset.ok = 1;
+        b.onclick = () => ir(tipo, { modo: "grade", cat: b.dataset.cat || null });
+      });
+      $$(".poster-card:not([data-ok])", el).forEach((b) => {
+        b.dataset.ok = 1;
+        b.onclick = () => abrirItem(achar(b.dataset.k));
+      });
+      ativarIcones(el);
+      if (n < linhas.length) {
+        const s = document.createElement("div");
+        s.className = "sentinela";
+        el.appendChild(s);
+        obs.observe(s);
+      }
+    };
+    const obs = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) {
+        obs.unobserve(e.target);
+        e.target.parentNode && e.target.parentNode.removeChild(e.target);
+        lote();
+      }
+    }), { root: $("#view"), rootMargin: "700px" });
+    lote();
+    setTimeout(() => focoInicial(), 30);
+  }
+  function telaGradeCat(v, params, tipo, titulo) {
     v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1><span class="sp"></span>
     <select class="sel fx" id="ord"><option value="rec">Adicionados recentemente</option><option value="az">Nome (A\u2013Z)</option><option value="nota">Mais bem avaliados</option></select></div>
     <div class="chips" id="chips"></div><div class="grid" id="grade"><div class="loading"><span class="spin"></span> Carregando ${titulo.toLowerCase()}\u2026</div></div>`;
     $("#ord").value = params.ord || "rec";
     carregar(tipo).then((d) => {
       var _a;
-      if (((_a = S.view) == null ? void 0 : _a.view) !== tipo) return;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== tipo || S.view.params !== params) return;
       const cats = d.cats.filter((c) => !(S.kids && !c.kids));
       $("#chips").innerHTML = `<button class="chip fx ${!params.cat ? "on" : ""}" data-c="">Todos <small>${d.qtdTodos}</small></button>` + cats.map((c) => `<button class="chip fx ${params.cat === c.id ? "on" : ""}" data-c="${esc(c.id)}">${c.adulto ? ic("lock") : ""}${esc(c.nome)}</button>`).join("");
       ativarIcones($("#chips"));
@@ -1228,6 +1301,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         });
         else abrir();
       });
+      const on = $("#chips .chip.on");
+      if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
       $("#ord").onchange = (e) => {
         params.ord = e.target.value;
         desenharGrade(d, params);
@@ -2842,7 +2917,6 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <div class="set-row"><div><b>Atualizar lista</b><p>Busca de novo canais, filmes e s\xE9ries no servidor.</p></div><button class="btn sec fx" id="cAtu">${ic("refresh")} Atualizar</button></div></div>
   <div class="set"><h3>${ic("play")} S\xE9ries</h3>
     <div class="set-row"><div><b>Pr\xF3ximo epis\xF3dio autom\xE1tico</b><p>Quando um epis\xF3dio acaba, o pr\xF3ximo come\xE7a sozinho em 10 segundos.</p></div><button class="btn sec fx" id="cAuto">${store.get("autoProximo", true) === false ? "Desligado" : "Ligado"}</button></div></div>
-  ${S.tv ? `<div class="set"><h3>\u{1F4F1} Controle pelo celular</h3><div class="set-row"><div><b>Use o celular como controle</b><p>Setas, OK, pausar, canal + e \u2212, e digitar a busca pelo celular.</p></div><button class="btn grad fx" id="cCtrl">Mostrar QR Code</button></div></div>` : ""}
   <div class="set"><h3>${ic("info")} Aparelho e suporte</h3>
     <div class="set-row"><div><b>C\xF3digo do aparelho</b><div class="devid">${esc(idAp)}</div><p>${esc(S.cfg.app.suporte_texto || "")}</p></div>
     <button class="btn zap fx" id="cZap">${ic("zap")} Falar no WhatsApp</button></div>
@@ -2850,7 +2924,6 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   </div>`;
     $$("[data-go]", v).forEach((b) => b.onclick = () => ir(b.dataset.go));
     if ($("#cPerfis")) $("#cPerfis").onclick = () => telaPerfis();
-    if ($("#cCtrl")) $("#cCtrl").onclick = abrirControle;
     $("#cRen").onclick = () => ir("conta");
     $("#cModoTv").onclick = () => {
       store.set("modoTela", "tv");
