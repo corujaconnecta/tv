@@ -383,6 +383,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       g.vars.sort((a, b) => a.ordem - b.ordem);
       g.id = g.vars[0].id;
     });
+    const col = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" });
+    out.sort((a, b) => col.compare(a.nome, b.nome));
     return out;
   }
   const ehAdulto = (n) => /(adult|xxx|\+\s?18|18\s?\+|porn|hot\b|sexy|er[oó]tic)/i.test(n || "");
@@ -1663,12 +1665,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       g.local = (g.grupo === "abertos" || g.grupo === "regionais") && g.uf === uf;
     }
     d.tvUf = uf;
-    const peso = (g) => {
-      if (g.grupo !== "abertos") return 99;
-      const i = ORDEM_ABERTOS.findIndex((n) => g.k.startsWith(n));
-      return i < 0 ? 50 : i;
-    };
-    lista.sort((a, b) => peso(a) - peso(b) || a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
+    lista.sort((a, b) => a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
     return d.tv = lista;
   }
   function telaTv(v, params) {
@@ -1725,7 +1722,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     return i < 0 ? 9 : i;
   };
   function filtroTv(todos, g) {
-    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo) && FECHADA_RE.test(c.k) && !ESTRANGEIRO.test(c.k)).sort((a, b) => ordemFechada(a.k) - ordemFechada(b.k) || a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
+    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo) && FECHADA_RE.test(c.k) && !ESTRANGEIRO.test(c.k)).sort((a, b) => a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
     if (g === "") return todos.filter((c) => c.grupo !== "regionais");
     return todos.filter((c) => c.grupo === g);
   }
