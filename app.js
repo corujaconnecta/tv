@@ -150,7 +150,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   addEventListener("resize", () => setTimeout(ajustarEscala, 50));
   const TELA_MIN = 70, TELA_MAX = 110;
-  const TELA_BASE = 0.96;
+  const TELA_BASE = 0.98;
   function tamanhoTela() {
     let t = store.get("tamanhoTela2", null);
     if (t === null) {
@@ -1668,9 +1668,22 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     lista.sort((a, b) => a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
     return d.tv = lista;
   }
-  function gruposTv(todos) {
-    return [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["esportes", "Jogos"], ["24h", "24 horas"], ...GRUPOS_TV.slice(2).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["regionais", "TV aberta de outros estados"]].map(([id, nome]) => ({ id, nome, lista: filtroTv(todos, id) })).filter((g) => g.lista.length);
+  const PASTAS_TV = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["jogos", "Jogos"], ["noticias", "Not\xEDcias"], ["filmes", "Filmes"], ["24h", "24 horas"], ["adultos", "Adultos"]];
+  function pastaTv(c) {
+    const g = c.grupo;
+    if (g === "abertos") return "abertos";
+    if (g === "regionais") return "";
+    if (g === "24h") return "24h";
+    if (g === "esportes" || g === "esportes_tv") return "jogos";
+    if (g === "noticias") return "noticias";
+    if (g === "filmes") return "filmes";
+    return "fechada";
   }
+  const adultosTv = (d) => d.tvAdultos || (d.tvAdultos = d.itens.filter((c) => c.adulto || ehAdulto(c.nome)));
+  function gruposTv(todos) {
+    return PASTAS_TV.map(([id, nome]) => ({ id, nome, lista: filtroTv(todos, id) })).filter((g) => g.lista.length);
+  }
+  const numCanal = (i) => String(i + 1).padStart(2, "0");
   function telaTv(v, params) {
     if (params.modo === "grade") return telaTvGrade(v, params);
     v.innerHTML = `<div class="cat-head"><h1>Ao vivo</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
@@ -1682,6 +1695,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv" || S.view.params !== params) return;
       const todos = canaisTv(d);
+      S.tvAdultos = adultosTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
       const porChave = new Map(todos.map((c) => [c.k, c])), vistos = [], ja = /* @__PURE__ */ new Set();
       for (const r of semAdulto(recentes().filter((r2) => r2.t === "live"))) {
@@ -1701,15 +1715,20 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const el = $("#tvFil");
       el.innerHTML = "";
       let n = 0;
-      const cartao = (c, ri, i) => `<button class="canal-card fx" data-r="${ri}" data-i="${i}"><span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`;
+      const cartao = (c, ri, i, num2) => `<button class="canal-card fx" data-r="${ri}" data-i="${i}">${num2 ? `<span class="cnum">${numCanal(i)}</span>` : ""}<span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`;
+      const pastaAdulta = (l) => `<button class="canal-card pasta-18 fx" data-adultos="1"><span class="cimg">${ic("lock")}</span><span class="cn">Abrir com PIN (${l.lista.length})</span></button>`;
       const lote = () => {
         const ini = n, parte = linhas.slice(n, n + 4);
         n += parte.length;
         el.insertAdjacentHTML("beforeend", parte.map((l, k) => `<section class="row"><h2>${l.id === "vistos" ? esc(l.nome) : `<button class="pasta fx" data-g="${esc(l.id)}">${esc(l.nome)} <span class="mais">Ver todos (${l.lista.length}) \u203A</span></button>`}</h2>
-        <div class="rail">${l.lista.slice(0, 24).map((c, i) => cartao(c, ini + k, i)).join("")}</div></section>`).join(""));
+        <div class="rail">${l.id === "adultos" ? pastaAdulta(l) : l.lista.slice(0, 24).map((c, i) => cartao(c, ini + k, i, l.id !== "vistos")).join("")}</div></section>`).join(""));
+        $$("[data-adultos]:not([data-ok])", el).forEach((b) => {
+          b.dataset.ok = 1;
+          b.onclick = () => abrirPastaTv("adultos");
+        });
         $$(".pasta:not([data-ok])", el).forEach((b) => {
           b.dataset.ok = 1;
-          b.onclick = () => ir("tv", { modo: "grade", g: b.dataset.g });
+          b.onclick = () => abrirPastaTv(b.dataset.g);
         });
         $$(".canal-card:not([data-ok])", el).forEach((b) => {
           b.dataset.ok = 1;
@@ -1753,12 +1772,19 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#tvFil").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar os canais. ${esc(e.message)}</div>`;
     });
   }
+  function abrirPastaTv(g) {
+    if (g === "adultos" && !S.liberadoAdulto) return pedirPin("Conte\xFAdo protegido", () => {
+      S.liberadoAdulto = true;
+      ir("tv", { modo: "grade", g });
+    });
+    ir("tv", { modo: "grade", g });
+  }
   function destaqueTv(c, linha, nomeGrupo) {
     const el = $("#tvDest");
     if (!el || !c) return;
     S.tvDest = { c, linha };
     const qs = [...new Set(c.vars.map((x) => x.q).filter((q) => q && q !== "Padr\xE3o"))];
-    const grupo = nomeGrupo.get(c.grupo) || (linha.id !== "vistos" ? linha.nome : "");
+    const grupo = nomeGrupo.get(pastaTv(c)) || (linha.id !== "vistos" ? linha.nome : "");
     const meta = [grupo, qs.join(" \xB7 "), c.regioes && c.regioes.length ? `${c.regioes.length + 1} regi\xF5es` : ""].filter(Boolean).join("  \xB7  ");
     const favTxt = () => favIds().has(chaveItem(c)) ? "\u2605 Nos favoritos" : "\u2606 Favoritar";
     if (!$("#tdVer")) {
@@ -1797,18 +1823,28 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv" || S.view.params !== params) return;
       const todos = canaisTv(d);
+      S.tvAdultos = adultosTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
-      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["esportes", "Jogos"], ["24h", "24 horas"], ...GRUPOS_TV.slice(2).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["regionais", "Outros estados"], ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
+      const grupos = [...PASTAS_TV, ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
+      if (params.g === "adultos" && !S.liberadoAdulto) params.g = "abertos";
       if (params.g === void 0 || !grupos.some((g) => g.id === params.g)) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
-      const principais = ["abertos", "fechada", "esportes"];
+      const principais = grupos.map((g) => g.id);
       const desenhar = () => {
         const extra = params.mais || !principais.includes(params.g);
         const vis = grupos.filter((g) => extra || principais.includes(g.id));
-        $("#tvChips").innerHTML = vis.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${esc(g.nome)} <small>${g.n}</small></button>`).join("") + (grupos.length > principais.length ? `<button class="chip fx chip-mais" id="tvMais">${extra ? "\u2212 Menos" : "+ Mais"}</button>` : "");
+        $("#tvChips").innerHTML = vis.map((g) => `<button class="chip fx ${params.g === g.id ? "on" : ""}" data-g="${g.id}">${g.id === "adultos" ? ic("lock") : ""}${esc(g.nome)} <small>${g.n}</small></button>`).join("") + (grupos.length > principais.length ? `<button class="chip fx chip-mais" id="tvMais">${extra ? "\u2212 Menos" : "+ Mais"}</button>` : "");
+        ativarIcones($("#tvChips"));
         $$("#tvChips .chip[data-g]").forEach((b) => b.onclick = () => {
-          params.g = b.dataset.g;
-          $$("#tvChips .chip[data-g]").forEach((x) => x.classList.toggle("on", x === b));
-          gradeTv(todos, params);
+          const abrir = () => {
+            params.g = b.dataset.g;
+            $$("#tvChips .chip[data-g]").forEach((x) => x.classList.toggle("on", x === b));
+            gradeTv(todos, params);
+          };
+          if (b.dataset.g === "adultos" && !S.liberadoAdulto) pedirPin("Conte\xFAdo protegido", () => {
+            S.liberadoAdulto = true;
+            abrir();
+          });
+          else abrir();
         });
         if ($("#tvMais")) $("#tvMais").onclick = () => {
           params.mais = !extra;
@@ -1841,9 +1877,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     return i < 0 ? 9 : i;
   };
   function filtroTv(todos, g) {
-    if (g === "fechada") return todos.filter((c) => !["abertos", "regionais", "24h", "esportes"].includes(c.grupo) && FECHADA_RE.test(c.k) && !ESTRANGEIRO.test(c.k)).sort((a, b) => a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
+    if (g === "adultos") return S.tvAdultos || [];
     if (g === "") return todos.filter((c) => c.grupo !== "regionais");
-    return todos.filter((c) => c.grupo === g);
+    return todos.filter((c) => pastaTv(c) === g);
   }
   function gradeTv(todos, params) {
     const lista = filtroTv(todos, params.g);
@@ -1853,15 +1889,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       el.innerHTML = '<div class="empty">Nenhum canal neste grupo.</div>';
       return;
     }
-    const porK = new Map(lista.map((c) => [c.k, c]));
+    const porK = new Map(lista.map((c) => [c.k || c.id, c]));
     S.tvLista = lista;
     let n = 0;
-    const tpl = (c) => `<button class="tvc fx" data-k="${esc(c.k)}"><span class="tvlogo"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
+    const tpl = (c, i) => `<button class="tvc fx" data-k="${esc(c.k || c.id)}"><span class="cnum">${numCanal(i)}</span><span class="tvlogo"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
     <span class="tvnm">${esc(c.nome)}</span>${c.vars[0].q !== "Padr\xE3o" ? `<span class="q ${c.vars[0].q.startsWith("4K") ? "k4" : c.vars[0].q.startsWith("FHD") ? "fhd" : ""}">${esc(c.vars[0].q)}</span>` : ""}</button>`;
     const mais = () => {
-      const parte = lista.slice(n, n + 90);
+      const ini = n, parte = lista.slice(n, n + 90);
       n += parte.length;
-      el.insertAdjacentHTML("beforeend", parte.map(tpl).join(""));
+      el.insertAdjacentHTML("beforeend", parte.map((c, i) => tpl(c, ini + i)).join(""));
       $$(".tvc:not([data-ok])", el).forEach((b) => {
         b.dataset.ok = 1;
         b.onclick = () => {

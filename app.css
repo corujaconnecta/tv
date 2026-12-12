@@ -661,6 +661,14 @@ body.mobile #tvFil .canal-card{width:120px}
 body.tv .tvdest .tvdlogo{height:12vw;width:21.3vw}
 body.tv .canal-card .cimg{height:5.4vw}
 body.tv #tvFil .canal-card .cimg{height:6.5vw}
+/* 1.7.7: número do canal dentro da pasta e pasta Adultos com cadeado */
+.canal-card{position:relative}
+.cnum{position:absolute;top:6px;left:8px;z-index:2;font-size:12px;font-weight:900;color:#8f98c8;background:#06071acc;padding:2px 6px;border-radius:6px}
+.tvc{position:relative}
+.canal-card:focus .cnum,.tvc:focus .cnum{color:#22d3ff}
+.pasta-18 .cimg{font-size:34px;color:#ffd23f;background:#1a1440}
+body.tv .cnum{font-size:.65vw;top:.3vw;left:.4vw;padding:.1vw .35vw;border-radius:.3vw}
+body.tv .pasta-18 .cimg{font-size:2vw}
 
 /* TV antiga */
 .velho /* botões */
