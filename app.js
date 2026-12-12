@@ -1129,8 +1129,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         ${b.botao && b.acao ? `<button class="btn light fx" data-b="${i}">${esc(b.botao)}</button>` : ""}</div></div>`;
       }
       if (sl.banner) {
-        const b = sl.banner, img = mobile && b.imagem_celular ? b.imagem_celular : b.imagem_url, ajusta = mobile && !b.imagem_celular;
-        return `<div class="slide banner ${ajusta ? "ajusta" : ""} ${on}">${ajusta ? `<div class="bgimg blur" style="background-image:url('${esc(img)}')"></div>` : ""}<div class="bgimg img" style="background-image:url('${esc(img)}')"></div>
+        const b = sl.banner, img = mobile && b.imagem_celular ? b.imagem_celular : b.imagem_url;
+        return `<div class="slide banner ${on}" data-img="${esc(img)}"><div class="bgimg blur" style="background-image:url('${esc(img)}')"></div><div class="bgimg img" style="background-image:url('${esc(img)}')"></div>
         ${b.botao && b.acao ? `<div class="cap bcap"><button class="btn grad fx" data-b="${i}">${esc(b.botao)}</button></div>` : ""}</div>`;
       }
       return `<div class="slide ${on}"><div class="bgimg ${sl.it.fundo ? "" : "blur"}" style="background-image:url('${esc(fundoUrl(sl.it.fundo || sl.it.img))}')"></div>
@@ -1144,6 +1144,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }).join("") + (slides.length > 1 ? `<button class="dots fx" id="heroDots" aria-label="Trocar destaque">${slides.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</button>` : "");
     $$("#hero [data-k]").forEach((b) => b.onclick = () => abrirItem(itemPorChave(b.dataset.k)));
     $$("#hero [data-b]").forEach((b) => b.onclick = () => acaoBanner(slides[+b.dataset.b].banner));
+    encaixarBanners();
     S.heroI = 0;
     if ($("#heroDots")) $("#heroDots").onclick = () => heroIr(1, false);
     if (slides.length > 1) S.heroT = setInterval(() => {
@@ -1161,6 +1162,36 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       b.removeAttribute("data-src");
     });
   }
+  function encaixarBanners() {
+    const hero = $("#hero");
+    if (!hero) return;
+    const bs = $$("#hero .slide.banner[data-img]");
+    const medirTodos = () => bs.forEach((sl) => {
+      if (!sl._wh) return;
+      const box = hero.clientWidth / Math.max(1, hero.clientHeight);
+      sl.classList.toggle("ajusta", Math.abs(sl._wh[0] / sl._wh[1] / box - 1) > 0.1);
+    });
+    bs.forEach((sl, i) => {
+      const pronto = () => {
+        if (i === 0 && !document.body.classList.contains("mobile")) {
+          hero.style.aspectRatio = sl._wh[0] + "/" + sl._wh[1];
+          hero.style.maxHeight = "calc(var(--vh,1vh)*62)";
+        }
+        medirTodos();
+      };
+      if (sl._wh) return pronto();
+      const im2 = new Image();
+      im2.onload = () => {
+        sl._wh = [im2.naturalWidth, im2.naturalHeight];
+        pronto();
+      };
+      im2.src = sl.dataset.img;
+    });
+  }
+  addEventListener("resize", () => {
+    clearTimeout(S.encT);
+    S.encT = setTimeout(encaixarBanners, 200);
+  });
   function heroIr(d, focar = true) {
     const n = (S.heroSlides || []).length;
     if (n < 2 || !$("#hero")) return;
@@ -1198,6 +1229,51 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function listaContinuar() {
     return Object.entries(prog()).map(([chave, p]) => __spreadValues({ chave }, p)).filter((p) => p.meta && p.pos > 6e4 && (!p.dur || p.pos < p.dur * 0.94) && !progAdulto(p)).sort((a, b) => b.ts - a.ts).slice(0, 20);
   }
+  function recomendados() {
+    const sementes = [], vistos = /* @__PURE__ */ new Set();
+    const add = (t, id, peso) => {
+      if (!id || !S.data[t]) return;
+      const it = S.data[t].porId.get(String(id));
+      if (!it) return;
+      vistos.add(t + ":" + it.id);
+      sementes.push([it, peso]);
+    };
+    Object.values(prog()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 30).forEach((p, i) => {
+      const m = p.meta;
+      if (!m) return;
+      const peso = 3 - i * 0.06;
+      if (m.t === "ep" && m.serie) add("series", m.serie.id, peso);
+      else if (m.t === "vod") add("vod", m.id, peso);
+    });
+    recentes().filter((r) => r.t === "vod" || r.t === "series").slice(0, 30).forEach((r, i) => add(r.t, r.id, 2 - i * 0.04));
+    favs().filter((r) => r.t === "vod" || r.t === "series").forEach((r) => add(r.t, r.id, 2.5));
+    if (!sementes.length) return [];
+    const pesoCat = /* @__PURE__ */ new Map();
+    sementes.forEach(([it, peso]) => (it.cats || []).forEach((c) => {
+      if (c !== "__sem") pesoCat.set(c, (pesoCat.get(c) || 0) + Math.max(0.3, peso));
+    }));
+    if (!pesoCat.size) return [];
+    const cand = [];
+    ["vod", "series"].forEach((t) => {
+      var _a;
+      return (((_a = S.data[t]) == null ? void 0 : _a.itens) || []).forEach((it) => {
+        if (it.adulto || !it.img || vistos.has(t + ":" + it.id)) return;
+        let sc = 0;
+        for (const c of it.cats || []) sc += pesoCat.get(c) || 0;
+        if (sc > 0) cand.push([it, sc + (it.nota || 0) / 4]);
+      });
+    });
+    cand.sort((a, b) => b[1] - a[1]);
+    const vistosNome = /* @__PURE__ */ new Set(), out = [];
+    for (const [it] of cand) {
+      const n = String(it.nome || "").toLowerCase();
+      if (vistosNome.has(n)) continue;
+      vistosNome.add(n);
+      out.push(it);
+      if (out.length >= 24) break;
+    }
+    return semAdulto(out);
+  }
   function montarFileiras() {
     const el = $("#rows");
     if (!el) return;
@@ -1210,7 +1286,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const top = S.data.vod ? S.data.vod.top || (S.data.vod.top = S.data.vod.itens.filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24)) : [];
     const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
     const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
-    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="canal-card fx" data-live="${esc(c.id)}"><span class="cimg"><img loading="lazy" decoding="async" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : leve ? "" : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : leve ? "" : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
+    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + fileira("Recomendados para voc\xEA", recomendados(), "pelo que voc\xEA assiste") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="canal-card fx" data-live="${esc(c.id)}"><span class="cimg"><img loading="lazy" decoding="async" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : leve ? "" : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : leve ? "" : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
     if (!el.innerHTML.trim()) el.innerHTML = `<section class="row"><h2>Comece por aqui</h2><div class="atalhos">${[["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"]].map(([g, i, n]) => `<button class="atalho fx" data-go="${g}">${ic(i)}<span>${n}</span></button>`).join("")}</div></section>`;
     $$(".atalho", el).forEach((b) => b.onclick = () => ir(b.dataset.go, {}, true));
     ativarIcones(el);
@@ -2684,7 +2760,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         return;
       }
       const antes = innerHeight;
-      const alvos = noPlayer ? [[v, v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen], [d.documentElement, d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen]] : [[d.documentElement, d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen]];
+      const alvos = noPlayer && WEB ? [[v, v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen], [d.documentElement, d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen]] : [[d.documentElement, d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen]];
       const tentar = (i) => {
         if (i >= alvos.length) return aviso();
         const [el, f] = alvos[i];
@@ -2748,6 +2824,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }, 120);
     ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => document.addEventListener(ev, redesenhar));
   }
+  const barraPropria = () => !!S.tv && !(N && N.play);
   function tocar(url, titulo, aoVivo, chave, inicio) {
     if (S.portal) return toast("No celular fica s\xF3 a sua conta. Os canais s\xE3o na TV.");
     lembrarTela(true);
@@ -2773,13 +2850,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         b && b.focus();
       }, 300);
     }
-    $("#pCheia").classList.toggle("hidden", !(WEB && S.tv));
+    $("#pCheia").classList.add("hidden");
     $("#pCheia").onclick = alternarTelaCheia;
+    aplicarAjusteVideo(v);
     prepararTransmitir(v);
     prepararBarra(v, !!aoVivo);
-    if (WEB && S.tv && store.get("dicaVoltar", 0) < 3) {
+    if (barraPropria() && store.get("dicaVoltar", 0) < 3) {
       store.set("dicaVoltar", store.get("dicaVoltar", 0) + 1);
-      setTimeout(() => toast("Para sair do canal ou filme, aperte VOLTAR no controle", 4e3), 1500);
+      setTimeout(() => toast(N ? "Para sair do canal ou filme, aperte Esc ou clique em \u2190 Voltar" : "Para sair do canal ou filme, aperte VOLTAR no controle", 4e3), 1500);
     }
     limparPlayerWeb();
     v.onloadedmetadata = () => {
@@ -2800,10 +2878,23 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     proxima();
     setTimeout(() => $("#player .player-back").focus(), 50);
   }
+  const AJUSTES_VIDEO = [["contain", "Normal"], ["cover", "Preencher a tela"], ["fill", "Esticar"]];
+  function aplicarAjusteVideo(v) {
+    const i = Math.max(0, AJUSTES_VIDEO.findIndex((a) => a[0] === store.get("ajusteVideo", "contain")));
+    v.style.objectFit = AJUSTES_VIDEO[i][0];
+    return AJUSTES_VIDEO[i][1];
+  }
+  function trocarAjusteVideo() {
+    const i = Math.max(0, AJUSTES_VIDEO.findIndex((a) => a[0] === store.get("ajusteVideo", "contain")));
+    store.set("ajusteVideo", AJUSTES_VIDEO[(i + 1) % AJUSTES_VIDEO.length][0]);
+    toast("Imagem: " + aplicarAjusteVideo($("#video")), 1800);
+  }
   function prepararBarra(v, aoVivo) {
     if (!$("#pBar")) {
-      $("#player").insertAdjacentHTML("beforeend", `<div class="p-bar" id="pBar"><div class="p-tempo" id="pTempo"></div><div class="p-btns">
-      <button class="btn glass fx p-live" id="pCanalMenos">\u25BC Canal</button><button class="btn glass fx p-vod" id="pVolta">\u23EA 10 s</button><button class="btn grad fx" id="pPlay">\u23F8 Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s \u23E9</button><button class="btn glass fx p-live" id="pCanalMais">\u25B2 Canal</button><button class="btn glass fx" id="pTela">\u26F6 Ajustar tela</button></div></div>`);
+      $("#player").insertAdjacentHTML("beforeend", `<div class="p-bar" id="pBar"><div class="p-linha" id="pLinha"><i></i></div><div class="p-row">
+      <div class="p-btns"><button class="btn glass fx p-live" id="pCanalMenos">\u25BC Canal</button><button class="btn glass fx p-vod" id="pVolta">\u23EA 10 s</button><button class="btn grad fx" id="pPlay">\u23F8 Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s \u23E9</button><button class="btn glass fx p-live" id="pCanalMais">\u25B2 Canal</button></div>
+      <div class="p-tempo" id="pTempo"></div>
+      <div class="p-btns p-dir"><button class="btn glass fx" id="pTela">\u{1F5BC} Imagem</button><button class="btn glass fx" id="pCheiaB">\u26F6 Tela cheia</button></div></div></div>`);
       $("#pCanalMais").onclick = () => {
         window.__zap && window.__zap(1);
         mostrarBarra();
@@ -2825,8 +2916,18 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         mostrarBarra();
       };
       $("#pTela").onclick = () => {
-        clearTimeout(S.barT);
-        ajustarTela();
+        trocarAjusteVideo();
+        mostrarBarra();
+      };
+      $("#pCheiaB").onclick = () => {
+        alternarTelaCheia();
+        mostrarBarra();
+      };
+      $("#pLinha").onclick = (e) => {
+        if (!v.duration || S.webAoVivo) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        v.currentTime = Math.max(0, Math.min(v.duration - 1, (e.clientX - r.left) / r.width * v.duration));
+        mostrarBarra();
       };
       const rotulo = () => {
         if ($("#pPlay")) $("#pPlay").textContent = v.paused ? "\u25B6 Continuar" : "\u23F8 Pausar";
@@ -2834,16 +2935,33 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       v.addEventListener("play", rotulo);
       v.addEventListener("pause", () => {
         rotulo();
-        if (S.tv && $("#player").classList.contains("on")) mostrarBarra();
+        if (barraPropria() && $("#player").classList.contains("on")) mostrarBarra();
       });
       v.addEventListener("timeupdate", () => {
         if ($("#player").classList.contains("ctl")) tempoBarra(v);
       });
+      let ultimo = 0;
+      $("#player").addEventListener("mousemove", () => {
+        const t = Date.now();
+        if (t - ultimo > 300 && barraPropria()) {
+          ultimo = t;
+          mostrarBarra();
+        }
+      });
+      v.addEventListener("click", () => {
+        if (!barraPropria()) return;
+        alternarPausa();
+        mostrarBarra();
+      });
+      v.addEventListener("dblclick", () => {
+        if (barraPropria()) alternarTelaCheia();
+      });
     }
     $("#pBar").classList.toggle("vivo", !!aoVivo);
-    $("#pBar").classList.toggle("hidden", !(WEB && S.tv));
+    $("#pBar").classList.toggle("hidden", !barraPropria());
+    $("#player").classList.toggle("mouse", !!N);
     $("#player").classList.remove("ctl");
-    if (WEB && S.tv) setTimeout(() => mostrarBarra(true), 400);
+    if (barraPropria()) setTimeout(() => mostrarBarra(true), 400);
   }
   function tempoBarra(v) {
     const el = $("#pTempo");
@@ -2853,7 +2971,12 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), s = x % 60;
       return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
     };
-    el.innerHTML = S.webAoVivo ? '<span class="p-aovivo">\u25CF AO VIVO</span>' : v.duration ? `${f(v.currentTime)} / ${f(v.duration)}<div class="p-linha"><i style="width:${Math.min(100, v.currentTime / v.duration * 100)}%"></i></div>` : "";
+    el.innerHTML = S.webAoVivo ? '<span class="p-aovivo">\u25CF AO VIVO</span>' : v.duration ? `${f(v.currentTime)} / ${f(v.duration)}` : "";
+    const ln = $("#pLinha");
+    if (ln) {
+      ln.classList.toggle("hidden", !!S.webAoVivo || !v.duration);
+      ln.firstChild.style.width = (v.duration ? Math.min(100, v.currentTime / v.duration * 100) : 0) + "%";
+    }
   }
   function alternarPausa() {
     const v = $("#video");
@@ -2865,7 +2988,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function mostrarBarra(focar) {
     const p = $("#player");
-    if (!p.classList.contains("on") || !S.tv) return;
+    if (!p.classList.contains("on") || !barraPropria()) return;
     p.classList.add("ctl");
     tempoBarra($("#video"));
     if (focar || !p.contains(document.activeElement)) {
@@ -3117,7 +3240,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   <div class="set"><h3>${ic("user")} Minha conta</h3>
     <div class="set-row"><div><b>Usu\xE1rio</b><p>${s.teste ? "Teste gr\xE1tis" : esc(s.usuario)}</p></div><div><b>Assinatura ativa at\xE9</b><p>${dataBR(venc)}</p></div><div><b>Telas simult\xE2neas</b><p>${esc(ui.max_connections || "\u2014")}</p></div></div>
     <div class="set-row"><div><b>Tela</b><p>Se o controle n\xE3o andar ou a tela ficar pequena, troque aqui.</p></div><div class="d-btns" style="justify-content:flex-end"><button class="btn ${S.tv ? "grad" : "sec"} fx" id="cModoTv">\u{1F4FA} TV</button><button class="btn ${S.tv ? "sec" : "grad"} fx" id="cModoCel">\u{1F4F1} Celular</button></div></div>
-    ${S.tv ? `<div class="set-row"><div><b>Tamanho da tela</b><p>A imagem passa da borda da TV ou sobra espa\xE7o? Ajuste aqui (agora em ${tamanhoTela()}%).</p></div><button class="btn sec fx" id="cTela">\u26F6 Ajustar tela</button></div>` : ""}
+    ${S.tv || document.body.classList.contains("mobile") ? `<div class="set-row"><div><b>Tamanho da tela</b><p>A imagem passa da borda da tela ou sobra espa\xE7o? Ajuste aqui (agora em ${tamanhoTela()}%).</p></div><button class="btn sec fx" id="cTela">\u26F6 Ajustar tela</button></div>` : ""}
     ${WEB && S.tv ? `<div class="set-row"><div><b>Conta no celular</b><p>Abra a sua conta no celular para pagar, mandar comprovante e pedir filmes.</p></div><button class="btn sec fx" id="cCel">\u{1F4F1} Abrir no celular</button></div>` : ""}
     <div class="set-row"><div><b>Renovar plano</b><p>Pix com QR Code, comprovante e pedidos de conte\xFAdo.</p></div><button class="btn grad fx" id="cRen">${ic("card")} Minha conta</button></div>
     <div class="set-row"><div><b>Sair da conta</b><p>Desconecta este aparelho.</p></div><button class="btn sec fx" id="cSair">${ic("logout")} Sair</button></div></div>
@@ -3686,7 +3809,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (a && a !== document.body) return a.click();
       return focoInicial(true);
     }
-    if ($("#player").classList.contains("on") && S.tv && WEB && !$("#modal").classList.contains("on") && !$("#pProx")) {
+    if ($("#player").classList.contains("on") && barraPropria() && !$("#modal").classList.contains("on") && !$("#pProx")) {
       const ehVoltar = e.keyCode === 10009 || e.keyCode === 461 || e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace";
       const ehMidia = e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause" || e.keyCode === 10252 || e.keyCode === 415 || e.keyCode === 179;
       if (ehMidia) {
