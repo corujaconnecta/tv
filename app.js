@@ -150,18 +150,29 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   addEventListener("resize", () => setTimeout(ajustarEscala, 50));
   const TELA_MIN = 70, TELA_MAX = 110;
+  const TELA_BASE = 0.96;
+  function tamanhoTela() {
+    let t = store.get("tamanhoTela2", null);
+    if (t === null) {
+      const v = store.get("tamanhoTela", null);
+      t = v === null ? 100 : Math.max(TELA_MIN, Math.min(TELA_MAX, Math.round(v / TELA_BASE / 2) * 2));
+      if (v !== null) store.set("tamanhoTela2", t);
+    }
+    return t;
+  }
+  const escalaTela = () => Math.round(tamanhoTela() * (S.tv ? TELA_BASE : 1)) / 100;
   function aplicarTamanhoTela() {
-    const t = store.get("tamanhoTela", 100), b = document.body;
-    b.style.transform = t === 100 ? "" : `scale(${t / 100})`;
-    b.style.transformOrigin = t === 100 ? "" : "50% 50%";
+    const e = escalaTela(), b = document.body;
+    b.style.transform = e === 1 ? "" : `scale(${e})`;
+    b.style.transformOrigin = e === 1 ? "" : "50% 50%";
   }
   function ajustarTela() {
     const mostrar = () => {
       const el = $("#tVal");
-      if (el) el.textContent = store.get("tamanhoTela", 100) + "%";
+      if (el) el.textContent = tamanhoTela() + "%";
     };
     const mudar = (d) => {
-      store.set("tamanhoTela", Math.max(TELA_MIN, Math.min(TELA_MAX, store.get("tamanhoTela", 100) + d)));
+      store.set("tamanhoTela2", Math.max(TELA_MIN, Math.min(TELA_MAX, tamanhoTela() + d)));
       aplicarTamanhoTela();
       mostrar();
     };
@@ -172,7 +183,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("#tMenos").onclick = () => mudar(-2);
     $("#tMais").onclick = () => mudar(2);
     $("#tPadrao").onclick = () => {
-      store.set("tamanhoTela", 100);
+      store.set("tamanhoTela2", 100);
       aplicarTamanhoTela();
       mostrar();
     };
@@ -996,7 +1007,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (t.closest("#hero, #destCat, .cat-head")) v.scrollTop = 0;
       return;
     }
-    const k = (store.get("tamanhoTela", 100) || 100) / 100;
+    const k = escalaTela() || 1;
     const topo = $(".topbar") && $(".topbar").offsetHeight || 0;
     v.scrollTop += (row.getBoundingClientRect().top - v.getBoundingClientRect().top) / k - topo;
   });
@@ -2953,7 +2964,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   <div class="set"><h3>${ic("user")} Minha conta</h3>
     <div class="set-row"><div><b>Usu\xE1rio</b><p>${s.teste ? "Teste gr\xE1tis" : esc(s.usuario)}</p></div><div><b>Assinatura ativa at\xE9</b><p>${dataBR(venc)}</p></div><div><b>Telas simult\xE2neas</b><p>${esc(ui.max_connections || "\u2014")}</p></div></div>
     <div class="set-row"><div><b>Tela</b><p>Se o controle n\xE3o andar ou a tela ficar pequena, troque aqui.</p></div><div class="d-btns" style="justify-content:flex-end"><button class="btn ${S.tv ? "grad" : "sec"} fx" id="cModoTv">\u{1F4FA} TV</button><button class="btn ${S.tv ? "sec" : "grad"} fx" id="cModoCel">\u{1F4F1} Celular</button></div></div>
-    ${S.tv ? `<div class="set-row"><div><b>Tamanho da tela</b><p>A imagem passa da borda da TV ou sobra espa\xE7o? Ajuste aqui (agora em ${store.get("tamanhoTela", 100)}%).</p></div><button class="btn sec fx" id="cTela">\u26F6 Ajustar tela</button></div>` : ""}
+    ${S.tv ? `<div class="set-row"><div><b>Tamanho da tela</b><p>A imagem passa da borda da TV ou sobra espa\xE7o? Ajuste aqui (agora em ${tamanhoTela()}%).</p></div><button class="btn sec fx" id="cTela">\u26F6 Ajustar tela</button></div>` : ""}
     ${WEB && S.tv ? `<div class="set-row"><div><b>Conta no celular</b><p>Abra a sua conta no celular para pagar, mandar comprovante e pedir filmes.</p></div><button class="btn sec fx" id="cCel">\u{1F4F1} Abrir no celular</button></div>` : ""}
     <div class="set-row"><div><b>Renovar plano</b><p>Pix com QR Code, comprovante e pedidos de conte\xFAdo.</p></div><button class="btn grad fx" id="cRen">${ic("card")} Minha conta</button></div>
     <div class="set-row"><div><b>Sair da conta</b><p>Desconecta este aparelho.</p></div><button class="btn sec fx" id="cSair">${ic("logout")} Sair</button></div></div>
