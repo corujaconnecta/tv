@@ -987,6 +987,19 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#mSim").onclick = () => (store.del("retomar"), N && N.exit) ? N.exit() : WEB ? sairWeb() : fecharModal();
   }
   window.__back = voltar;
+  document.addEventListener("focusin", (e) => {
+    if (!S.tv) return;
+    const t = e.target, v = $("#view");
+    if (!v || !t || !t.closest || !v.contains(t)) return;
+    const row = t.closest("#rows .row, #fileiras .row");
+    if (!row) {
+      if (t.closest("#hero, #destCat, .cat-head")) v.scrollTop = 0;
+      return;
+    }
+    const k = (store.get("tamanhoTela", 100) || 100) / 100;
+    const topo = $(".topbar") && $(".topbar").offsetHeight || 0;
+    v.scrollTop += (row.getBoundingClientRect().top - v.getBoundingClientRect().top) / k - topo;
+  });
   function render() {
     const { view, params } = S.view;
     S.detEps = null;
@@ -1183,7 +1196,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const top = S.data.vod ? S.data.vod.top || (S.data.vod.top = S.data.vod.itens.filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24)) : [];
     const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
     const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
-    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="wide-card fx" data-live="${esc(c.id)}"><img class="wimg contain" loading="lazy" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span class="play">${ic("play")}</span><div class="meta"><div class="t">${esc(c.nome)}</div><div class="s">Ao vivo</div></div></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : leve ? "" : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : leve ? "" : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
+    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="canal-card fx" data-live="${esc(c.id)}"><span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : leve ? "" : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : leve ? "" : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
     if (!el.innerHTML.trim()) el.innerHTML = `<section class="row"><h2>Comece por aqui</h2><div class="atalhos">${[["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"]].map(([g, i, n]) => `<button class="atalho fx" data-go="${g}">${ic(i)}<span>${n}</span></button>`).join("")}</div></section>`;
     $$(".atalho", el).forEach((b) => b.onclick = () => ir(b.dataset.go, {}, true));
     ativarIcones(el);
@@ -1267,6 +1280,18 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       }
     }), { root: $("#view"), rootMargin: "700px" });
     lote();
+    el.addEventListener("focusin", (e) => {
+      const r = e.target.closest && e.target.closest(".row");
+      if (!r || n >= linhas.length) return;
+      const rows = el.querySelectorAll(".row");
+      if (Array.prototype.indexOf.call(rows, r) < rows.length - 2) return;
+      const sen = el.querySelector(".sentinela");
+      if (sen) {
+        obs.unobserve(sen);
+        sen.parentNode.removeChild(sen);
+      }
+      lote();
+    });
     setTimeout(() => focoInicial(), 30);
   }
   function abasCat(tipo, grade) {

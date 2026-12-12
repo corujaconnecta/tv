@@ -570,6 +570,71 @@ body.mobile .dest .slide .cap{padding:16px;text-align:left}
 body.mobile .dest .slide .poster{display:none}
 body.mobile .dest .slide .cap .btn{width:auto;padding:10px 16px;font-size:14px}
 
+/* 1.7.5b: cartão de canal pequeno com o logo */
+.canal-card{flex-shrink:0;width:160px;text-align:center;border-radius:14px}
+.canal-card .cimg{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;border-radius:14px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.canal-card .cimg img{max-width:62%;max-height:62%;object-fit:contain}
+.canal-card .cn{display:block;margin-top:6px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cdd3f5}
+.canal-card:focus .cn{color:#fff}
+
+/* 1.7.5b TV: tudo menor e medido pela largura da tela (cabe ~8 capas por fileira em qualquer TV) */
+body.tv{--nav:6vw;--top:4.6vw}
+body.tv .nav{padding:1.2vw 0;gap:.2vw}
+body.tv .nav .logo{width:3vw;margin-bottom:.8vw;border-radius:.9vw}
+body.tv .nav-it{width:5vw;padding:.55vw .2vw;gap:.3vw;font-size:.78vw;border-radius:.9vw}
+body.tv .nav-it .ic{font-size:1.55vw}
+body.tv .nav-it.on::before{left:-.5vw;top:.8vw;bottom:.8vw;width:.22vw}
+body.tv .nav .quem .av.sm{width:2.3vw;font-size:1vw;border-radius:.7vw}
+body.tv .topbar{padding:0 1.8vw;gap:1vw}
+body.tv #clock{font-size:1.25vw}
+body.tv .teste-falta{font-size:.9vw}
+body.tv .view{padding-top:calc(var(--top) + .2vw);padding-bottom:2vw}
+body.tv .hero{margin:0 1.8vw 1.6vw;max-height:calc(var(--vh,1vh)*38);border-radius:1.3vw}
+body.tv .slide .cap{padding:1.6vw 2.2vw;max-width:38vw}
+body.tv .slide .kicker{font-size:.7vw}
+body.tv .slide h1{font-size:2.4vw;margin:.4vw 0 .5vw}
+body.tv .slide p{font-size:.85vw;margin-bottom:.9vw}
+body.tv .slide .btn,body.tv .dest .btn{padding:.55vw 1.2vw;font-size:.85vw;border-radius:.7vw;gap:.5vw}
+body.tv .slide .poster{height:80%}
+body.tv .hero .dots{right:1.2vw;bottom:.8vw}
+body.tv .row{margin:0 0 1.2vw}
+body.tv .row h2{margin:0 1.8vw .5vw;font-size:1.15vw}
+body.tv .row h2 .pasta{gap:.7vw;padding:.2vw .5vw;margin:-.2vw -.5vw;border-radius:.6vw}
+body.tv .row h2 .pasta .mais{font-size:.75vw}
+body.tv .rail{gap:.75vw;padding:.45vw 1.8vw .7vw;scroll-padding:0 1.8vw}
+body.tv .rail .poster-card{width:10.2vw}
+body.tv .poster-card{border-radius:.8vw}
+body.tv .poster-card .meta{padding:1.4vw .5vw .5vw}
+body.tv .poster-card .t{font-size:.78vw}
+body.tv .poster-card .s{font-size:.65vw}
+body.tv .badge{font-size:.55vw;padding:.2vw .4vw;border-radius:.35vw}
+body.tv .b-new{top:.4vw;left:.4vw}
+body.tv .rail .wide-card{width:17.6vw}
+body.tv .wide-card{border-radius:.8vw}
+body.tv .wide-card .meta{padding:.45vw .6vw}
+body.tv .wide-card .t{font-size:.8vw}
+body.tv .wide-card .s{font-size:.66vw}
+body.tv .wide-card .play{width:1.9vw;height:1.9vw;font-size:.8vw;right:.5vw;top:.5vw}
+body.tv .canal-card{width:8.6vw;border-radius:.8vw}
+body.tv .canal-card .cimg{border-radius:.8vw}
+body.tv .canal-card .cn{font-size:.72vw;margin-top:.35vw}
+body.tv .cat-head{padding:0 1.8vw .7vw;gap:.8vw}
+body.tv .cat-head h1{font-size:1.75vw}
+body.tv .abas{gap:.5vw;margin-left:1.2vw}
+body.tv .aba{padding:.35vw .9vw;font-size:.75vw}
+body.tv .sel{font-size:.75vw;padding:.35vw .7vw}
+body.tv .chips{gap:.45vw;padding:.3vw 1.8vw .8vw}
+body.tv .chip{padding:.35vw .8vw;font-size:.72vw}
+body.tv .grid{grid-template-columns:repeat(auto-fill,minmax(10.2vw,1fr));gap:.75vw;padding:.3vw 1.8vw 1.2vw}
+body.tv .dest{margin:0 1.8vw 1.3vw;height:calc(var(--vh,1vh)*26);border-radius:1.3vw}
+body.tv .dest .slide h1{font-size:2vw}
+body.tv .dest .slide .cap{padding:1.2vw 2.2vw}
+body.tv .dest .dmeta{font-size:.8vw;margin-bottom:.8vw}
+body.tv .atalho{width:12vw;height:6.8vw;font-size:.95vw;border-radius:.8vw;gap:.5vw}
+body.tv .atalho .ic{font-size:1.9vw}
+body.tv .atalhos{gap:.8vw;padding:.4vw 1.8vw .8vw}
+body.tv .fx:focus-visible,body.tv .fx.kfocus{box-shadow:0 0 0 .2vw var(--c1),0 0 1.4vw #22d3ff66}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
@@ -659,6 +724,18 @@ body.mobile .dest .slide .cap .btn{width:auto;padding:10px 16px;font-size:14px}
 .velho .dest .d-btns>*{margin:0 14px 14px 0}
 .velho .atalhos>*{margin:0 16px 16px 0}
 .velho .atalho>*+*{margin-top:10px}
+.velho body.tv .nav>*+*{margin-left:.2vw}
+.velho body.tv .nav-it>*+*{margin-left:.3vw}
+.velho body.tv .topbar>*+*{margin-left:1vw}
+.velho body.tv .slide .btn>*+*{margin-left:.5vw}
+.velho body.tv .dest .btn>*+*{margin-left:.5vw}
+.velho body.tv .row h2 .pasta>*+*{margin-left:.7vw}
+.velho body.tv .rail>*+*{margin-left:.75vw}
+.velho body.tv .cat-head>*+*{margin-left:.8vw}
+.velho body.tv .abas>*+*{margin-left:.5vw}
+.velho body.tv .chips>*+*{margin-left:.45vw}
+.velho body.tv .atalho>*+*{margin-left:.5vw}
+.velho body.tv .atalhos>*+*{margin-left:.8vw}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}
