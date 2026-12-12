@@ -635,6 +635,33 @@ body.tv .atalho .ic{font-size:1.9vw}
 body.tv .atalhos{gap:.8vw;padding:.4vw 1.8vw .8vw}
 body.tv .fx:focus-visible,body.tv .fx.kfocus{box-shadow:0 0 0 .2vw var(--c1),0 0 1.4vw #22d3ff66}
 
+/* 1.7.7: aba Ao vivo com canal em destaque e fileiras de canais */
+.tvdest{position:relative;display:flex;align-items:center;gap:28px;margin:0 28px 24px;padding:28px 40px;min-height:230px;border-radius:24px;overflow:hidden;background:linear-gradient(110deg,#120a32,#46157a 55%,#14408f)}
+.tvdest .info{flex:1;min-width:0}
+.tvdest .aovivo{display:inline-block;padding:5px 12px;border-radius:8px;background:var(--g);color:#fff;font-weight:900;font-size:13px;letter-spacing:.08em}
+.tvdest h1{margin:10px 0 6px;font-size:52px;font-size:clamp(28px,3.6vw,52px);font-weight:900;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvdest .dmeta{color:#d5daf5;font-weight:600;margin-bottom:16px;min-height:1.2em}
+.tvdest .d-btns{display:flex;gap:14px;flex-wrap:wrap}
+.tvdest .tvdlogo{flex:none;width:30%;max-width:380px;aspect-ratio:16/9;border-radius:22px;background:#f0f2ff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 20px 60px #0008}
+.tvdest .tvdlogo img{max-width:78%;max-height:72%;object-fit:contain}
+#tvFil .canal-card{width:190px}
+body.tv .tvdest{margin:0 1.8vw 1.3vw;padding:1.5vw 2.2vw;min-height:0;height:calc(var(--vh,1vh)*28);gap:1.6vw;border-radius:1.3vw}
+body.tv .tvdest .aovivo{font-size:.7vw;padding:.25vw .6vw;border-radius:.4vw}
+body.tv .tvdest h1{font-size:2.6vw;margin:.5vw 0 .3vw}
+body.tv .tvdest .dmeta{font-size:.9vw;margin-bottom:.9vw}
+body.tv .tvdest .btn{padding:.55vw 1.2vw;font-size:.85vw;border-radius:.7vw;gap:.5vw}
+body.tv .tvdest .tvdlogo{width:auto;height:84%;border-radius:1.1vw}
+body.tv #tvFil .canal-card{width:10.4vw}
+body.tv #tvFil .canal-card .cn{font-size:.8vw}
+body.mobile .tvdest{margin:0 14px 18px;padding:16px;min-height:0;gap:14px;border-radius:18px}
+body.mobile .tvdest h1{font-size:22px}
+body.mobile .tvdest .tvdlogo{width:34%;border-radius:14px}
+body.mobile .tvdest .btn{padding:9px 14px;font-size:14px}
+body.mobile #tvFil .canal-card{width:120px}
+body.tv .tvdest .tvdlogo{height:12vw;width:21.3vw}
+body.tv .canal-card .cimg{height:5.4vw}
+body.tv #tvFil .canal-card .cimg{height:6.5vw}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
@@ -736,6 +763,12 @@ body.tv .fx:focus-visible,body.tv .fx.kfocus{box-shadow:0 0 0 .2vw var(--c1),0 0
 .velho body.tv .chips>*+*{margin-left:.45vw}
 .velho body.tv .atalho>*+*{margin-left:.5vw}
 .velho body.tv .atalhos>*+*{margin-left:.8vw}
+.velho /* 1.7.7: aba Ao vivo com canal em destaque e fileiras de canais */
+.tvdest>*+*{margin-left:28px}
+.velho .tvdest .d-btns>*{margin:0 14px 14px 0}
+.velho body.tv .tvdest>*+*{margin-left:1.6vw}
+.velho body.tv .tvdest .btn>*+*{margin-left:.5vw}
+.velho body.mobile .tvdest>*+*{margin-left:14px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

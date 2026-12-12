@@ -1004,9 +1004,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!S.tv) return;
     const t = e.target, v = $("#view");
     if (!v || !t || !t.closest || !v.contains(t)) return;
-    const row = t.closest("#rows .row, #fileiras .row");
+    const row = t.closest("#rows .row, #fileiras .row, #tvFil .row");
     if (!row) {
-      if (t.closest("#hero, #destCat, .cat-head")) v.scrollTop = 0;
+      if (t.closest("#hero, #destCat, #tvDest, .cat-head")) v.scrollTop = 0;
       return;
     }
     const k = escalaTela() || 1;
@@ -1668,18 +1668,137 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     lista.sort((a, b) => a.k.localeCompare(b.k, "pt-BR", { numeric: true }));
     return d.tv = lista;
   }
+  function gruposTv(todos) {
+    return [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["esportes", "Jogos"], ["24h", "24 horas"], ...GRUPOS_TV.slice(2).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["regionais", "TV aberta de outros estados"]].map(([id, nome]) => ({ id, nome, lista: filtroTv(todos, id) })).filter((g) => g.lista.length);
+  }
   function telaTv(v, params) {
-    v.innerHTML = `<div class="cat-head"><h1>TV</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
+    if (params.modo === "grade") return telaTvGrade(v, params);
+    v.innerHTML = `<div class="cat-head"><h1>Ao vivo</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
+    <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button><button class="btn sec sm fx" id="tvTodos">${ic("tv")} Todos os canais</button></div>
+    <div id="tvDest"></div><div id="tvFil"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div>`;
+    $("#tvUf").onclick = () => escolherUf(() => render());
+    $("#tvTodos").onclick = () => ir("tv", { modo: "grade", g: "" });
+    carregar("live").then((d) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "tv" || S.view.params !== params) return;
+      const todos = canaisTv(d);
+      $("#tvN").textContent = `${todos.length} canais`;
+      const porChave = new Map(todos.map((c) => [c.k, c])), vistos = [], ja = /* @__PURE__ */ new Set();
+      for (const r of semAdulto(recentes().filter((r2) => r2.t === "live"))) {
+        const c = porChave.get(chaveTv(r.nome || ""));
+        if (c && !ja.has(c.k)) {
+          ja.add(c.k);
+          vistos.push(c);
+        }
+      }
+      const linhas = [...vistos.length ? [{ id: "vistos", nome: "Vistos por \xFAltimo", lista: vistos.slice(0, 20) }] : [], ...gruposTv(todos)];
+      if (!linhas.length) {
+        $("#tvFil").innerHTML = '<div class="empty">Nenhum canal encontrado.</div>';
+        return;
+      }
+      const nomeGrupo = new Map(linhas.filter((l) => l.id !== "vistos").map((l) => [l.id, l.nome]));
+      destaqueTv(linhas[0].lista[0], linhas[0], nomeGrupo);
+      const el = $("#tvFil");
+      el.innerHTML = "";
+      let n = 0;
+      const cartao = (c, ri, i) => `<button class="canal-card fx" data-r="${ri}" data-i="${i}"><span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`;
+      const lote = () => {
+        const ini = n, parte = linhas.slice(n, n + 4);
+        n += parte.length;
+        el.insertAdjacentHTML("beforeend", parte.map((l, k) => `<section class="row"><h2>${l.id === "vistos" ? esc(l.nome) : `<button class="pasta fx" data-g="${esc(l.id)}">${esc(l.nome)} <span class="mais">Ver todos (${l.lista.length}) \u203A</span></button>`}</h2>
+        <div class="rail">${l.lista.slice(0, 24).map((c, i) => cartao(c, ini + k, i)).join("")}</div></section>`).join(""));
+        $$(".pasta:not([data-ok])", el).forEach((b) => {
+          b.dataset.ok = 1;
+          b.onclick = () => ir("tv", { modo: "grade", g: b.dataset.g });
+        });
+        $$(".canal-card:not([data-ok])", el).forEach((b) => {
+          b.dataset.ok = 1;
+          const l = linhas[+b.dataset.r], c = l.lista[+b.dataset.i];
+          b.onclick = () => {
+            S.tvLista = l.lista;
+            destaqueTv(c, l, nomeGrupo);
+            c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+          };
+          b.addEventListener("focus", () => destaqueTv(c, l, nomeGrupo));
+        });
+        if (n < linhas.length) {
+          const sen = document.createElement("div");
+          sen.className = "sentinela";
+          el.appendChild(sen);
+          obs.observe(sen);
+        }
+      };
+      const obs = new IntersectionObserver((es) => es.forEach((e) => {
+        if (e.isIntersecting) {
+          obs.unobserve(e.target);
+          e.target.parentNode && e.target.parentNode.removeChild(e.target);
+          lote();
+        }
+      }), { root: $("#view"), rootMargin: "700px" });
+      lote();
+      el.addEventListener("focusin", (e) => {
+        const r = e.target.closest && e.target.closest(".row");
+        if (!r || n >= linhas.length) return;
+        const rows = el.querySelectorAll(".row");
+        if (Array.prototype.indexOf.call(rows, r) < rows.length - 2) return;
+        const sen = el.querySelector(".sentinela");
+        if (sen) {
+          obs.unobserve(sen);
+          sen.parentNode.removeChild(sen);
+        }
+        lote();
+      });
+      setTimeout(() => focoInicial(), 30);
+    }).catch((e) => {
+      $("#tvFil").innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar os canais. ${esc(e.message)}</div>`;
+    });
+  }
+  function destaqueTv(c, linha, nomeGrupo) {
+    const el = $("#tvDest");
+    if (!el || !c) return;
+    S.tvDest = { c, linha };
+    const qs = [...new Set(c.vars.map((x) => x.q).filter((q) => q && q !== "Padr\xE3o"))];
+    const grupo = nomeGrupo.get(c.grupo) || (linha.id !== "vistos" ? linha.nome : "");
+    const meta = [grupo, qs.join(" \xB7 "), c.regioes && c.regioes.length ? `${c.regioes.length + 1} regi\xF5es` : ""].filter(Boolean).join("  \xB7  ");
+    const favTxt = () => favIds().has(chaveItem(c)) ? "\u2605 Nos favoritos" : "\u2606 Favoritar";
+    if (!$("#tdVer")) {
+      el.innerHTML = `<div class="tvdest"><div class="info"><span class="aovivo">AO VIVO</span><h1 id="tdNome"></h1><div class="dmeta" id="tdMeta"></div>
+      <div class="d-btns"><button class="btn grad fx" id="tdVer">${ic("play")} Assistir</button><button class="btn sec fx" id="tdFav"></button></div></div>
+      <div class="tvdlogo"><img id="tdImg" alt=""></div></div>`;
+      ativarIcones(el);
+      $("#tdVer").onclick = () => {
+        const { c: c2, linha: linha2 } = S.tvDest;
+        S.tvLista = linha2.lista;
+        c2.regioes && c2.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c2) : tocarCanal(c2, c2.vars[0].id);
+      };
+      $("#tdFav").onclick = () => {
+        const { c: c2 } = S.tvDest;
+        alternarFav(c2);
+        $("#tdFav").textContent = favIds().has(chaveItem(c2)) ? "\u2605 Nos favoritos" : "\u2606 Favoritar";
+      };
+    }
+    $("#tdNome").textContent = c.nome;
+    $("#tdMeta").textContent = meta;
+    $("#tdFav").textContent = favTxt();
+    const img = $("#tdImg");
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = "icon.png";
+    };
+    img.src = im(c.img || "icon.png");
+  }
+  function telaTvGrade(v, params) {
+    v.innerHTML = `<div class="cat-head"><h1>Ao vivo</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
     <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button><button class="btn sec sm fx" id="tvCats">${ic("tv")} Ver por categoria</button></div>
     <div class="chips" id="tvChips"></div><div class="tvgrid" id="tvGrade"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div>`;
     $("#tvCats").onclick = () => ir("live");
-    $("#tvUf").onclick = () => escolherUf(() => telaTv(v, params));
+    $("#tvUf").onclick = () => escolherUf(() => telaTvGrade(v, params));
     carregar("live").then((d) => {
       var _a;
-      if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "tv" || S.view.params !== params) return;
       const todos = canaisTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
-      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["esportes", "Jogos"], ["24h", "24 horas"], ...GRUPOS_TV.slice(2).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
+      const grupos = [["abertos", "TV aberta"], ["fechada", "TV fechada"], ["esportes", "Jogos"], ["24h", "24 horas"], ...GRUPOS_TV.slice(2).filter(([id]) => id !== "esportes_tv").map(([id, nome]) => [id, nome]), ["regionais", "Outros estados"], ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
       if (params.g === void 0 || !grupos.some((g) => g.id === params.g)) params.g = grupos.some((g) => g.id === "abertos") ? "abertos" : "";
       const principais = ["abertos", "fechada", "esportes"];
       const desenhar = () => {
