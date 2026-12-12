@@ -1032,13 +1032,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const fav = favIds().has(chaveItem(it));
     return `<button class="poster-card fx" data-k="${esc(chaveItem(it))}">
     ${novo ? '<span class="badge b-new">NOVO</span>' : ""}${it.tag ? `<span class="badge b-lang">${esc(it.tag)}</span>` : fav ? `<span class="badge b-fav">\u2605</span>` : ""}
-    <img class="pimg ${it.img ? "" : "ph"}" loading="lazy" src="${im(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <img class="pimg ${it.img ? "" : "ph"}" loading="lazy" decoding="async" src="${im(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <div class="meta"><div class="t">${esc(it.nome)}</div><div class="s">${it.nota ? `<span class="stars">\u2605 ${(+it.nota).toFixed(1).replace(".0", "")}</span>` : ""}<span>${it.t === "series" ? "S\xE9rie" : it.t === "vod" ? "Filme" : "Canal"}</span></div></div>${extra}</button>`;
   }
   function cartaoLargo(c) {
     const pct = c.dur ? Math.min(100, Math.round(c.pos / c.dur * 100)) : 0;
     return `<button class="wide-card fx" data-prog="${esc(c.chave)}">
-    <img class="wimg ${c.meta.t === "live" ? "contain" : ""} ${c.meta.img ? "" : "ph"}" loading="lazy" src="${im(c.meta.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    <img class="wimg ${c.meta.t === "live" ? "contain" : ""} ${c.meta.img ? "" : "ph"}" loading="lazy" decoding="async" src="${im(c.meta.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <span class="play">${ic("play")}</span>
     <div class="meta"><div class="t">${esc(c.meta.nome)}</div><div class="s">${c.meta.sub ? esc(c.meta.sub) + " \xB7 " : ""}${c.dur ? "faltam " + fmtTempo(c.dur - c.pos) : ""}</div></div>
     ${pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ""}</button>`;
@@ -1147,8 +1147,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     S.heroI = 0;
     if ($("#heroDots")) $("#heroDots").onclick = () => heroIr(1, false);
     if (slides.length > 1) S.heroT = setInterval(() => {
+      if ($("#player").classList.contains("on")) return;
       if ($("#hero") && !$("#hero").contains(document.activeElement)) heroIr(1, false);
-    }, 7e3);
+    }, S.tv ? 12e3 : 7e3);
   }
   function carregarSlide(s) {
     $$("[data-bg]", s).forEach((b) => {
@@ -1209,7 +1210,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const top = S.data.vod ? S.data.vod.top || (S.data.vod.top = S.data.vod.itens.filter((i) => !i.adulto && i.nota >= 7 && i.img).sort((a, b) => b.nota - a.nota).slice(0, 24)) : [];
     const fileira = (titulo, itens, sub = "") => itens && itens.length ? `<section class="row"><h2>${titulo}${sub ? ` <small>${sub}</small>` : ""}</h2><div class="rail">${itens.map((i) => cartaoPoster(i)).join("")}</div></section>` : "";
     const carregando = (t) => `<section class="row"><h2>${t}</h2><div class="rail">${Array.from({ length: 8 }, () => '<div class="poster-card sk" style="height:300px"></div>').join("")}</div></section>`;
-    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="canal-card fx" data-live="${esc(c.id)}"><span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : leve ? "" : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : leve ? "" : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
+    el.innerHTML = (cont.length ? `<section class="row"><h2>Continuar assistindo</h2><div class="rail">${cont.map(cartaoLargo).join("")}</div></section>` : "") + (recCanais.length ? `<section class="row"><h2>Canais que voc\xEA viu</h2><div class="rail">${recCanais.map((c) => `<button class="canal-card fx" data-live="${esc(c.id)}"><span class="cimg"><img loading="lazy" decoding="async" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`).join("")}</div></section>` : "") + (vod ? fileira("Filmes adicionados recentemente", vod) : leve ? "" : carregando("Filmes adicionados recentemente")) + (ser ? fileira("S\xE9ries com epis\xF3dios novos", ser) : leve ? "" : carregando("S\xE9ries com epis\xF3dios novos")) + fileira("Bem avaliados", top, "nota 7 ou mais") + fileira("Seus favoritos", fs);
     if (!el.innerHTML.trim()) el.innerHTML = `<section class="row"><h2>Comece por aqui</h2><div class="atalhos">${[["tv", "tv", "Ao vivo"], ["vod", "film", "Filmes"], ["series", "series", "S\xE9ries"]].map(([g, i, n]) => `<button class="atalho fx" data-go="${g}">${ic(i)}<span>${n}</span></button>`).join("")}</div></section>`;
     $$(".atalho", el).forEach((b) => b.onclick = () => ir(b.dataset.go, {}, true));
     ativarIcones(el);
@@ -1451,7 +1452,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       return;
     }
     let n = 0;
-    const tpl = (c) => `<button class="ch fx" data-id="${esc(c.id)}"><img loading="lazy" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
+    const tpl = (c) => `<button class="ch fx" data-id="${esc(c.id)}"><img loading="lazy" decoding="async" src="${im(c.img)}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt="">
     <div><div class="nm">${esc(c.nome)}</div><div class="qs">${c.vars.map((x) => `<span class="q ${x.q.startsWith("4K") ? "k4" : x.q.startsWith("FHD") ? "fhd" : ""}">${esc(x.q)}</span>`).join("")}</div></div></button>`;
     const mais = () => {
       const parte = lista.slice(n, n + 80);
@@ -1715,7 +1716,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const el = $("#tvFil");
       el.innerHTML = "";
       let n = 0;
-      const cartao = (c, ri, i, num2) => `<button class="canal-card fx" data-r="${ri}" data-i="${i}">${num2 ? `<span class="cnum">${numCanal(i)}</span>` : ""}<span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`;
+      const cartao = (c, ri, i, num2) => `<button class="canal-card fx" data-r="${ri}" data-i="${i}">${num2 ? `<span class="cnum">${numCanal(i)}</span>` : ""}<span class="cimg"><img loading="lazy" decoding="async" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`;
       const pastaAdulta = (l) => `<button class="canal-card pasta-18 fx" data-adultos="1"><span class="cimg">${ic("lock")}</span><span class="cn">Abrir com PIN (${l.lista.length})</span></button>`;
       const lote = () => {
         const ini = n, parte = linhas.slice(n, n + 4);
@@ -1892,7 +1893,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const porK = new Map(lista.map((c) => [c.k || c.id, c]));
     S.tvLista = lista;
     let n = 0;
-    const tpl = (c, i) => `<button class="tvc fx" data-k="${esc(c.k || c.id)}"><span class="cnum">${numCanal(i)}</span><span class="tvlogo"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
+    const tpl = (c, i) => `<button class="tvc fx" data-k="${esc(c.k || c.id)}"><span class="cnum">${numCanal(i)}</span><span class="tvlogo"><img loading="lazy" decoding="async" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""></span>
     <span class="tvnm">${esc(c.nome)}</span>${c.vars[0].q !== "Padr\xE3o" ? `<span class="q ${c.vars[0].q.startsWith("4K") ? "k4" : c.vars[0].q.startsWith("FHD") ? "fhd" : ""}">${esc(c.vars[0].q)}</span>` : ""}</button>`;
     const mais = () => {
       const ini = n, parte = lista.slice(n, n + 90);

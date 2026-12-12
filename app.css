@@ -669,6 +669,10 @@ body.tv #tvFil .canal-card .cimg{height:6.5vw}
 .pasta-18 .cimg{font-size:34px;color:#ffd23f;background:#1a1440}
 body.tv .cnum{font-size:.65vw;top:.3vw;left:.4vw;padding:.1vw .35vw;border-radius:.3vw}
 body.tv .pasta-18 .cimg{font-size:2vw}
+/* TV mais leve (1.7.8): sem filtros de cor nas capas e sem bolhas desfocadas; as imagens decodificam fora da navegação */
+body.leve .wide-card .wimg{filter:none}
+body.leve img.ph{filter:none}
+body.leve .bg-orbs i{filter:none}
 
 /* TV antiga */
 .velho /* botões */
