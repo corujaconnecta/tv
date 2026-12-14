@@ -204,7 +204,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const x = tmdb(u, "w342");
     return esc(IMG_BASE && /^https?:\/\//.test(x) ? IMG_BASE + encodeURIComponent(x) : x);
   };
-  const fundoUrl = (u) => tmdb(u, S.tv ? "w1280" : "w780");
+  const fundoUrl = (u) => tmdb(u, "w780");
   const versaoApp = () => N && N.version ? N.version() : C.VERSAO;
   const fmtTempo = (ms) => {
     const s = Math.floor(ms / 1e3), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
@@ -1114,7 +1114,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const bs = [...pessoal ? [pessoal] : [], ...lista.filter((b) => b.publico !== "todos"), ...lista.filter((b) => b.publico === "todos")].filter((b) => b.tipo === "texto" || b.imagem_url).map((b) => ({ banner: b }));
     const rec = (((_b = S.data.vod) == null ? void 0 : _b.novos) || []).slice(0, 4);
     const recS = (((_c = S.data.series) == null ? void 0 : _c.novos) || []).slice(0, 2);
-    const slides = [...bs, ...[...rec, ...recS].slice(0, Math.max(2, 8 - bs.length)).map((i) => ({ it: i }))];
+    const slides = [...bs, ...[...rec, ...recS].slice(0, Math.max(2, (S.tv ? 5 : 8) - bs.length)).map((i) => ({ it: i }))];
     S.heroSlides = slides;
     if (!slides.length) {
       el.innerHTML = `<div class="slide on"><div class="bgimg blur" style="background-image:url(icon.png)"></div><div class="cap"><div class="kicker">Bem-vindo</div><h1>Coruja Connecta</h1><p>TV ao vivo, filmes e s\xE9ries em um s\xF3 lugar.</p></div></div>`;
@@ -1230,6 +1230,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     return Object.entries(prog()).map(([chave, p]) => __spreadValues({ chave }, p)).filter((p) => p.meta && p.pos > 6e4 && (!p.dur || p.pos < p.dur * 0.94) && !progAdulto(p)).sort((a, b) => b.ts - a.ts).slice(0, 20);
   }
   function recomendados() {
+    return lembrar("rec", calcRecomendados);
+  }
+  function calcRecomendados() {
     const sementes = [], vistos = /* @__PURE__ */ new Set();
     const add = (t, id, peso) => {
       if (!id || !S.data[t]) return;
@@ -3232,6 +3235,23 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!a) return 0;
     const dias = (Date.now() - a[1]) / 864e5;
     return a[0] * Math.pow(0.5, dias / 30);
+  }
+  function lembrar(nome, fn2) {
+    const u = store.get("uso", {}), r = recentes(), chave = [
+      S.perfil && S.perfil.id,
+      Object.keys(u).length,
+      r.length,
+      r[0] && chaveItem(r[0]),
+      Object.keys(prog()).length,
+      S.data.vod && S.data.vod.itens.length,
+      S.data.series && S.data.series.itens.length
+    ].join("|");
+    S.lembra = S.lembra || {};
+    const c = S.lembra[nome];
+    if (c && c.k === chave) return c.v;
+    const v = fn2();
+    S.lembra[nome] = { k: chave, v };
+    return v;
   }
   function maisVistosPrimeiro(lista) {
     if (!Object.keys(store.get("uso", {})).length) return lista;
