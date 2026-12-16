@@ -2896,9 +2896,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     };
     const tentativas = [];
     if (/\.m3u8($|\?)/.test(url)) {
-      if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, viaApp(url)));
-      tentativas.push(() => viaNativo(v, viaApp(url)));
-      if (aoVivo) tentativas.push(() => viaTs(v, viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1"))));
+      const ts = () => viaTs(v, viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1")));
+      if (aoVivo && S.soTs) tentativas.push(ts);
+      if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, viaApp(url)).catch((e) => {
+        if (aoVivo && e && e.lista) S.soTs = true;
+        throw e;
+      }));
+      if (!(aoVivo && S.soTs)) tentativas.push(() => viaNativo(v, viaApp(url)));
+      if (aoVivo && !S.soTs) tentativas.push(ts);
     } else tentativas.push(() => viaNativo(v, viaApp(url)));
     let n = 0;
     const proxima = () => {
@@ -3101,6 +3106,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       let tentou = 0;
       h.on(Hls.Events.ERROR, (_, d) => {
         if (!d.fatal) return;
+        if (/manifest/i.test(d.details || "")) {
+          h.destroy();
+          S.hls = null;
+          const e = new Error(d.details);
+          e.lista = true;
+          return erro(e);
+        }
         if (tentou < 3 && d.type === Hls.ErrorTypes.MEDIA_ERROR) {
           tentou++;
           return h.recoverMediaError();
@@ -3122,13 +3134,18 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!window.mpegts.isSupported()) throw new Error("sem mpegts");
     return new Promise((ok, erro) => {
       const pl = S.ts = mpegts.createPlayer({ type: "mpegts", isLive: true, url }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
-      pl.on(mpegts.Events.ERROR, () => {
+      pl.on(mpegts.Events.MEDIA_INFO, (mi) => console.log("MPEGTS_INFO video=" + (mi && mi.videoCodec) + " audio=" + (mi && mi.audioCodec) + " " + (mi && mi.width) + "x" + (mi && mi.height)));
+      pl.on(mpegts.Events.ERROR, (t, d, info) => {
+        console.log("MPEGTS_ERRO " + t + " " + d + " " + JSON.stringify(info || {}).slice(0, 160));
         pl.destroy();
         S.ts = null;
         erro();
       });
       pl.attachMediaElement(v);
       pl.load();
+      setTimeout(() => {
+        if (S.ts === pl && v.currentTime < 0.5) console.log("MPEGTS_PARADO ready=" + v.readyState + " net=" + v.networkState + " err=" + (v.error && v.error.code) + " buf=" + (v.buffered.length ? v.buffered.end(0).toFixed(1) : 0) + " " + JSON.stringify(pl.statisticsInfo || {}).slice(0, 160));
+      }, 12e3);
       Promise.resolve(pl.play()).then(ok).catch(() => ok());
     });
   }
