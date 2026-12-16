@@ -2824,6 +2824,22 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     } catch (e) {
     }
   }
+  let diagPlayerN = 0;
+  function diagWeb(o, aoVivo, d) {
+    window.__diagPlayer && window.__diagPlayer({ o, d: d || "", tipo: aoVivo ? "canal" : "filme/serie", ts: !!S.soTs, onde: N ? "windows" : "media-station", modelo: navigator.userAgent.slice(0, 120) });
+  }
+  window.__diagPlayer = (d) => {
+    try {
+      if (diagPlayerN++ > 20) return;
+      fetch(`${C.SUPABASE_URL}/rest/v1/tv_diag`, {
+        method: "POST",
+        headers: { apikey: C.SUPABASE_KEY, Authorization: "Bearer " + C.SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ dados: __spreadValues({ motivo: d.onde ? d.onde + "-player" : "apk-player", versao: versaoApp(), cod: store.get("tvcod", "") || S.codigo || store.get("codigo", "") || "" }, d) })
+      }).catch(() => {
+      });
+    } catch (e) {
+    }
+  };
   if (WEB) {
     const diag = (motivo) => {
       try {
@@ -2891,27 +2907,64 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       setTimeout(() => toast(N ? "Para sair do canal ou filme, aperte Esc ou clique em \u2190 Voltar" : "Para sair do canal ou filme, aperte VOLTAR no controle", 4e3), 1500);
     }
     limparPlayerWeb();
-    v.onloadedmetadata = () => {
-      if (inicio) v.currentTime = inicio / 1e3;
+    const comecar = () => {
+      v.onloadedmetadata = () => {
+        if (inicio) v.currentTime = inicio / 1e3;
+      };
+      const tentativas = [];
+      if (/\.m3u8($|\?)/.test(url)) {
+        const ts = () => viaTs(v, viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1")));
+        if (aoVivo && S.soTs) tentativas.push(ts);
+        if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, viaApp(url)).catch((e) => {
+          if (aoVivo && e && e.lista) S.soTs = true;
+          throw e;
+        }));
+        if (!(aoVivo && S.soTs)) tentativas.push(() => viaNativo(v, viaApp(url)));
+        if (aoVivo && !S.soTs) tentativas.push(ts);
+      } else tentativas.push(() => viaNativo(v, viaApp(url)));
+      let n = 0;
+      const proxima = () => {
+        if (n >= tentativas.length) {
+          diagWeb("erro", aoVivo);
+          toast(aoVivo ? "Este canal n\xE3o abriu agora. Tente outro canal ou volte mais tarde." : "Este conte\xFAdo n\xE3o abriu agora. Tente outra qualidade ou volte mais tarde.", 4e3);
+          return setTimeout(() => {
+            if ($("#player").classList.contains("on") && v.currentTime < 0.5) fecharPlayerWeb();
+          }, 3500);
+        }
+        tentativas[n++]().catch(proxima);
+      };
+      S.webFalhou = proxima;
+      proxima();
     };
-    const tentativas = [];
-    if (/\.m3u8($|\?)/.test(url)) {
-      const ts = () => viaTs(v, viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1")));
-      if (aoVivo && S.soTs) tentativas.push(ts);
-      if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, viaApp(url)).catch((e) => {
-        if (aoVivo && e && e.lista) S.soTs = true;
-        throw e;
-      }));
-      if (!(aoVivo && S.soTs)) tentativas.push(() => viaNativo(v, viaApp(url)));
-      if (aoVivo && !S.soTs) tentativas.push(ts);
-    } else tentativas.push(() => viaNativo(v, viaApp(url)));
-    let n = 0;
-    const proxima = () => {
-      if (n >= tentativas.length) return toast("N\xE3o foi poss\xEDvel abrir este conte\xFAdo. Tente outro canal ou rota.");
-      tentativas[n++]().catch(proxima);
-    };
-    S.webFalhou = proxima;
-    proxima();
+    comecar();
+    let ultimo = -1, paradoDesde = Date.now(), religou = 0;
+    clearInterval(S.vigiaT);
+    S.vigiaT = setInterval(() => {
+      if (!$("#player").classList.contains("on")) return clearInterval(S.vigiaT);
+      if (v.paused && v.currentTime > 0.5) {
+        paradoDesde = Date.now();
+        return;
+      }
+      if (v.currentTime !== ultimo) {
+        ultimo = v.currentTime;
+        paradoDesde = Date.now();
+        return;
+      }
+      if (Date.now() - paradoDesde < 2e4) return;
+      paradoDesde = Date.now();
+      diagWeb("travado", aoVivo, (v.currentTime > 0.5 ? "parou no meio" : "nunca come\xE7ou") + " religou=" + religou);
+      if (aoVivo && religou < 3) {
+        religou++;
+        limparPlayerWeb();
+        comecar();
+      } else if (!aoVivo && religou < 1) {
+        religou++;
+        const pos = v.currentTime;
+        limparPlayerWeb();
+        if (pos > 1) inicio = Math.floor(pos * 1e3);
+        comecar();
+      } else toast("A conex\xE3o est\xE1 lenta. Se n\xE3o voltar, tente outra qualidade.", 4e3);
+    }, 5e3);
     setTimeout(() => $("#player .player-back").focus(), 50);
   }
   const AJUSTES_VIDEO = [["contain", "Normal"], ["cover", "Preencher a tela"], ["fill", "Esticar"]];
@@ -3176,6 +3229,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (!$("#player").classList.contains("on")) return;
     if (S.webChave && v.duration) window.__progresso(S.webChave, Math.floor(v.currentTime * 1e3), Math.floor(v.duration * 1e3));
     limparPlayerWeb();
+    clearInterval(S.vigiaT);
     $("#player").classList.remove("on", "ctl");
     clearTimeout(S.barT);
     focoInicial();
