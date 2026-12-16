@@ -2956,13 +2956,17 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       if (aoVivo && religou < 3) {
         religou++;
         limparPlayerWeb();
-        comecar();
+        setTimeout(() => {
+          if ($("#player").classList.contains("on")) comecar();
+        }, 3e3);
       } else if (!aoVivo && religou < 1) {
         religou++;
         const pos = v.currentTime;
         limparPlayerWeb();
         if (pos > 1) inicio = Math.floor(pos * 1e3);
-        comecar();
+        setTimeout(() => {
+          if ($("#player").classList.contains("on")) comecar();
+        }, 3e3);
       } else toast("A conex\xE3o est\xE1 lenta. Se n\xE3o voltar, tente outra qualidade.", 4e3);
     }, 5e3);
     setTimeout(() => $("#player .player-back").focus(), 50);
@@ -3183,6 +3187,16 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     });
   }
   async function viaTs(v, url) {
+    for (let i = 0; ; i++) {
+      try {
+        return await viaTs1(v, url);
+      } catch (e) {
+        if (!(e && e.ocupado) || i >= 2 || !$("#player").classList.contains("on")) throw e;
+        await new Promise((r) => setTimeout(r, 3e3));
+      }
+    }
+  }
+  async function viaTs1(v, url) {
     await carregarLib("mpegts", "lib/mpegts.js");
     if (!window.mpegts.isSupported()) throw new Error("sem mpegts");
     return new Promise((ok, erro) => {
@@ -3192,7 +3206,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         console.log("MPEGTS_ERRO " + t + " " + d + " " + JSON.stringify(info || {}).slice(0, 160));
         pl.destroy();
         S.ts = null;
-        erro();
+        const e = new Error(d);
+        e.ocupado = !!(info && (info.code === 503 || info.code === 429));
+        erro(e);
       });
       pl.attachMediaElement(v);
       pl.load();
@@ -3223,6 +3239,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     v.pause();
     v.removeAttribute("src");
     v.load();
+    if (N && N.pararVideo) N.pararVideo();
   }
   function fecharPlayerWeb() {
     const v = $("#video");
