@@ -814,6 +814,7 @@ body.clara[data-design="estudio"] .tvdest{background:linear-gradient(110deg,#0a8
 body.clara[data-design="estudio"] .tvdest .dmeta{color:#ffffffd9}
 body.clara[data-design="estudio"] .tvdest .btn.sec{background:#ffffff26;border-color:#ffffff55;color:#fff}
 body.clara[data-design="estudio"] .tvdest .btn.grad{background:#fff;color:#0f1222;box-shadow:0 8px 20px #0f122233}
+body.clara img[src="icon.png"]{content:url(icon-clara.png)}
 
 /* TV antiga */
 .velho /* botões */

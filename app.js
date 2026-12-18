@@ -727,7 +727,12 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       document.body.dataset.design = "estudio";
       window.__design = d;
     }
-    if (d === "clara") document.body.classList.add("clara", "leve");
+    if (d === "clara") {
+      document.body.classList.add("clara", "leve");
+      document.querySelectorAll('img[src="icon.png"]').forEach((i) => {
+        i.src = "icon-clara.png";
+      });
+    }
   } catch (e) {
   }
   let qrTimer = null;
@@ -3295,6 +3300,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (N && N.pararVideo) N.pararVideo();
   }
   function fecharPlayerWeb() {
+    clearTimeout(S.usoT);
     const v = $("#video");
     if (!$("#player").classList.contains("on")) return;
     if (S.webChave && v.duration) window.__progresso(S.webChave, Math.floor(v.currentTime * 1e3), Math.floor(v.duration * 1e3));
@@ -3360,7 +3366,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (itemAdulto(tipoDe(it), it)) return;
     const k = chaveItem(it);
     store.set("recentes", [resumo(it), ...recentes().filter((x) => chaveItem(x) !== k)].slice(0, 60));
+    clearTimeout(S.usoT);
     if (!zapeando) contarUso(it);
+    else S.usoT = setTimeout(() => contarUso(it), 9e4);
   }
   const chaveUso = (it) => it.t === "live" || tipoDe(it) === "live" ? "live:" + chaveTv(it.nome || "") : chaveItem(it);
   function contarUso(it) {
@@ -3395,10 +3403,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     return v;
   }
   function maisVistosPrimeiro(lista) {
-    if (!Object.keys(store.get("uso", {})).length) return lista;
+    const rec = /* @__PURE__ */ new Map();
+    recentes().forEach((r, i) => {
+      const k = chaveUso(r);
+      if (!rec.has(k)) rec.set(k, 0.6 / (1 + i));
+    });
+    if (!Object.keys(store.get("uso", {})).length && !rec.size) return lista;
     const pts = /* @__PURE__ */ new Map();
     lista.forEach((i) => {
-      const p = pontosUso(i);
+      const p = pontosUso(i) + (rec.get(chaveUso(i)) || 0);
       if (p > 0.05) pts.set(i, p);
     });
     if (!pts.size) return lista;
