@@ -723,9 +723,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   aplicarTema(store.get("tema", "neon"));
   try {
     const d = new URLSearchParams(location.search).get("d") || window.DESIGN || "";
-    if (d === "estudio" || d === "clara") {
+    if (d === "estudio" || d === "clara" || d === "momentos") {
       document.body.dataset.design = "estudio";
       window.__design = d;
+    }
+    if (d === "momentos") {
+      document.body.classList.add("momentos", "leve");
+      document.querySelectorAll('img[src="icon.png"]').forEach((i) => {
+        i.src = "icon-clara.png";
+      });
     }
     if (d === "clara") {
       document.body.classList.add("clara", "leve");
@@ -968,7 +974,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const itens = S.portal ? MENU.filter((m) => m[0] === "conta") : mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU.filter((m) => m[0] !== "conta");
     document.body.classList.toggle("portal", !!S.portal);
     const pf = S.perfil || { nome: "", cor: "azul" };
-    $("#nav").innerHTML = `<img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : n}</span></button>`).join("") + `<button class="quem fx" id="navQuem" title="Trocar perfil">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button>`;
+    $("#nav").innerHTML = `<img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : id === "home" && document.body.classList.contains("momentos") ? "Momentos" : n}</span></button>`).join("") + `<button class="quem fx" id="navQuem" title="Trocar perfil">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button>`;
     $$("#nav .nav-it").forEach((b) => {
       b.onclick = () => ir(b.dataset.go, {}, true);
       b.addEventListener("focus", () => {
@@ -1042,13 +1048,162 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     S.detEps = null;
     lembrarTela();
     document.body.classList.remove("menu-largo");
-    $$("#nav .nav-it").forEach((b) => b.classList.toggle("on", b.dataset.go === view || view === "live" && b.dataset.go === "tv" && document.body.classList.contains("mobile") || view === "detalhe" && b.dataset.go === params.t));
+    $$("#nav .nav-it").forEach((b) => b.classList.toggle("on", b.dataset.go === view || view === "live" && b.dataset.go === "tv" && document.body.classList.contains("mobile") || view === "detalhe" && b.dataset.go === params.t || view === "momento" && b.dataset.go === "home"));
     const v = $("#view");
     v.scrollTop = 0;
     v.innerHTML = "";
-    ({ home: telaHome, tv: telaTv, live: telaLive, vod: telaCatalogo, series: telaCatalogo, fav: telaFav, rec: telaRec, config: telaConfig, conta: telaConta, detalhe: telaDetalhe, busca: telaBusca })[view](v, params);
+    ({ home: document.body.classList.contains("momentos") ? telaMomentos : telaHome, momento: telaMomento, tv: telaTv, live: telaLive, vod: telaCatalogo, series: telaCatalogo, fav: telaFav, rec: telaRec, config: telaConfig, conta: telaConta, detalhe: telaDetalhe, busca: telaBusca })[view](v, params);
     ativarIcones(v);
     setTimeout(() => focoInicial(), 60);
+  }
+  const MOMENTOS = [
+    { id: "rir", nome: "Quero rir", cor: "#ffcf3f", vod: /COMEDIA|HUMOR|STAND ?UP|SITCOM|PARODIA/, live: /COMEDY|HUMOR|COMEDIA/, dica: "Com\xE9dias, s\xE9ries leves e canais de humor" },
+    { id: "adr", nome: "Quero adrenalina", cor: "#ff6b6b", vod: /ACAO|AVENTURA|SUSPENSE|THRILLER|POLICIAL|CRIME|GUERRA|TERROR|HORROR|FICCAO/, live: /AXN|TNT(?! ?SPORTS)|SPACE|WARNER|UNIVERSAL|MEGAPIX|TELECINE ACTION|STUDIO UNIVERSAL/, dica: "A\xE7\xE3o, suspense e aventura" },
+    { id: "kids", nome: "Com as crian\xE7as", cor: "#7cf0b0", kids: true, dica: "Desenhos, filmes e canais infantis" },
+    { id: "esp", nome: "Futebol e esportes", cor: "#5ec8ff", pastaTv: "jogos", vod: /ESPORTE|FUTEBOL|LUTA|UFC/, dica: "Os canais de jogos, do jeito que voc\xEA mais assiste" },
+    { id: "novo", nome: "Acabou de chegar", cor: "#c9a8ff", novos: true, dica: "Os filmes e s\xE9ries mais novos do cat\xE1logo" },
+    { id: "mar", nome: "Maratonar", cor: "#ff9fd0", series: true, dica: "S\xE9ries para ver epis\xF3dio atr\xE1s de epis\xF3dio" }
+  ];
+  const catNome = (c) => semAcento(c.nome).toUpperCase();
+  function itensMomento(m, vod, series, live) {
+    const de = (d, re) => {
+      if (!d) return [];
+      const ok = new Set(d.cats.filter((c) => !c.adulto && re.test(catNome(c))).map((c) => c.id));
+      return d.itens.filter((i) => !i.adulto && i.cats.some((c) => ok.has(c)));
+    };
+    let filmes = [], seriesL = [], canais = [];
+    if (m.kids) {
+      const okK = (d) => d ? new Set(d.cats.filter((c) => !c.adulto && !BLOQ_KIDS.test(c.nome) && KIDS_CAT_VOD.test(catNome(c)) && !NAO_KIDS_CAT.test(catNome(c))).map((c) => c.id)) : /* @__PURE__ */ new Set();
+      const kv = okK(vod), ks = okK(series);
+      filmes = vod ? vod.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && i.cats.some((c) => kv.has(c))) : [];
+      seriesL = series ? series.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && i.cats.some((c) => ks.has(c))) : [];
+      canais = live ? live.filter((c) => KIDS_CANAL.test(c.k) && !NAO_KIDS_CANAL.test(c.k)) : [];
+    } else if (m.novos) {
+      filmes = vod ? vod.itens.filter((i) => !i.adulto).slice(0, 120) : [];
+      seriesL = series ? series.itens.filter((i) => !i.adulto).slice(0, 120) : [];
+    } else if (m.series) {
+      seriesL = series ? series.itens.filter((i) => !i.adulto) : [];
+    } else {
+      filmes = m.vod ? de(vod, m.vod) : [];
+      seriesL = m.vod ? de(series, m.vod) : [];
+      canais = live ? live.filter((c) => m.pastaTv && pastaTv(c) === m.pastaTv || m.live && m.live.test(c.k)) : [];
+    }
+    if (vod && filmes.length) filmes = gostoPrimeiro(vod, filmes);
+    if (series && seriesL.length) seriesL = gostoPrimeiro(series, seriesL);
+    return { filmes, series: seriesL, canais: maisVistosPrimeiro(canais) };
+  }
+  async function dadosMomentos() {
+    const [vod, series, live] = await Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null), carregar("live").catch(() => null)]);
+    return { vod, series, live: live ? canaisTv(live) : [] };
+  }
+  function saudacao() {
+    const h = (/* @__PURE__ */ new Date()).getHours();
+    return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  }
+  function telaMomentos(v) {
+    const nome = S.perfil && S.perfil.nome || "";
+    v.innerHTML = `<div class="mo-home">
+    <div class="mo-oi">${saudacao()}${nome ? `, <b>${esc(nome)}</b>` : ""}</div>
+    <div class="mo-cab"><h1>O que voc\xEA<br>quer <em>agora?</em></h1><button class="mo-sorte fx" id="moSorte"><span class="mo-dado"><i></i><i></i><i></i><i></i></span>Surpreenda-me</button></div>
+    <div class="mo-cards">${MOMENTOS.map((m, i) => `<button class="mo-card fx" data-m="${m.id}" style="--c:${m.cor}"><span class="mo-n" id="moN${i}">&nbsp;</span><span class="mo-w">${esc(m.nome)}</span></button>`).join("")}</div>
+    <div class="mo-faixa"><span class="mo-ft"><i></i>Agora na TV</span><div class="mo-chs" id="moChs"><span class="mut">Carregando canais\u2026</span></div></div></div>`;
+    $$(".mo-card", v).forEach((b) => b.onclick = () => ir("momento", { m: b.dataset.m }));
+    $("#moSorte").onclick = surpreenda;
+    dadosMomentos().then(({ vod, series, live }) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "home") return;
+      MOMENTOS.forEach((m, i) => {
+        const r = itensMomento(m, vod, series, live), n = r.filmes.length + r.series.length + r.canais.length, el = $("#moN" + i);
+        if (el) el.textContent = m.pastaTv ? `${r.canais.length} canais` : n ? `${n} t\xEDtulos` : "";
+      });
+      const porChave = new Map(live.map((c) => [c.k, c])), vistos = [], ja = /* @__PURE__ */ new Set();
+      for (const r of semAdulto(recentes().filter((r2) => r2.t === "live"))) {
+        const c = porChave.get(chaveTv(r.nome || ""));
+        if (c && !ja.has(c.k)) {
+          ja.add(c.k);
+          vistos.push(c);
+        }
+      }
+      const chs = (vistos.length ? maisVistosPrimeiro(vistos) : live.filter((c) => pastaTv(c) === "abertos")).slice(0, 6);
+      const box = $("#moChs");
+      if (!box) return;
+      box.innerHTML = chs.length ? chs.map((c, i) => `<button class="mo-ch fx" data-i="${i}"><img src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt="">${esc(c.nome)}${i === 0 && vistos.length ? "<small>seu n\xBA 1</small>" : ""}</button>`).join("") : '<span class="mut">Nenhum canal</span>';
+      $$(".mo-ch", box).forEach((b) => b.onclick = () => {
+        const c = chs[+b.dataset.i];
+        S.tvLista = chs;
+        c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+      });
+    });
+  }
+  function telaMomento(v, params) {
+    const m = MOMENTOS.find((x) => x.id === params.m) || MOMENTOS[0], f = params.f || "tudo";
+    v.innerHTML = `<div class="mo-pg" style="--c:${m.cor}"><div class="mo-banda"></div>
+    <h1>${esc(m.nome)}</h1><p class="mo-dica">${esc(m.dica)} \u2014 o que voc\xEA mais v\xEA aparece primeiro.</p>
+    <div class="mo-fil">${[["tudo", "Tudo"], ["filmes", "Filmes"], ["series", "S\xE9ries"], ["canais", "Canais"]].map(([k, n]) => `<button class="mo-chip fx ${f === k ? "on" : ""}" data-f="${k}">${n}</button>`).join("")}</div>
+    <div class="grid" id="grade"><div class="loading"><span class="spin"></span> Carregando\u2026</div></div></div>`;
+    $$(".mo-chip", v).forEach((b) => b.onclick = () => {
+      S.view = { view: "momento", params: { m: m.id, f: b.dataset.f } };
+      render();
+    });
+    dadosMomentos().then(({ vod, series, live }) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "momento" || S.view.params.m !== m.id) return;
+      const r = itensMomento(m, vod, series, live), g = $("#grade");
+      const mesclar = (a, b) => {
+        const o = [];
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+          if (a[i]) o.push(a[i]);
+          if (b[i]) o.push(b[i]);
+        }
+        return o;
+      };
+      if (f === "canais" || f === "tudo" && m.pastaTv) {
+        const cs = r.canais;
+        S.tvLista = cs;
+        if (f === "canais" || !r.filmes.length) {
+          g.classList.add("mo-gc");
+          g.innerHTML = cs.length ? cs.map((c, i) => `<button class="canal-card fx" data-i="${i}"><span class="cnum">${numCanal(i)}</span><span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`).join("") : '<div class="empty">Nenhum canal neste momento.</div>';
+          $$(".canal-card", g).forEach((b) => b.onclick = () => {
+            const c = cs[+b.dataset.i];
+            c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+          });
+          return;
+        }
+      }
+      const lista = f === "filmes" ? r.filmes : f === "series" ? r.series : mesclar(r.filmes, r.series);
+      if (f === "tudo" && r.canais.length) {
+        g.insertAdjacentHTML("beforebegin", `<div class="mo-linha"><b>Canais</b>${r.canais.slice(0, 8).map((c, i) => `<button class="mo-ch fx" data-i="${i}"><img src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt="">${esc(c.nome)}</button>`).join("")}</div>`);
+        $$(".mo-linha .mo-ch", v).forEach((b) => b.onclick = () => {
+          const c = r.canais[+b.dataset.i];
+          S.tvLista = r.canais;
+          c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+        });
+      }
+      if (!lista.length && !(f === "tudo" && r.canais.length)) {
+        g.innerHTML = '<div class="empty">Nada por aqui neste servidor.</div>';
+        return;
+      }
+      gradeInfinita(g, lista, (i) => cartaoPoster(i));
+    });
+  }
+  async function surpreenda() {
+    const { vod, series } = await dadosMomentos();
+    const pool = [...vod ? gostoPrimeiro(vod, vod.itens.filter((i) => !i.adulto && i.img)).slice(0, 300) : [], ...series ? gostoPrimeiro(series, series.itens.filter((i) => !i.adulto && i.img)).slice(0, 200) : []];
+    if (!pool.length) return toast("Ainda carregando o cat\xE1logo, tente de novo");
+    const it = pool[Math.floor(Math.random() * pool.length)];
+    modal(`<div class="mo-tk"><img src="${im(it.img)}" alt=""><div><div class="mo-k">\u{1F3B2} Sorteamos pra voc\xEA \xB7 ${it.t === "series" ? "S\xE9rie" : "Filme"}</div><h3>${esc(it.nome)}</h3>
+    ${it.nota ? `<p class="mut">\u2605 ${(+it.nota).toFixed(1)}</p>` : ""}
+    <div class="m-btns"><button class="btn grad fx" id="tkVer">${ic("play")} Assistir</button><button class="btn sec fx" id="tkDe">\u{1F3B2} Sortear de novo</button><button class="btn sec fx" id="tkX">Fechar</button></div></div></div>`, "#tkVer");
+    ativarIcones($("#modal"));
+    $("#tkVer").onclick = () => {
+      fecharModal();
+      abrirItem(it);
+    };
+    $("#tkDe").onclick = () => {
+      fecharModal();
+      surpreenda();
+    };
+    $("#tkX").onclick = fecharModal;
   }
   const NOVO_DIAS = 15;
   function cartaoPoster(it, extra = "") {
@@ -4005,8 +4160,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const r = raizAtiva();
     if (!r) return;
     if (r.contains(document.activeElement) && document.activeElement !== document.body) return;
-    const pref = { login: $("#lUser").value ? "#lBtn" : "#lUser", app: document.body.classList.contains("menu-largo") ? "#nav .nav-it.on" : "#view .fx", kids: "#kView .fx, #kTabs .k-tab", perfis: "#pfLista .pf" }[r.id];
-    const el = pref && $(pref) || focaveis()[0];
+    const pref = { login: $("#lUser").value ? "#lBtn" : "#lUser", app: document.body.classList.contains("menu-largo") ? "#nav .nav-it.on" : "#view .mo-card, #view .mo-chip.on, #view .fx", kids: "#kView .fx, #kTabs .k-tab", perfis: "#pfLista .pf" }[r.id];
+    const el = pref && pref.split(",").map((x) => $(x.trim())).find(Boolean) || focaveis()[0];
     el && el.focus({ preventScroll: false });
   }
   function mover(dir) {
