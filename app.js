@@ -1067,6 +1067,15 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     { id: "novo", nome: "Acabou de chegar", cor: "#c9a8ff", novos: true, dica: "Os filmes e s\xE9ries mais novos do cat\xE1logo" },
     { id: "mar", nome: "Maratonar", cor: "#ff9fd0", series: true, dica: "S\xE9ries para ver epis\xF3dio atr\xE1s de epis\xF3dio" }
   ];
+  const MO_IC = {
+    rir: '<circle cx="32" cy="32" r="22"/><path d="M22 36c3 6 17 6 20 0"/><path d="M23 26c2-2 5-2 7 0M34 26c2-2 5-2 7 0"/>',
+    adr: '<path d="M36 8 16 36h14l-4 20 22-30H34z"/>',
+    kids: '<ellipse cx="32" cy="24" rx="13" ry="16"/><path d="M32 40l-3 4h6zM32 44c0 6-6 8-4 14"/><path d="M26 16c2-3 5-4 8-3"/>',
+    esp: '<circle cx="32" cy="32" r="22"/><path d="M32 22l8 6-3 10H27l-3-10z"/><path d="M32 22V11M40 28l10-4M37 38l6 9M27 38l-6 9M24 28l-10-4"/>',
+    novo: '<path d="M32 8l5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/><path d="M50 42l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+    mar: '<rect x="10" y="16" width="44" height="30" rx="5"/><path d="M28 25v12l10-6z"/><path d="M22 54h20M32 46v8"/>'
+  };
+  const moIc = (id) => `<svg class="mo-ic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${MO_IC[id] || ""}</svg>`;
   const catNome = (c) => semAcento(c.nome).toUpperCase();
   function itensMomento(m, vod, series, live) {
     const de = (d, re) => {
@@ -1113,7 +1122,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     v.innerHTML = `<div class="mo-home">
     <div class="mo-oi">${saudacao()}${nome ? `, <b>${esc(nome)}</b>` : ""}</div>
     <div class="mo-cab"><h1>O que voc\xEA<br>quer <em>agora?</em></h1><button class="mo-sorte fx" id="moSorte"><span class="mo-dado"><i></i><i></i><i></i><i></i></span>Surpreenda-me</button></div>
-    <div class="mo-cards">${MOMENTOS.map((m, i) => `<button class="mo-card fx" data-m="${m.id}" style="--c:${m.cor}"><span class="mo-n" id="moN${i}">&nbsp;</span><span class="mo-w">${esc(m.nome)}</span></button>`).join("")}</div>
+    <div class="mo-cards">${MOMENTOS.map((m, i) => `<button class="mo-card fx" data-m="${m.id}" style="--c:${m.cor}"><span class="mo-n" id="moN${i}">&nbsp;</span>${moIc(m.id)}<span class="mo-w">${esc(m.nome)}</span></button>`).join("")}</div>
     <div class="mo-faixa"><span class="mo-ft"><i></i>Agora na TV</span><div class="mo-chs" id="moChs"><span class="mut">Carregando canais\u2026</span></div></div></div>`;
     $$(".mo-card", v).forEach((b) => b.onclick = () => ir("momento", { m: b.dataset.m }));
     $("#moSorte").onclick = surpreenda;
@@ -1146,7 +1155,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function telaMomento(v, params) {
     const m = MOMENTOS.find((x) => x.id === params.m) || MOMENTOS[0], f = params.f || "tudo";
     v.innerHTML = `<div class="mo-pg" style="--c:${m.cor}"><div class="mo-banda"></div>
-    <h1>${esc(m.nome)}</h1><p class="mo-dica">${esc(m.dica)} \u2014 o que voc\xEA mais v\xEA aparece primeiro.</p>
+    <h1>${moIc(m.id)}${esc(m.nome)}</h1><p class="mo-dica">${esc(m.dica)} \u2014 o que voc\xEA mais v\xEA aparece primeiro.</p>
     <div class="mo-fil">${[["tudo", "Tudo"], ["filmes", "Filmes"], ["series", "S\xE9ries"], ["canais", "Canais"]].map(([k, n]) => `<button class="mo-chip fx ${f === k ? "on" : ""}" data-f="${k}">${n}</button>`).join("")}</div>
     <div class="grid" id="grade"><div class="loading"><span class="spin"></span> Carregando\u2026</div></div></div>`;
     $$(".mo-chip", v).forEach((b) => b.onclick = () => {
@@ -1976,8 +1985,76 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     return PASTAS_TV.map(([id, nome]) => ({ id, nome, lista: filtroTv(todos, id) })).filter((g) => g.lista.length);
   }
   const numCanal = (i) => String(i + 1).padStart(2, "0");
+  function telaTvGuia(v, params) {
+    v.innerHTML = `<div class="gu"><div class="gu-col gu-pastas" id="guP"><div class="loading"><span class="spin"></span></div></div>
+    <div class="gu-col gu-canais" id="guC"></div><div class="gu-prev" id="guV"></div></div>`;
+    carregar("live").then((d) => {
+      var _a;
+      if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
+      const todos = canaisTv(d);
+      S.tvAdultos = adultosTv(d);
+      const porChave = new Map(todos.map((c) => [c.k, c])), vistos = [], ja = /* @__PURE__ */ new Set();
+      for (const r of semAdulto(recentes().filter((r2) => r2.t === "live"))) {
+        const c = porChave.get(chaveTv(r.nome || ""));
+        if (c && !ja.has(c.k)) {
+          ja.add(c.k);
+          vistos.push(c);
+        }
+      }
+      const pastas = [
+        ...vistos.length ? [{ id: "vistos", nome: "\u2B50 Mais assistidos", lista: maisVistosPrimeiro(vistos).slice(0, 30) }] : [],
+        ...gruposTv(todos).map((l) => l.id === "adultos" ? l : __spreadProps(__spreadValues({}, l), { lista: maisVistosPrimeiro(l.lista) }))
+      ];
+      const ini = pastas.find((p) => p.id === params.g) || pastas[0];
+      $("#guP").innerHTML = pastas.map((p, i) => `<button class="gu-p fx ${p === ini ? "on" : ""}" data-i="${i}">${p.id === "adultos" ? "\u{1F512} " : ""}${esc(p.nome)}<small>${p.lista.length}</small></button>`).join("");
+      const prev = (c) => {
+        $("#guV").innerHTML = `<div class="gu-logo"><img src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></div>
+        <div class="gu-ao">\u25CF AO VIVO</div><h2>${esc(c.nome)}</h2>
+        <p class="mut">${(c.vars || []).map((x) => esc(x.q)).join(" \xB7 ")}${c.regioes && c.regioes.length ? " \xB7 outras regi\xF5es" : ""}</p>
+        <p class="gu-ok">Aperte <b>OK</b> para assistir \xB7 <b>CH+ / CH\u2212</b> troca de canal</p>`;
+      };
+      const abrirPasta = (p, foco) => {
+        $$("#guP .gu-p").forEach((b) => b.classList.toggle("on", +b.dataset.i === pastas.indexOf(p)));
+        if (p.id === "adultos") {
+          $("#guC").innerHTML = `<button class="gu-c fx" id="guAd">\u{1F512} Abrir com PIN (${p.lista.length})</button>`;
+          $("#guAd").onclick = () => abrirPastaTv("adultos");
+          $("#guV").innerHTML = "";
+          return;
+        }
+        const box = $("#guC");
+        box.scrollTop = 0;
+        box.innerHTML = p.lista.map((c, i) => `<button class="gu-c fx" data-i="${i}"><span class="gu-n">${numCanal(i)}</span><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""><span class="gu-nm">${esc(c.nome)}</span></button>`).join("");
+        $$(".gu-c", box).forEach((b) => {
+          const c = p.lista[+b.dataset.i];
+          b.onclick = () => {
+            S.tvLista = p.lista;
+            c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+          };
+          b.addEventListener("focus", () => prev(c));
+        });
+        if (p.lista[0]) prev(p.lista[0]);
+        if (foco) {
+          const f = $(".gu-c", box);
+          f && f.focus();
+        }
+      };
+      $$("#guP .gu-p").forEach((b) => {
+        const p = pastas[+b.dataset.i];
+        b.onclick = () => abrirPasta(p, true);
+        b.addEventListener("focus", () => {
+          if (!b.classList.contains("on")) abrirPasta(p, false);
+        });
+      });
+      abrirPasta(ini, false);
+      setTimeout(() => {
+        const f = $("#guC .gu-c");
+        if (f && S.tv) f.focus();
+      }, 80);
+    });
+  }
   function telaTv(v, params) {
     if (params.modo === "grade") return telaTvGrade(v, params);
+    if (document.body.classList.contains("momentos") && !document.body.classList.contains("mobile")) return telaTvGuia(v, params);
     v.innerHTML = `<div class="cat-head"><h1>Ao vivo</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
     <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button><button class="btn sec sm fx" id="tvTodos">${ic("tv")} Todos os canais</button></div>
     <div id="tvDest"></div><div id="tvFil"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div>`;

@@ -908,6 +908,33 @@ body.momentos .sp-fixa{display:flex;flex-direction:column;align-items:center;gap
 body.momentos .sp-indica{background:#1b1925;border:0;color:#f4f1ea}
 body.momentos .perfis,body.momentos #boas,body.momentos #login{background:#0c0b12}
 body.momentos .pf-modo button.on{background:#f4f1ea;color:#0c0b12}
+/* ícones dos momentos (traço "digital", sem imagem) */
+.mo-card .mo-ic{position:absolute;right:1vw;top:1.1vw;width:5.2vw;height:5.2vw;color:#141016;opacity:.85}
+.mo-card:focus .mo-ic,.mo-card.kfocus .mo-ic{opacity:1}
+.mo-pg h1{display:flex;align-items:center;gap:1.4vw}
+.mo-pg h1 .mo-ic{width:4.2vw;height:4.2vw;flex:none}
+body.mobile .mo-card .mo-ic{width:44px;height:44px;right:12px;top:12px}
+body.mobile .mo-pg h1 .mo-ic{width:38px;height:38px}
+/* Ao vivo do Momentos: guia em 3 colunas */
+.gu{display:grid;grid-template-columns:15vw 27vw 1fr;gap:1.4vw;padding:.6vw 2.6vw 0;height:calc(100% - .6vw)}
+.gu-col{overflow-y:auto;scrollbar-width:none;padding:.4vw .4vw 6vw}
+.gu-col::-webkit-scrollbar{display:none}
+.gu-p{display:flex;justify-content:space-between;align-items:center;width:100%;padding:.8vw 1vw;border-radius:.8vw;font-weight:700;font-size:1vw;color:#a9a3b8;margin-bottom:.3vw;text-align:left}
+.gu-p small{font-size:.75vw;color:#77718a;font-weight:600}
+.gu-p.on{background:#1b1925;color:#f4f1ea;box-shadow:inset .25vw 0 0 #ffcf3f}
+.gu-c{display:flex;align-items:center;gap:.9vw;width:100%;padding:.55vw .8vw;border-radius:.8vw;margin-bottom:.3vw;text-align:left}
+.gu-c img{width:3.2vw;height:2.2vw;object-fit:contain;flex:none}
+.gu-n{font:800 .9vw Poppins,Inter,sans-serif;color:#77718a;width:2vw}
+.gu-nm{font-weight:700;font-size:1vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gu-c:focus,.gu-c.kfocus{background:#f4f1ea;color:#0c0b12;transform:none}
+.gu-c:focus .gu-n,.gu-c.kfocus .gu-n{color:#0c0b12}
+.gu-prev{position:relative;border-radius:1.6vw;background:radial-gradient(circle at 70% 20%,#2a1d3f,#141220 70%);padding:2.4vw;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:2vw;overflow:hidden}
+.gu-logo{position:absolute;left:2.4vw;right:2.4vw;top:2.4vw;bottom:13vw;display:flex;align-items:center;justify-content:center}
+.gu-logo img{max-width:60%;max-height:100%;object-fit:contain;filter:drop-shadow(0 1vw 2vw #0008)}
+.gu-ao{font:800 .85vw Inter;letter-spacing:.15em;color:#ff4f5e}
+.gu-prev h2{font:800 2.6vw/1.05 Poppins,Inter,sans-serif;margin:.5vw 0;letter-spacing:-.05vw}
+.gu-prev .mut{font-size:1vw;margin:0 0 1vw}
+.gu-ok{font-size:.95vw;color:#a9a3b8;margin:0}.gu-ok b{color:#f4f1ea}
 
 /* TV antiga */
 .velho /* botões */
@@ -1040,6 +1067,8 @@ body.tv[data-design="estudio"] .nav>*+*{margin-left:.3vw}
 .velho body.mobile .mo-ch>*+*{margin-left:8px}
 .velho body.momentos .sp-fixa>*+*{margin-top:3.5vh}
 .velho .mo-abre>*+*{margin-left:2.4vw}
+.velho .mo-pg h1>*+*{margin-left:1.4vw}
+.velho .gu-c>*+*{margin-left:.9vw}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}
