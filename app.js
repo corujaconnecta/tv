@@ -728,6 +728,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       window.__design = d;
     }
     if (d === "momentos") {
+      const sp = document.getElementById("spFixa");
+      if (sp) sp.innerHTML = `<div class="mo-abre"><img src="icon-clara.png" alt=""><div class="mo-abre-t">CORUJA<br><b>MOMENTOS</b></div></div>
+      <div class="mo-abre-p">O que voc\xEA quer <em>agora?</em></div><div class="sp-indica">\u{1F381} Indique um amigo e ganhe <b>1 m\xEAs gr\xE1tis</b></div>`;
       document.body.classList.add("momentos", "leve");
       document.querySelectorAll('img[src="icon.png"]').forEach((i) => {
         i.src = "icon-clara.png";
@@ -1088,8 +1091,13 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       seriesL = m.vod ? de(series, m.vod) : [];
       canais = live ? live.filter((c) => m.pastaTv && pastaTv(c) === m.pastaTv || m.live && m.live.test(c.k)) : [];
     }
-    if (vod && filmes.length) filmes = gostoPrimeiro(vod, filmes);
-    if (series && seriesL.length) seriesL = gostoPrimeiro(series, seriesL);
+    const legCats = (d) => new Set(d ? d.cats.filter((c) => /LEGENDAD/.test(catNome(c))).map((c) => c.id) : []);
+    const dubPrimeiro = (lista, d) => {
+      const lc = legCats(d), leg = (i) => /^L(EG)?$/i.test(i.tag || "") || i.cats.some((c) => lc.has(c));
+      return [...lista.filter((i) => !leg(i)), ...lista.filter(leg)];
+    };
+    if (vod && filmes.length) filmes = dubPrimeiro(gostoPrimeiro(vod, filmes), vod);
+    if (series && seriesL.length) seriesL = dubPrimeiro(gostoPrimeiro(series, seriesL), series);
     return { filmes, series: seriesL, canais: maisVistosPrimeiro(canais) };
   }
   async function dadosMomentos() {
@@ -1188,7 +1196,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   async function surpreenda() {
     const { vod, series } = await dadosMomentos();
-    const pool = [...vod ? gostoPrimeiro(vod, vod.itens.filter((i) => !i.adulto && i.img)).slice(0, 300) : [], ...series ? gostoPrimeiro(series, series.itens.filter((i) => !i.adulto && i.img)).slice(0, 200) : []];
+    const dub = (i) => !/^L(EG)?$/i.test(i.tag || "");
+    const pool = [...vod ? gostoPrimeiro(vod, vod.itens.filter((i) => !i.adulto && i.img && dub(i))).slice(0, 300) : [], ...series ? gostoPrimeiro(series, series.itens.filter((i) => !i.adulto && i.img && dub(i))).slice(0, 200) : []];
     if (!pool.length) return toast("Ainda carregando o cat\xE1logo, tente de novo");
     const it = pool[Math.floor(Math.random() * pool.length)];
     modal(`<div class="mo-tk"><img src="${im(it.img)}" alt=""><div><div class="mo-k">\u{1F3B2} Sorteamos pra voc\xEA \xB7 ${it.t === "series" ? "S\xE9rie" : "Filme"}</div><h3>${esc(it.nome)}</h3>

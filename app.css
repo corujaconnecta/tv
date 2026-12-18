@@ -895,6 +895,19 @@ body.momentos[data-design="estudio"] .empty{position:relative;z-index:1;margin-t
 body.mobile.momentos[data-design="estudio"] .nav{background:#0c0b12f2;border-top-color:#2b2838}
 body.mobile .mo-chs,body.mobile .mo-linha{scrollbar-width:none}body.mobile .mo-chs::-webkit-scrollbar,body.mobile .mo-linha::-webkit-scrollbar{display:none}
 body.momentos img[src="icon.png"]{content:url(icon-clara.png)}
+/* Momentos: abertura e perfis próprios */
+body.momentos #splash{background:#0c0b12}
+body.momentos #spArte{display:none!important}
+body.momentos .sp-fixa{display:flex;flex-direction:column;align-items:center;gap:3.5vh}
+.mo-abre{display:flex;align-items:center;gap:2.4vw}
+.mo-abre img{width:20vh;width:min(20vh,22vw);border-radius:22%;box-shadow:0 30px 70px #7c6cff40}
+.mo-abre-t{font:800 8vh/1.02 Poppins,Inter,sans-serif;font:800 min(8vh,7vw)/1.02 Poppins,Inter,sans-serif;color:#f4f1ea;letter-spacing:-.04em}
+.mo-abre-t b{background:linear-gradient(90deg,#0a84ff,#7c6cff 50%,#ff375f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mo-abre-p{font:700 4vh Poppins,Inter,sans-serif;font:700 min(4vh,4.2vw) Poppins,Inter,sans-serif;color:#a9a3b8}
+.mo-abre-p em{font-style:normal;color:#ffcf3f}
+body.momentos .sp-indica{background:#1b1925;border:0;color:#f4f1ea}
+body.momentos .perfis,body.momentos #boas,body.momentos #login{background:#0c0b12}
+body.momentos .pf-modo button.on{background:#f4f1ea;color:#0c0b12}
 
 /* TV antiga */
 .velho /* botões */
@@ -1025,6 +1038,8 @@ body.tv[data-design="estudio"] .nav>*+*{margin-left:.3vw}
 .velho body.mobile .mo-chs>*+*{margin-left:8px}
 .velho body.mobile .mo-linha>*+*{margin-left:8px}
 .velho body.mobile .mo-ch>*+*{margin-left:8px}
+.velho body.momentos .sp-fixa>*+*{margin-top:3.5vh}
+.velho .mo-abre>*+*{margin-left:2.4vw}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}
