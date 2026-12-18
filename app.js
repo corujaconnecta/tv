@@ -729,8 +729,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     }
     if (d === "momentos") {
       const sp = document.getElementById("spFixa");
-      if (sp) sp.innerHTML = `<div class="mo-abre"><img src="icon-clara.png" alt=""><div class="mo-abre-t">CORUJA<br><b>MOMENTOS</b></div></div>
-      <div class="mo-abre-p">O que voc\xEA quer <em>agora?</em></div><div class="sp-indica">\u{1F381} Indique um amigo e ganhe <b>1 m\xEAs gr\xE1tis</b></div>`;
+      if (sp) sp.innerHTML = `<div class="mo-abre"><div class="mo-masc"><i></i></div><div><div class="mo-abre-t">CORUJA<br><b>MOMENTOS</b></div>
+      <div class="mo-abre-p">O que voc\xEA quer <em>agora?</em></div><div class="mo-indica">\u{1F381} Indicou um amigo e ele fechou? <b>Voc\xEA ganha 1 m\xEAs gr\xE1tis!</b></div></div></div>`;
       document.body.classList.add("momentos", "leve");
       document.querySelectorAll('img[src="icon.png"]').forEach((i) => {
         i.src = "icon-clara.png";
@@ -1067,15 +1067,17 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     { id: "novo", nome: "Acabou de chegar", cor: "#c9a8ff", novos: true, dica: "Os filmes e s\xE9ries mais novos do cat\xE1logo" },
     { id: "mar", nome: "Maratonar", cor: "#ff9fd0", series: true, dica: "S\xE9ries para ver epis\xF3dio atr\xE1s de epis\xF3dio" }
   ];
+  const CORPO = '<path d="M14 27c0-10 8-17 17-17s17 7 17 17v13c0 10-8 16-17 16s-17-6-17-16z"/><path d="M17 13l5 7M45 13l-5 7"/><path d="M29 36l2 3 2-3z"/><path d="M25 47l3 2 3-2 3 2 3-2"/>';
+  const OLHOS = '<circle cx="24" cy="28" r="6"/><circle cx="38" cy="28" r="6"/><circle cx="24" cy="28" r="1.6" fill="currentColor"/><circle cx="38" cy="28" r="1.6" fill="currentColor"/>';
   const MO_IC = {
-    rir: '<circle cx="32" cy="32" r="22"/><path d="M22 36c3 6 17 6 20 0"/><path d="M23 26c2-2 5-2 7 0M34 26c2-2 5-2 7 0"/>',
-    adr: '<path d="M36 8 16 36h14l-4 20 22-30H34z"/>',
-    kids: '<ellipse cx="32" cy="24" rx="13" ry="16"/><path d="M32 40l-3 4h6zM32 44c0 6-6 8-4 14"/><path d="M26 16c2-3 5-4 8-3"/>',
-    esp: '<circle cx="32" cy="32" r="22"/><path d="M32 22l8 6-3 10H27l-3-10z"/><path d="M32 22V11M40 28l10-4M37 38l6 9M27 38l-6 9M24 28l-10-4"/>',
-    novo: '<path d="M32 8l5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/><path d="M50 42l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
-    mar: '<rect x="10" y="16" width="44" height="30" rx="5"/><path d="M28 25v12l10-6z"/><path d="M22 54h20M32 46v8"/>'
+    rir: CORPO + '<path d="M18 29c2-4 10-4 12 0M32 29c2-4 10-4 12 0"/><path d="M27 42c2 2 6 2 8 0"/>',
+    adr: CORPO + OLHOS + '<path d="M55 4l-6 10h5l-3 9"/>',
+    kids: CORPO + OLHOS + '<ellipse cx="55" cy="11" rx="5" ry="6"/><path d="M55 17c0 6-4 9-6 14"/>',
+    esp: CORPO + OLHOS + '<circle cx="53" cy="50" r="8"/><path d="M53 45l3 2-1 4h-4l-1-4z"/>',
+    novo: CORPO + OLHOS + '<path d="M54 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+    mar: CORPO + OLHOS + '<path d="M46 44h14l-2 15h-10z"/><path d="M47 44c0-3 3-4 5-2 1-3 5-3 6 0 2-1 3 1 2 2"/>'
   };
-  const moIc = (id) => `<svg class="mo-ic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${MO_IC[id] || ""}</svg>`;
+  const moIc = (id) => `<svg class="mo-ic" viewBox="0 0 64 64" overflow="visible" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${MO_IC[id] || ""}</svg>`;
   const catNome = (c) => semAcento(c.nome).toUpperCase();
   function itensMomento(m, vod, series, live) {
     const de = (d, re) => {
