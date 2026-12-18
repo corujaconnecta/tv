@@ -684,6 +684,43 @@ body.leve .wide-card .wimg{filter:none}
 body.leve img.ph{filter:none}
 body.leve .bg-orbs i{filter:none}
 
+/* ===== Design 2 "Estúdio" (acesso ccsm2): menu em cima, capas mais limpas, cores coral/âmbar =====
+   Só muda a aparência: telas, botões e tocador são os mesmos do design 1. Liga com ?d=estudio no endereço. */
+body[data-design="estudio"]{--bg:#0a0b10;--bg2:#111319;--s1:#171a22;--s2:#1f232d;--line:#2a2f3b;--line2:#383e4c;--txt:#f3f4f7;--mut:#9aa0ae;--dim:#666c7a;
+  --c1:#ffb347;--c2:#ff7a45;--c3:#ff4f7b;--g:linear-gradient(90deg,var(--c1),var(--c2) 50%,var(--c3))}
+body[data-design="estudio"] .bg-orbs i:nth-child(1){background:#5a2a14}
+body[data-design="estudio"] .bg-orbs i:nth-child(2){background:#3b1530}
+body[data-design="estudio"] .bg-orbs i:nth-child(3){background:#4a3010}
+body[data-design="estudio"] .btn.grad{box-shadow:0 10px 30px #ff7a4533}
+body[data-design="estudio"] .fx:focus-visible,body[data-design="estudio"] .fx.kfocus{box-shadow:0 0 0 3px var(--c1),0 0 26px #ffb34755}
+body[data-design="estudio"] .poster-card,body[data-design="estudio"] .wide-card{border-radius:8px;border:0;background:var(--s1)}
+body[data-design="estudio"] .poster-card .pimg,body[data-design="estudio"] .wide-card .wimg{background:linear-gradient(135deg,#1f232d,#111319)}
+body[data-design="estudio"] .row h2{text-transform:uppercase;letter-spacing:.08em;font-size:14px;color:var(--mut)}
+body[data-design="estudio"] .search{background:#171a22cc;border-color:var(--line)}
+/* menu em cima (TV e computador); no celular continua embaixo */
+body[data-design="estudio"]:not(.mobile){--nav:0px}
+body[data-design="estudio"]:not(.mobile) .nav{right:0;bottom:auto;width:auto;height:var(--top);flex-direction:row;justify-content:flex-start;padding:0 28px;gap:6px;
+  background:linear-gradient(180deg,#0a0b10f7 55%,#0a0b1000);border:0;z-index:6}
+body[data-design="estudio"]:not(.mobile) .nav .logo{width:40px;margin:0 16px 0 0;border-radius:10px;box-shadow:none}
+body[data-design="estudio"]:not(.mobile) .nav .spacer{display:none}
+body[data-design="estudio"]:not(.mobile) .nav-it{width:auto;flex-direction:row;padding:8px 16px;gap:8px;font-size:14px;border-radius:99px}
+body[data-design="estudio"]:not(.mobile) .nav-it .ic{font-size:18px}
+body[data-design="estudio"]:not(.mobile) .nav-it.on{background:#ffffff12;color:#fff}
+body[data-design="estudio"]:not(.mobile) .nav-it.on::before{left:16px;right:16px;top:auto;bottom:2px;width:auto;height:3px}
+body[data-design="estudio"]:not(.mobile) .topbar{left:auto;background:none;z-index:7}
+body[data-design="estudio"]:not(.mobile) .search{flex:0 0 auto;width:300px}
+body[data-design="estudio"]:not(.mobile) .hero{margin:0 0 26px;width:100%;border-radius:0}
+/* TV: as mesmas medidas pela largura da tela */
+body.tv[data-design="estudio"] .nav{padding:0 1.8vw;gap:.3vw}
+body.tv[data-design="estudio"] .nav .logo{width:2.4vw;margin:0 1vw 0 0;border-radius:.6vw}
+body.tv[data-design="estudio"] .nav-it{width:auto;padding:.45vw .9vw;gap:.45vw;font-size:.95vw;border-radius:2vw}
+body.tv[data-design="estudio"] .nav-it .ic{font-size:1.15vw}
+body.tv[data-design="estudio"] .nav-it.on::before{left:.9vw;right:.9vw;top:auto;bottom:.1vw;width:auto;height:.18vw}
+body.tv[data-design="estudio"] .search{width:17vw;padding:.55vw .9vw;font-size:.85vw}
+body.tv[data-design="estudio"] .hero{margin:0 0 1.6vw;width:100%;border-radius:0}
+body.tv[data-design="estudio"] .row h2{font-size:.9vw}
+.velho body[data-design="estudio"] .nav-it+.nav-it{margin-left:6px}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
@@ -792,6 +829,11 @@ body.leve .bg-orbs i{filter:none}
 .velho body.tv .tvdest>*+*{margin-left:1.6vw}
 .velho body.tv .tvdest .btn>*+*{margin-left:.5vw}
 .velho body.mobile .tvdest>*+*{margin-left:14px}
+.velho body[data-design="estudio"]:not(.mobile) .nav>*+*{margin-left:6px}
+.velho body[data-design="estudio"]:not(.mobile) .nav-it>*+*{margin-left:8px}
+.velho /* TV: as mesmas medidas pela largura da tela */
+body.tv[data-design="estudio"] .nav>*+*{margin-left:.3vw}
+.velho body.tv[data-design="estudio"] .nav-it>*+*{margin-left:.45vw}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

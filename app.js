@@ -544,7 +544,7 @@ onmessage = async ev => {
             store.del("login");
           }
         }
-        if (daUrl) history.replaceState(null, "", location.pathname + (/^c\./.test(k) ? "" : "?tv=1"));
+        if (daUrl) history.replaceState(null, "", location.pathname + (/^c\./.test(k) ? "" : "?tv=1" + (document.body.dataset.design ? "&d=" + document.body.dataset.design : "")));
         document.documentElement.classList.add("ok");
         return true;
       }
@@ -721,6 +721,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     store.set("tema", t);
   }
   aplicarTema(store.get("tema", "neon"));
+  try {
+    const d = new URLSearchParams(location.search).get("d");
+    if (d === "estudio") document.body.dataset.design = d;
+  } catch (e) {
+  }
   let qrTimer = null;
   function abrirLogin() {
     var _a, _b, _c;
