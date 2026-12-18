@@ -234,6 +234,15 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   $("#modal").addEventListener("click", (e) => {
     if (e.target.id === "modal") fecharModal();
   });
+  function dicaAppAndroid() {
+    if (!WEB || N || !S.tv || !/AFT|Android/i.test(navigator.userAgent) || store.get("dicaApk", 0) >= 2) return;
+    if ($("#modal").classList.contains("on") || $("#player").classList.contains("on")) return setTimeout(dicaAppAndroid, 6e4);
+    store.set("dicaApk", store.get("dicaApk", 0) + 1);
+    modal(`<h3>\u{1F4FA} Dica para este aparelho</h3><p>Neste aparelho, o <b>app Coruja</b> roda mais leve e trava menos que o Media Station.</p>
+    <p class="mut">Instale pelo app <b>Downloader</b> com o c\xF3digo <b>5162831</b> e entre com o mesmo c\xF3digo Coruja.</p>
+    <div class="m-btns"><button class="btn grad fx" id="dkOk">Entendi</button></div>`, "#dkOk");
+    $("#dkOk").onclick = fecharModal;
+  }
   function pedirAvaliacao(tentativa = 0) {
     if (!S.sess || !S.sess.avaliar || S.sess.teste || S.kids) return;
     if (Date.now() - store.get("aval_adiado", 0) < 7 * 864e5) return;
@@ -903,6 +912,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       else telaPerfis();
       setTimeout(() => r.alerta ? modalVencimento() : mostrarAvisos(), 900);
       if (r.avaliar) setTimeout(pedirAvaliacao, 3e4);
+      setTimeout(dicaAppAndroid, 8e3);
       if (r.aparelho && r.aparelho.canal) ouvirCelular(r.aparelho.canal);
     } catch (e) {
       if (e.data && e.data.teste_acabou) {
@@ -3154,7 +3164,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     await carregarLib("Hls", "lib/hls.min.js");
     if (!window.Hls.isSupported()) throw new Error("sem hls");
     return new Promise((ok, erro) => {
-      const h = S.hls = new Hls({ lowLatencyMode: false, enableWorker: true, backBufferLength: 10, maxBufferLength: 20, maxMaxBufferLength: 40, maxBufferSize: 40 * 1e3 * 1e3, capLevelToPlayerSize: true, startFragPrefetch: true, fragLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4 });
+      const h = S.hls = new Hls({ lowLatencyMode: false, enableWorker: true, backBufferLength: 10, maxBufferLength: 30, maxMaxBufferLength: 60, liveSyncDurationCount: 4, maxBufferSize: 40 * 1e3 * 1e3, capLevelToPlayerSize: true, startFragPrefetch: true, fragLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4 });
       h.on(Hls.Events.MANIFEST_PARSED, () => {
         v.play().catch(() => {
         });
@@ -3200,7 +3210,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     await carregarLib("mpegts", "lib/mpegts.js");
     if (!window.mpegts.isSupported()) throw new Error("sem mpegts");
     return new Promise((ok, erro) => {
-      const pl = S.ts = mpegts.createPlayer({ type: "mpegts", isLive: true, url }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
+      const pl = S.ts = mpegts.createPlayer({ type: "mpegts", isLive: true, url }, { enableStashBuffer: true, stashInitialSize: 512 * 1024, liveBufferLatencyChasing: false, lazyLoad: false, autoCleanupSourceBuffer: true });
       pl.on(mpegts.Events.MEDIA_INFO, (mi) => console.log("MPEGTS_INFO video=" + (mi && mi.videoCodec) + " audio=" + (mi && mi.audioCodec) + " " + (mi && mi.width) + "x" + (mi && mi.height)));
       pl.on(mpegts.Events.ERROR, (t, d, info) => {
         console.log("MPEGTS_ERRO " + t + " " + d + " " + JSON.stringify(info || {}).slice(0, 160));
