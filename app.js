@@ -399,7 +399,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const ehAdulto = (n) => /(adult|xxx|\+\s?18|18\s?\+|porn|hot\b|sexy|er[oó]tic)/i.test(n || "");
   const BLOQ_KIDS = /(adult|xxx|\+ ?1[2468]|1[2468] ?\+|porn|hot\b|sexy|er[oó]tic|sensual|playboy|sexo|nud[ei]|hentai|terror|horror|suspense|thriller|policial|crime|guerra|violen|zumbi|zombie|assassin|matan|sangue|demon|exorc|possu[ií]d|serial)/i;
   const NAO_KIDS_CANAL = /\b(GLOBO|SBT|RECORD|BAND|REDE ?TV|ESPN|SPORT|PREMIERE|COMBATE|NEWS|CNN|JOVEM PAN|HBO|TELECINE|TNT|AXN|SPACE|WARNER|UNIVERSAL|MEGAPIX|PARAMOUNT|CINEMAX|\bAMC\b|TCM|MULTISHOW|GNT|VIVA|MTV|COMEDY)\b/i;
-  const KIDS_NOME = /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|RA ?TIM ?BUM|JUNIOR|CHAVES|CHAPOLIN|PICA ?PAU|TOM E JERRY|PEPPA|PATRULHA CANINA|BOB ESPONJA|GALINHA PINTADINHA|MUNDO BITA|LUCCAS|TURMA DA MONICA|SCOOBY|PERNALONGA|LOONEY|PANTERA COR|DORA|BLUEY|PJ ?MASKS|MASHA|BEN ?10|PATATI|CARROSSEL|DRAGON ?BALL|POKEMON|SMURF|GARFIELD|SNOOPY|PINK ?PANTHER|PAW PATROL|LUNA|COCOMELON)/i;
+  const KIDS_NOME = /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|RA ?TIM ?BUM|JUNIOR|CHAVES|CHAPOLIN|PICA ?PAU|TOM E JERRY|PEPPA|PATRULHA CANINA|BOB ESPONJA|GALINHA PINTADINHA|MUNDO BITA|LUCCAS|TURMA DA MONICA|SCOOBY|PERNALONGA|LOONEY|PANTERA COR|DORA|BLUEY|PJ ?MASKS|MASHA|BEN ?10|PATATI|CARROSSEL|DRAGON ?BALL|POKEMON|SMURF|GARFIELD|SNOOPY|PINK ?PANTHER|PAW PATROL|LUNA|COCOMELON|DIGIMON|CAVALEIROS DO ZODIACO|YU-?GI-?OH|SONIC|SUPER MARIO|SHREK|MINIONS|MEU MALVADO|MADAGASCAR|KUNG ?FU PANDA|TOY STORY|HE-?MAN|THUNDERCATS|TARTARUGAS NINJA|POWER RANGERS|BACKYARDIGANS|CAILLOU|BARNEY|TELETUBBIES|MICKEY|PATETA|PATO DONALD|JOVENS TITAS|HORA DE AVENTURA|APENAS UM SHOW|GUMBALL|URSOS SEM CURSO|IRMAOS URSOS|FLINTSTONES|JETSONS|ZE COLMEIA|CORRIDA MALUCA|ANIMANIACS|TINY TOON|PINKY|DIVERTIDA ?MENTE|FROZEN|MOANA|PROCURANDO NEMO|ZOOTOPIA|JACKIE CHAN|LILO|PEQUENA SEREIA|REI LEAO|ALADDIN|ANIMAD[OA]S?|ANIMACAO|ANIMACOES)/i;
   const KIDS_CAT_VOD = /(INFANTI|KIDS|DESENHO|ANIMACA|ANIMACO|CRIANC|CARTOON|PIXAR|DREAMWORKS|NICK|GLOOB|TURMA DA MONICA|DISNEY(?!\s*(\+|PLUS)))/;
   const NAO_KIDS_CAT = /(ANIME|ADULT|\+ ?1[2468]|1[2468] ?\+|MARVEL|STAR WARS|\bDC\b|TERROR|HORROR|\bACAO\b|SUSPENSE|DRAMA|ROMANCE|GUERRA|POLICIAL|CRIME|LANCAMENTO|LEGENDADO|\+ ?PLUS|DISNEY ?\+|STAR ?\+|HBO|NETFLIX|PRIME|PARAMOUNT|APPLE|GLOBOPLAY)/;
   const KIDS_CANAL = /(CARTOON|CARTOONITO|DISCOVERY KIDS|GLOOB|GLOOBINHO|NICK|NICKELODEON|NICK JR|DISNEY ?(CHANNEL|JR|JUNIOR|XD)?(?!\s*(\+|PLUS))|BOOMERANG|TOONCAST|BABY ?TV|BABY ?FIRST|ZOOMOO|RA ?TIM ?BUM|NAT ?GEO KIDS|PLAYKIDS|TV ?ZYN|DUDUZINHO|KIDS|INFANTIL)/;
@@ -544,7 +544,7 @@ onmessage = async ev => {
             store.del("login");
           }
         }
-        if (daUrl) history.replaceState(null, "", location.pathname + (/^c\./.test(k) ? "" : "?tv=1" + (document.body.dataset.design ? "&d=" + document.body.dataset.design : "")));
+        if (daUrl) history.replaceState(null, "", location.pathname + (/^c\./.test(k) ? "" : "?tv=1" + (window.__design ? "&d=" + window.__design : "")));
         document.documentElement.classList.add("ok");
         return true;
       }
@@ -722,8 +722,12 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   aplicarTema(store.get("tema", "neon"));
   try {
-    const d = new URLSearchParams(location.search).get("d");
-    if (d === "estudio") document.body.dataset.design = d;
+    const d = new URLSearchParams(location.search).get("d") || window.DESIGN || "";
+    if (d === "estudio" || d === "clara") {
+      document.body.dataset.design = "estudio";
+      window.__design = d;
+    }
+    if (d === "clara") document.body.classList.add("clara", "leve");
   } catch (e) {
   }
   let qrTimer = null;
@@ -3825,6 +3829,19 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const nomeK = (i) => semAcento(i.nome).toUpperCase();
       let itens = fonte === "live" ? d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && KIDS_CANAL.test(nomeK(i)) && !NAO_KIDS_CANAL.test(nomeK(i)) && !h24(i.nome) && !ESTRANGEIRO.test(nomeK(i))) : d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && i.cats.some((c) => kidsIds.has(c)));
       if (fonte !== "live") {
+        const catPor = new Map(d.cats.map((c) => [c.id, c]));
+        const ok = new Set(itens.map(chaveItem));
+        const fam = d.itens.filter((i) => !i.adulto && !ok.has(chaveItem(i)) && !BLOQ_KIDS.test(i.nome) && KIDS_NOME.test(nomeK(i)) && !i.cats.some((id) => {
+          const c = catPor.get(id);
+          return c && (c.adulto || BLOQ_KIDS.test(c.nome));
+        }));
+        if (fam.length) {
+          itens = itens.concat(fam.map((i) => __spreadProps(__spreadValues({}, i), { cats: [...i.cats, "__fam"] })));
+          cats.unshift({ id: "__fam", nome: "\u2B50 Desenhos famosos" });
+          kidsIds.add("__fam");
+        }
+      }
+      if (fonte !== "live") {
         const desenho = new Set(cats.filter((c) => /DESENHO|ANIMAC|CARTOON|PIXAR|DREAMWORKS/.test(nomeCat(c))).map((c) => c.id));
         itens.sort((a, b) => (b.cats.some((c) => desenho.has(c)) ? 1 : 0) - (a.cats.some((c) => desenho.has(c)) ? 1 : 0));
         cats.sort((a, b) => (desenho.has(b.id) ? 1 : 0) - (desenho.has(a.id) ? 1 : 0));
@@ -3839,7 +3856,24 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
       }
       if (tab === "h24") {
-        itens = d.itens.filter((i) => !i.adulto && h24(i.nome) && !BLOQ_KIDS.test(i.nome) && !NAO_KIDS_CANAL.test(nomeK(i)) && (i.cats.some((c) => kidsIds.has(c)) || KIDS_NOME.test(nomeK(i))));
+        const catTxt = new Map(d.cats.map((c) => [c.id, c]));
+        const cats24 = (i) => i.cats.map((id) => catTxt.get(id)).filter(Boolean);
+        itens = d.itens.filter((i) => {
+          if (i.adulto || BLOQ_KIDS.test(i.nome) || NAO_KIDS_CANAL.test(nomeK(i))) return false;
+          const cs = cats24(i);
+          if (cs.some((c) => c.adulto || BLOQ_KIDS.test(c.nome))) return false;
+          if (!(h24(i.nome) || cs.some((c) => h24(c.nome)))) return false;
+          return i.cats.some((c) => kidsIds.has(c)) || cs.some((c) => c.kids || KIDS_NOME.test(nomeCat(c))) || KIDS_NOME.test(nomeK(i));
+        });
+        {
+          const vistos = /* @__PURE__ */ new Set();
+          itens = itens.filter((i) => {
+            const k = chaveTv(i.nome);
+            if (vistos.has(k)) return false;
+            vistos.add(k);
+            return true;
+          }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+        }
         v.innerHTML = itens.length ? '<div class="k-desfile" aria-hidden="true"><span>\u{1F981}</span><span>\u{1F418}</span><span>\u{1F992}</span><span>\u{1F422}</span><span>\u{1F427}</span><span>\u{1F98A}</span><span>\u{1F43B}</span></div><h2 class="k-tit"><span>\u{1F501}</span>Desenhos sem parar</h2><div class="k-grid" id="kGrid"></div>' : '<div class="empty">Nenhum canal 24 horas infantil neste servidor.</div>';
         if (itens.length) {
           const el = $("#kGrid");
