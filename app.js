@@ -399,7 +399,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const ehAdulto = (n) => /(adult|xxx|\+\s?18|18\s?\+|porn|hot\b|sexy|er[oó]tic)/i.test(n || "");
   const BLOQ_KIDS = /(adult|xxx|\+ ?1[2468]|1[2468] ?\+|porn|hot\b|sexy|er[oó]tic|sensual|playboy|sexo|nud[ei]|hentai|terror|horror|suspense|thriller|policial|crime|guerra|violen|zumbi|zombie|assassin|matan|sangue|demon|exorc|possu[ií]d|serial)/i;
   const NAO_KIDS_CANAL = /\b(GLOBO|SBT|RECORD|BAND|REDE ?TV|ESPN|SPORT|PREMIERE|COMBATE|NEWS|CNN|JOVEM PAN|HBO|TELECINE|TNT|AXN|SPACE|WARNER|UNIVERSAL|MEGAPIX|PARAMOUNT|CINEMAX|\bAMC\b|TCM|MULTISHOW|GNT|VIVA|MTV|COMEDY)\b/i;
-  const KIDS_NOME = /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|RA ?TIM ?BUM|JUNIOR|CHAVES|CHAPOLIN|PICA ?PAU|TOM E JERRY|PEPPA|PATRULHA CANINA|BOB ESPONJA|GALINHA PINTADINHA|MUNDO BITA|LUCCAS|TURMA DA MONICA|SCOOBY|PERNALONGA|LOONEY|PANTERA COR|DORA|BLUEY|PJ ?MASKS|MASHA|BEN ?10|PATATI|CARROSSEL|DRAGON ?BALL|POKEMON|SMURF|GARFIELD|SNOOPY|PINK ?PANTHER|PAW PATROL|LUNA|COCOMELON|DIGIMON|CAVALEIROS DO ZODIACO|YU-?GI-?OH|SONIC|SUPER MARIO|SHREK|MINIONS|MEU MALVADO|MADAGASCAR|KUNG ?FU PANDA|TOY STORY|HE-?MAN|THUNDERCATS|TARTARUGAS NINJA|POWER RANGERS|BACKYARDIGANS|CAILLOU|BARNEY|TELETUBBIES|MICKEY|PATETA|PATO DONALD|JOVENS TITAS|HORA DE AVENTURA|APENAS UM SHOW|GUMBALL|URSOS SEM CURSO|IRMAOS URSOS|FLINTSTONES|JETSONS|ZE COLMEIA|CORRIDA MALUCA|ANIMANIACS|TINY TOON|PINKY|DIVERTIDA ?MENTE|FROZEN|MOANA|PROCURANDO NEMO|ZOOTOPIA|JACKIE CHAN|LILO|PEQUENA SEREIA|REI LEAO|ALADDIN|ANIMAD[OA]S?|ANIMACAO|ANIMACOES)/i;
+  const KIDS_NOME = /(KIDS|INFANTIL|DESENHO|CARTOON|GLOOB|NICK|DISNEY|BOOMERANG|BABY|TOONCAST|ZOOMOO|RA ?TIM ?BUM|JUNIOR|CHAVES|CHAPOLIN|PICA ?PAU|TOM E JERRY|PEPPA|PATRULHA CANINA|BOB ESPONJA|GALINHA PINTADINHA|MUNDO BITA|LUCCAS|TURMA DA MONICA|SCOOBY|PERNALONGA|LOONEY|PANTERA COR|DORA|BLUEY|PJ ?MASKS|MASHA|BEN ?10|PATATISEL|DRAGON ?BALL|POKEMON|SMURF|GARFIELD|SNOOPY|PINK ?PANTHER|PAW PATROL|LUNA|COCOMELON|DIGIMON|CAVALEIROS DO ZODIACO|YU-?GI-?OH|SONIC|SUPER MARIO|SHREK|MINIONS|MEU MALVADO|MADAGASCAR|KUNG ?FU PANDA|TOY STORY|HE-?MAN|THUNDERCATS|TARTARUGAS NINJA|POWER RANGERS|BACKYARDIGANS|CAILLOU|BARNEY|TELETUBBIES|MICKEY|PATETA|PATO DONALD|JOVENS TITAS|HORA DE AVENTURA|APENAS UM SHOW|GUMBALL|URSOS SEM CURSO|IRMAOS URSOS|FLINTSTONES|JETSONS|ZE COLMEIA|CORRIDA MALUCA|ANIMANIACS|TINY TOON|PINKY|DIVERTIDA ?MENTE|FROZEN|MOANA|PROCURANDO NEMO|ZOOTOPIA|JACKIE CHAN|LILO|PEQUENA SEREIA|REI LEAO|ALADDIN|ANIMAD[OA]S?|ANIMACAO|ANIMACOES)/i;
+  const KIDS_FAMOSOS = /\b(CHAVES|CHAPOLIN|PICA[ -]?PAU|TOM E JERRY|PEPPA PIG|PATRULHA CANINA|PAW PATROL|BOB ESPONJA|GALINHA PINTADINHA|MUNDO BITA|TURMA DA MONICA|SCOOBY[ -]?DOO|PERNALONGA|LOONEY TUNES|PANTERA COR[ -]DE[ -]ROSA|BLUEY|PJ MASKS|MASHA E O URSO|BEN 10|PATATI PATATA|DRAGON BALL|POKEMON|SMURFS?|GARFIELD|SNOOPY|COCOMELON|DIGIMON|CAVALEIROS DO ZODIACO|YU-?GI-?OH|SONIC|SUPER MARIO|SHREK|MINIONS|MEU MALVADO FAVORITO|MADAGASCAR|KUNG FU PANDA|TOY STORY|HE-?MAN|THUNDERCATS|TARTARUGAS NINJA|POWER RANGERS|BACKYARDIGANS|CAILLOU|TELETUBBIES|MICKEY|PATO DONALD|JOVENS TITAS|HORA DE AVENTURA|APENAS UM SHOW|GUMBALL|URSOS SEM CURSO|FLINTSTONES|JETSONS|ZE COLMEIA|CORRIDA MALUCA|ANIMANIACS|DIVERTIDA ?MENTE|FROZEN|MOANA|PROCURANDO (NEMO|DORY)|ZOOTOPIA|LILO|PEQUENA SEREIA|REI LEAO|ALADDIN|CARROS|ENROLADOS|UP ALTAS AVENTURAS|MONSTROS S\.?A|OS INCRIVEIS|RATATOUILLE|WALL-?E|ENCANTO|RED CRESCER|DIVERTIDAMENTE|PADDINGTON|PEPPA|DORA AVENTUREIRA|CHARLIE E LOLA|O PEQUENO PRINCIPE|SITIO DO PICAPAU|CASTELO RA-?TIM-?BUM|DETETIVES DO PRÉDIO AZUL|LUCCAS NETO|GATO DE BOTAS|HOTEL TRANSILVANIA|ERA DO GELO|COMO TREINAR O SEU DRAGAO|TROLLS|BOSS BABY|O PODEROSO CHEFINHO)\b/;
+  const BLOQ_KIDS_TITULO = /(SUGAR|BABY ?GIRL|BABY ?SITTER|BABA DE LUXO|LUXURIA|SEDU[CZ]|DESEJO|PAIXAO|AMANTE|INFIEL|TRAI[CÇ]|STRIP|PROSTITU|GAROTA DE PROGRAMA|ACOMPANHANTE|SEX|SENSUAL|EROTI|NUA\b|NUDE|365 DIAS|CINQUENTA TONS|50 TONS|BDSM|ORGIA|PROIBID|INTIM|CAMA\b|LINGERIE|MILF|\+ ?1[2468]|1[2468] ?\+)/;
   const KIDS_CAT_VOD = /(INFANTI|KIDS|DESENHO|ANIMACA|ANIMACO|CRIANC|CARTOON|PIXAR|DREAMWORKS|NICK|GLOOB|TURMA DA MONICA|DISNEY(?!\s*(\+|PLUS)))/;
   const NAO_KIDS_CAT = /(ANIME|ADULT|\+ ?1[2468]|1[2468] ?\+|MARVEL|STAR WARS|\bDC\b|TERROR|HORROR|\bACAO\b|SUSPENSE|DRAMA|ROMANCE|GUERRA|POLICIAL|CRIME|LANCAMENTO|LEGENDADO|\+ ?PLUS|DISNEY ?\+|STAR ?\+|HBO|NETFLIX|PRIME|PARAMOUNT|APPLE|GLOBOPLAY)/;
   const KIDS_CANAL = /(CARTOON|CARTOONITO|DISCOVERY KIDS|GLOOB|GLOOBINHO|NICK|NICKELODEON|NICK JR|DISNEY ?(CHANNEL|JR|JUNIOR|XD)?(?!\s*(\+|PLUS))|BOOMERANG|TOONCAST|BABY ?TV|BABY ?FIRST|ZOOMOO|RA ?TIM ?BUM|NAT ?GEO KIDS|PLAYKIDS|TV ?ZYN|DUDUZINHO|KIDS|INFANTIL)/;
@@ -1089,8 +1091,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (m.kids) {
       const okK = (d) => d ? new Set(d.cats.filter((c) => !c.adulto && !BLOQ_KIDS.test(c.nome) && KIDS_CAT_VOD.test(catNome(c)) && !NAO_KIDS_CAT.test(catNome(c))).map((c) => c.id)) : /* @__PURE__ */ new Set();
       const kv = okK(vod), ks = okK(series);
-      filmes = vod ? vod.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && i.cats.some((c) => kv.has(c))) : [];
-      seriesL = series ? series.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && i.cats.some((c) => ks.has(c))) : [];
+      const okT = (i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && !BLOQ_KIDS_TITULO.test(semAcento(i.nome).toUpperCase());
+      filmes = vod ? vod.itens.filter((i) => okT(i) && i.cats.some((c) => kv.has(c))) : [];
+      seriesL = series ? series.itens.filter((i) => okT(i) && i.cats.some((c) => ks.has(c))) : [];
       canais = live ? live.filter((c) => KIDS_CANAL.test(c.k) && !NAO_KIDS_CANAL.test(c.k)) : [];
     } else if (m.novos) {
       filmes = vod ? vod.itens.filter((i) => !i.adulto).slice(0, 120) : [];
@@ -4083,11 +4086,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const cats = d.cats.filter((c) => !c.adulto && !BLOQ_KIDS.test(c.nome) && (fonte === "live" ? c.kids : KIDS_CAT_VOD.test(nomeCat(c)) && !NAO_KIDS_CAT.test(nomeCat(c))));
       const kidsIds = new Set(cats.map((c) => c.id));
       const nomeK = (i) => semAcento(i.nome).toUpperCase();
-      let itens = fonte === "live" ? d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && KIDS_CANAL.test(nomeK(i)) && !NAO_KIDS_CANAL.test(nomeK(i)) && !h24(i.nome) && !ESTRANGEIRO.test(nomeK(i))) : d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && i.cats.some((c) => kidsIds.has(c)));
+      let itens = fonte === "live" ? d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && KIDS_CANAL.test(nomeK(i)) && !NAO_KIDS_CANAL.test(nomeK(i)) && !h24(i.nome) && !ESTRANGEIRO.test(nomeK(i))) : d.itens.filter((i) => !i.adulto && !BLOQ_KIDS.test(i.nome) && !BLOQ_KIDS_TITULO.test(nomeK(i)) && i.cats.some((c) => kidsIds.has(c)));
       if (fonte !== "live") {
         const catPor = new Map(d.cats.map((c) => [c.id, c]));
         const ok = new Set(itens.map(chaveItem));
-        const fam = d.itens.filter((i) => !i.adulto && !ok.has(chaveItem(i)) && !BLOQ_KIDS.test(i.nome) && KIDS_NOME.test(nomeK(i)) && !i.cats.some((id) => {
+        const fam = d.itens.filter((i) => !i.adulto && !ok.has(chaveItem(i)) && !BLOQ_KIDS.test(i.nome) && !BLOQ_KIDS_TITULO.test(nomeK(i)) && KIDS_FAMOSOS.test(nomeK(i)) && !i.cats.some((id) => {
           const c = catPor.get(id);
           return c && (c.adulto || BLOQ_KIDS.test(c.nome));
         }));
@@ -4115,7 +4118,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         const catTxt = new Map(d.cats.map((c) => [c.id, c]));
         const cats24 = (i) => i.cats.map((id) => catTxt.get(id)).filter(Boolean);
         itens = d.itens.filter((i) => {
-          if (i.adulto || BLOQ_KIDS.test(i.nome) || NAO_KIDS_CANAL.test(nomeK(i))) return false;
+          if (i.adulto || BLOQ_KIDS.test(i.nome) || BLOQ_KIDS_TITULO.test(nomeK(i)) || NAO_KIDS_CANAL.test(nomeK(i))) return false;
           const cs = cats24(i);
           if (cs.some((c) => c.adulto || BLOQ_KIDS.test(c.nome))) return false;
           if (!(h24(i.nome) || cs.some((c) => h24(c.nome)))) return false;
