@@ -2923,13 +2923,21 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       };
       const tentativas = [];
       if (/\.m3u8($|\?)/.test(url)) {
-        const ts = () => viaTs(v, viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1")));
+        const urlTs = viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1"));
+        if (S.tsNativoRuim === void 0) S.tsNativoRuim = !/Tizen|Web0S|webOS/i.test(navigator.userAgent);
+        const ts = () => (S.tsNativoRuim ? Promise.reject() : viaTsNativo(v, urlTs)).catch(() => {
+          S.tsNativoRuim = true;
+          return viaTs(v, urlTs);
+        });
         if (aoVivo && S.soTs) tentativas.push(ts);
         if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, viaApp(url)).catch((e) => {
           if (aoVivo && e && e.lista) S.soTs = true;
           throw e;
         }));
-        if (!(aoVivo && S.soTs)) tentativas.push(() => viaNativo(v, viaApp(url)));
+        if (!(aoVivo && S.soTs)) tentativas.push(() => viaNativo(v, viaApp(url)).catch((e) => {
+          if (aoVivo) S.soTs = true;
+          throw e;
+        }));
         if (aoVivo && !S.soTs) tentativas.push(ts);
       } else tentativas.push(() => viaNativo(v, viaApp(url)));
       let n = 0;
@@ -3150,6 +3158,32 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     sc.onerror = erro;
     document.head.appendChild(sc);
   });
+  function viaTsNativo(v, url) {
+    return new Promise((ok, erro) => {
+      let feito = false;
+      const fim = (bom) => {
+        if (feito) return;
+        feito = true;
+        clearTimeout(t);
+        v.removeEventListener("playing", tocando);
+        v.onerror = null;
+        if (bom) ok();
+        else {
+          v.removeAttribute("src");
+          v.load();
+          erro(new Error("ts nativo"));
+        }
+      };
+      const tocando = () => fim(true);
+      const t = setTimeout(() => fim(false), 8e3);
+      v.addEventListener("playing", tocando);
+      v.onerror = () => fim(false);
+      v.src = url;
+      v.play().catch((e) => {
+        if (!(e && e.name === "NotAllowedError")) fim(false);
+      });
+    });
+  }
   function viaNativo(v, url) {
     return new Promise((ok, erro) => {
       v.onerror = () => {
