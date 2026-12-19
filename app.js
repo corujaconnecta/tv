@@ -4339,7 +4339,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       marcar();
     };
   }
-  const KTABS = [["live", "t1", "\u{1F4FA}", "TV infantil"], ["h24", "t5", "\u{1F501}", "24 horas"], ["vod", "t2", "\u{1F37F}", "Filmes"], ["series", "t3", "\u{1F3AC}", "S\xE9ries"], ["fav", "t4", "\u{1F49C}", "Favoritos"]];
+  const KTABS = [["canal", "t6", "\u{1F989}", "Canal da Coruja"], ["live", "t1", "\u{1F4FA}", "TV infantil"], ["h24", "t5", "\u{1F501}", "24 horas"], ["vod", "t2", "\u{1F37F}", "Filmes"], ["series", "t3", "\u{1F3AC}", "S\xE9ries"], ["fav", "t4", "\u{1F49C}", "Favoritos"]];
   function entrarKids() {
     var _a;
     if (((_a = S.cfg) == null ? void 0 : _a.app) && !S.cfg.app.kids_ativo) return toast("Modo Kids desativado");
@@ -4381,6 +4381,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       return;
     }
     v.innerHTML = '<div class="loading"><span class="spin"></span> Carregando\u2026</div>';
+    if (tab === "canal") return canalCoruja(v);
     try {
       const d = await carregar(tab === "h24" ? "live" : tab);
       if (S.kidsTab !== tab || !$("#kids").classList.contains("on")) return;
@@ -4483,6 +4484,31 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     } catch (e) {
       v.innerHTML = `<div class="empty">N\xE3o foi poss\xEDvel carregar. ${esc(e.message)}</div>`;
     }
+    setTimeout(focoInicial, 60);
+  }
+  const CANAL_BASE = window.CANAL_BASE || (location.protocol === "https:" ? "https://raw.githubusercontent.com/corujaconnecta/tv/main/canal/" : "http://tv.corujaconnecta.com.br/canal/");
+  async function canalCoruja(v) {
+    let d;
+    try {
+      const r = await fetch(CANAL_BASE + "episodios.json?t=" + Math.floor(Date.now() / 6e5), { cache: "no-store" });
+      d = await r.json();
+    } catch (e) {
+      v.innerHTML = '<div class="empty">N\xE3o foi poss\xEDvel abrir o Canal da Coruja agora. Tente de novo daqui a pouco.</div>';
+      return;
+    }
+    if (S.kidsTab !== "canal") return;
+    const vistos = store.get("canalVistos", {});
+    v.innerHTML = (d.series || []).map((se) => `<div class="cc-serie"><div class="cc-topo"><img src="${CANAL_BASE + esc(se.capa)}" alt=""><div><small>\u{1F989} Canal da Coruja</small><h2>${esc(se.nome)}</h2><p>${esc(se.sub || "")} \xB7 ${se.episodios.length} epis\xF3dios</p></div></div>
+    <div class="k-grid cc-grid">${se.episodios.map((e) => `<button class="k-card cc-ep fx" data-s="${esc(se.id)}" data-n="${e.n}"><img loading="lazy" src="${CANAL_BASE + esc(e.capa)}" alt=""><b class="cc-n">Ep. ${e.n}</b>${vistos[se.id + e.n] ? '<i class="cc-ok">\u2713</i>' : ""}<span>${esc(e.titulo)}</span></button>`).join("")}</div></div>`).join("") || '<div class="empty">Epis\xF3dios chegando em breve!</div>';
+    $$(".cc-ep", v).forEach((b) => b.onclick = () => {
+      const se = d.series.find((x) => x.id === b.dataset.s), e = se && se.episodios.find((x) => String(x.n) === b.dataset.n);
+      if (!e) return;
+      const vs = store.get("canalVistos", {});
+      vs[se.id + e.n] = 1;
+      store.set("canalVistos", vs);
+      const arq = S.tv ? e.tv || e.cel : e.cel || e.tv;
+      tocar(CANAL_BASE + arq, `${se.nome} \xB7 Ep. ${e.n} \xB7 ${e.titulo}`, false, "canal:" + se.id + ":" + e.n, 0);
+    });
     setTimeout(focoInicial, 60);
   }
   const kCard = (it) => `<button class="k-card fx ${it.t === "live" ? "kch" : ""}" data-k="${esc(chaveItem(it))}"><img loading="lazy" class="${it.img ? "" : "ph"}" src="${im(it.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span>${esc(it.nome)}</span></button>`;

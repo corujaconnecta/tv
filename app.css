@@ -969,6 +969,16 @@ body.mobile .mo-card .mo-coruja{top:24px;width:86px;height:86px}
 .modo-fixo{width:100%;justify-content:center}
 .gu-head{padding:.2vw 2.6vw 0;margin:0}
 
+.k-tab.t6{background:linear-gradient(135deg,#f59f00,#e8590c)}
+.cc-topo{display:flex;align-items:center;gap:18px;margin:4px 0 18px;padding:14px;border-radius:22px;background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;box-shadow:0 6px 0 #0002}
+.cc-topo img{width:92px;height:128px;object-fit:cover;border-radius:16px;border:3px solid #fff}
+.cc-topo small{font-weight:900;color:#ffd43b;letter-spacing:.5px}.cc-topo h2{margin:4px 0;font-size:26px}.cc-topo p{margin:0;opacity:.85}
+.cc-ep{position:relative}.cc-ep img{aspect-ratio:5/7;object-fit:cover}
+.cc-n{position:absolute;top:8px;left:8px;background:#ffd43b;color:#1e3a8a;font-weight:900;border-radius:99px;padding:3px 10px;font-size:13px}
+.cc-ok{position:absolute;top:8px;right:8px;background:#2ec27e;color:#fff;font-style:normal;font-weight:900;border-radius:99px;width:26px;height:26px;display:grid;place-items:center}
+body.mobile .cc-topo h2{font-size:19px}body.mobile .cc-topo img{width:64px;height:90px}
+.k-tab.t6{white-space:nowrap}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
@@ -1111,6 +1121,7 @@ body.tv[data-design="estudio"] .nav>*+*{margin-left:.3vw}
 .velho /* escolha do jeito de ver os canais */
 .modo-tv>*+*{margin-top:10px}
 .velho .modo-tv .btn>*+*{margin-top:2px}
+.velho .cc-topo>*+*{margin-left:18px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

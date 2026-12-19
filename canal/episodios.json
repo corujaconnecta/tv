@@ -1,0 +1,61 @@
+{
+ "canal": "Canal da Coruja",
+ "series": [
+  {
+   "id": "tatame",
+   "nome": "Pequenos Guerreiros do Tatame",
+   "sub": "Uma série Combat Flow",
+   "capa": "ep1.jpg",
+   "episodios": [
+    {
+     "n": 1,
+     "titulo": "Pai, de onde veio o jiu-jitsu?",
+     "capa": "ep1.jpg",
+     "tv": "ep1-tv.mp4",
+     "cel": "ep1.mp4",
+     "dur": 44
+    },
+    {
+     "n": 2,
+     "titulo": "Muito longe, no Japão",
+     "capa": "ep2.jpg",
+     "tv": "ep2-tv.mp4",
+     "cel": "ep2.mp4",
+     "dur": 49
+    },
+    {
+     "n": 3,
+     "titulo": "O menino que queria ser forte",
+     "capa": "ep3.jpg",
+     "tv": "ep3-tv.mp4",
+     "cel": "ep3.mp4",
+     "dur": 53
+    },
+    {
+     "n": 4,
+     "titulo": "O viajante Conde Koma",
+     "capa": "ep4.jpg",
+     "tv": "ep4-tv.mp4",
+     "cel": "ep4.mp4",
+     "dur": 46
+    },
+    {
+     "n": 5,
+     "titulo": "O encontro em Belém",
+     "capa": "ep5.jpg",
+     "tv": "ep5-tv.mp4",
+     "cel": "ep5.mp4",
+     "dur": 50
+    },
+    {
+     "n": 6,
+     "titulo": "A primeira academia",
+     "capa": "ep6.jpg",
+     "tv": "ep6-tv.mp4",
+     "cel": "ep6.mp4",
+     "dur": 40
+    }
+   ]
+  }
+ ]
+}
