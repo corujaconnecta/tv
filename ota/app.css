@@ -980,7 +980,14 @@ body.mobile .cc-topo h2{font-size:19px}body.mobile .cc-topo img{width:64px;heigh
 .k-tab.t6{white-space:nowrap}
 
 /* 🎉 temas de festas (automáticos pela data) — só cores e enfeites, sem animação */
-body.festa::before{content:"";position:fixed;left:0;right:0;top:0;height:5px;z-index:9999;pointer-events:none;background:repeating-linear-gradient(90deg,var(--f1) 0 46px,var(--f2) 46px 92px)}
+body.festa::before{content:"";position:fixed;left:0;right:0;top:0;height:4px;z-index:9999;pointer-events:none;background:repeating-linear-gradient(90deg,var(--f1) 0 46px,var(--f2) 46px 92px)}
+/* tela inteira da festa: partículas caindo (só transform/opacity) + cordão de luzes no topo + cantos coloridos */
+#festaFx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}
+#festaFx i{position:absolute;top:-6vh;font-style:normal;line-height:1;will-change:transform;animation:festaCai linear infinite;text-shadow:0 0 6px #fff8}
+@keyframes festaCai{0%{transform:translate3d(0,-6vh,0) rotate(0)}50%{transform:translate3d(3vw,55vh,0) rotate(180deg)}100%{transform:translate3d(-2vw,112vh,0) rotate(360deg)}}
+#festaLuz{position:fixed;left:0;right:0;top:4px;height:16px;z-index:9998;pointer-events:none;opacity:.9;
+  background:radial-gradient(circle at 12px 9px,var(--f1) 0 4px,transparent 5px) 0 0/48px 16px repeat-x,radial-gradient(circle at 36px 9px,var(--f2) 0 4px,transparent 5px) 0 0/48px 16px repeat-x,linear-gradient(#0000 6px,#0006 6px 7px,#0000 7px)}
+@media (prefers-reduced-motion:reduce){#festaFx{display:none}}
 .festa-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:99px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--f1),var(--f2));box-shadow:0 6px 20px #0004;font-size:18px}
 #splash .festa-pill{position:absolute;top:4vh;left:50%;transform:translateX(-50%);z-index:5;font-size:2.2vh}
 .pf-festa{margin:-6px 0 18px}
