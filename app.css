@@ -979,6 +979,22 @@ body.mobile .mo-card .mo-coruja{top:24px;width:86px;height:86px}
 body.mobile .cc-topo h2{font-size:19px}body.mobile .cc-topo img{width:64px;height:90px}
 .k-tab.t6{white-space:nowrap}
 
+/* 🎉 temas de festas (automáticos pela data) — só cores e enfeites, sem animação */
+body.festa::before{content:"";position:fixed;left:0;right:0;top:0;height:5px;z-index:9999;pointer-events:none;background:repeating-linear-gradient(90deg,var(--f1) 0 46px,var(--f2) 46px 92px)}
+.festa-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:99px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--f1),var(--f2));box-shadow:0 6px 20px #0004;font-size:18px}
+#splash .festa-pill{position:absolute;top:4vh;left:50%;transform:translateX(-50%);z-index:5;font-size:2.2vh}
+.pf-festa{margin:-6px 0 18px}
+.logo-w{position:relative;display:inline-block}
+body.festa .logo-w::after,body.festa .k-brand::after,body.festa.mobile .brand-m::after{content:var(--fe);position:absolute;font-size:20px;line-height:1;filter:drop-shadow(0 2px 3px #0006);pointer-events:none}
+body.festa .logo-w::after{right:-6px;top:-8px}
+body.festa .k-brand{position:relative}body.festa .k-brand::after{left:34px;top:-10px}
+body.festa.mobile .brand-m{position:relative}body.festa.mobile .brand-m::after{left:24px;top:-8px;font-size:16px}
+.mo-fmsg{font-weight:900;background:linear-gradient(90deg,var(--f1),var(--f2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.mo-festa{display:flex;align-items:center;gap:16px;width:100%;margin:0 0 1.4vw;padding:14px 22px;border-radius:20px;text-align:left;color:#fff;background:linear-gradient(120deg,var(--f1),var(--f2));box-shadow:0 8px 24px #0005}
+.mo-festa .mo-fe{font-size:38px}.mo-festa b{display:block;font-size:22px}.mo-festa small{opacity:.9;font-size:15px}
+.mo-festa .mo-fv{margin-left:auto;font-weight:900;background:#fff3;padding:8px 16px;border-radius:99px}
+body.mobile .mo-festa{padding:12px 14px;margin-bottom:12px}body.mobile .mo-festa b{font-size:17px}body.mobile .mo-festa .mo-fe{font-size:30px}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
@@ -1122,6 +1138,8 @@ body.tv[data-design="estudio"] .nav>*+*{margin-left:.3vw}
 .modo-tv>*+*{margin-top:10px}
 .velho .modo-tv .btn>*+*{margin-top:2px}
 .velho .cc-topo>*+*{margin-left:18px}
+.velho .festa-pill>*+*{margin-left:8px}
+.velho .mo-festa>*+*{margin-left:16px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

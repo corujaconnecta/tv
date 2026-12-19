@@ -987,7 +987,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const itens = S.portal ? MENU.filter((m) => m[0] === "conta") : mobile ? MENU.filter((m) => ["home", "tv", "vod", "series", "config"].includes(m[0])) : MENU.filter((m) => m[0] !== "conta");
     document.body.classList.toggle("portal", !!S.portal);
     const pf = S.perfil || { nome: "", cor: "azul" };
-    $("#nav").innerHTML = `<img src="icon.png" class="logo" alt="">` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : id === "home" && document.body.classList.contains("momentos") ? "Momentos" : n}</span></button>`).join("") + `<button class="quem fx" id="navQuem" title="Trocar perfil">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button>`;
+    $("#nav").innerHTML = `<span class="logo-w"><img src="${document.body.classList.contains("momentos") ? "icon-clara.png" : "icon.png"}" class="logo" alt=""></span>` + itens.map(([id, i, n]) => `${id === "config" && !mobile ? '<div class="spacer"></div>' : ""}<button class="nav-it fx" data-go="${id}">${ic(i)}<span>${mobile && id === "config" ? "Mais" : id === "home" && document.body.classList.contains("momentos") ? "Momentos" : n}</span></button>`).join("") + `<button class="quem fx" id="navQuem" title="Trocar perfil">${avatar(pf, "sm")}<span><b>${esc(pf.nome)}</b><small>trocar perfil</small></span></button>`;
     $$("#nav .nav-it").forEach((b) => {
       b.onclick = () => ir(b.dataset.go, {}, true);
       b.addEventListener("focus", () => {
@@ -1069,14 +1069,64 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     ativarIcones(v);
     setTimeout(() => focoInicial(), 60);
   }
+  function pascoaDe(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1;
+    return new Date(y, mo - 1, da);
+  }
+  function festaDe(hoje) {
+    const y = hoje.getFullYear(), dia = new Date(y, hoje.getMonth(), hoje.getDate()), D = (mm, dd, yy = y) => new Date(yy, mm - 1, dd), mais = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+    const entre = (a, b) => dia >= a && dia <= b;
+    const domingo2 = (mm) => {
+      const p = D(mm, 1);
+      return D(mm, 1 + (7 - p.getDay()) % 7 + 7);
+    };
+    const pa = pascoaDe(y), maes = domingo2(5), pais = domingo2(8);
+    const F = [
+      ["natal", entre(D(12, 1), D(12, 25)), "\u{1F384}", "#e03131", "#2b9348", "Feliz Natal!"],
+      ["anonovo", entre(D(12, 26), D(12, 31)) || entre(D(1, 1), D(1, 6)), "\u{1F386}", "#f0b400", "#7b5cff", "Feliz Ano Novo!"],
+      ["carnaval", entre(mais(pa, -52), mais(pa, -46)), "\u{1F3AD}", "#ff006e", "#ffbe0b", "Bom Carnaval!"],
+      ["pascoa", entre(mais(pa, -6), pa), "\u{1F430}", "#f783ac", "#66d9e8", "Feliz P\xE1scoa!"],
+      ["maes", entre(mais(maes, -6), maes), "\u{1F490}", "#f06595", "#ffc9de", "Feliz Dia das M\xE3es!"],
+      ["junina", entre(D(6, 1), D(6, 30)), "\u{1F33D}", "#f76707", "#fcc419", "Arrai\xE1 da Coruja!"],
+      ["pais", entre(mais(pais, -6), pais), "\u{1F454}", "#1c7ed6", "#74c0fc", "Feliz Dia dos Pais!"],
+      ["criancas", entre(D(10, 5), D(10, 12)), "\u{1F388}", "#12b886", "#ffd43b", "Feliz Dia das Crian\xE7as!"],
+      ["halloween", entre(D(10, 25), D(10, 31)), "\u{1F383}", "#f76707", "#7048e8", "Feliz Halloween!"]
+    ].find((f) => f[1]);
+    return F ? { id: F[0], e: F[2], c1: F[3], c2: F[4], msg: F[5] } : null;
+  }
+  const FESTA = (() => {
+    try {
+      const q = new URLSearchParams(location.search).get("festa");
+      if (q) return festaDe(/* @__PURE__ */ new Date(q + "T12:00:00"));
+    } catch (e) {
+    }
+    return festaDe(/* @__PURE__ */ new Date());
+  })();
+  function aplicarFesta() {
+    if (!FESTA) return;
+    const b = document.body;
+    b.classList.add("festa", "festa-" + FESTA.id);
+    b.style.setProperty("--f1", FESTA.c1);
+    b.style.setProperty("--f2", FESTA.c2);
+    b.style.setProperty("--fe", JSON.stringify(FESTA.e));
+    const sp = document.getElementById("splash");
+    if (sp && !sp.querySelector(".festa-pill")) sp.insertAdjacentHTML("beforeend", `<div class="festa-pill">${FESTA.e} ${FESTA.msg}</div>`);
+    const pf = document.getElementById("pfTitulo");
+    if (pf && !document.querySelector(".pf-festa")) pf.insertAdjacentHTML("afterend", `<div class="festa-pill pf-festa">${FESTA.e} ${FESTA.msg}</div>`);
+  }
+  aplicarFesta();
+  const NATAL_RE = /\bNATAL\b|NATALINO|CHRISTMAS|\bXMAS\b|PAPAI NOEL|\bNOEL\b|GRINCH|ESQUECERAM DE MIM|HOME ALONE|EXPRESSO POLAR|POLAR EXPRESS|SANTA CLAUS|\bKLAUS\b|RUA 34|\bELF\b|UM DUENDE|MEU PAPAI E NOEL|O ESTRANHO MUNDO DE JACK/;
   const MOMENTOS = [
     { id: "rir", nome: "Quero rir", cor: "#ffcf3f", vod: /COMEDIA|HUMOR|STAND ?UP|SITCOM|PARODIA/, live: /COMEDY|HUMOR|COMEDIA/, dica: "Com\xE9dias, s\xE9ries leves e canais de humor" },
     { id: "adr", nome: "Quero adrenalina", cor: "#ff6b6b", vod: /ACAO|AVENTURA|SUSPENSE|THRILLER|POLICIAL|CRIME|GUERRA|TERROR|HORROR|FICCAO/, live: /AXN|TNT(?! ?SPORTS)|SPACE|WARNER|UNIVERSAL|MEGAPIX|TELECINE ACTION|STUDIO UNIVERSAL/, dica: "A\xE7\xE3o, suspense e aventura" },
     { id: "kids", nome: "Com as crian\xE7as", cor: "#7cf0b0", kids: true, dica: "Desenhos, filmes e canais infantis" },
     { id: "esp", nome: "Futebol e esportes", cor: "#5ec8ff", pastaTv: "jogos", vod: /ESPORTE|FUTEBOL|LUTA|UFC/, dica: "Os canais de jogos, do jeito que voc\xEA mais assiste" },
     { id: "novo", nome: "Lan\xE7amentos", cor: "#c9a8ff", novos: true, dica: "Os filmes e s\xE9ries mais novos, do ano mais recente para tr\xE1s" },
-    { id: "mar", nome: "Maratonar", cor: "#ff9fd0", series: true, dica: "S\xE9ries para ver epis\xF3dio atr\xE1s de epis\xF3dio" }
+    { id: "mar", nome: "Maratonar", cor: "#ff9fd0", series: true, dica: "S\xE9ries para ver epis\xF3dio atr\xE1s de epis\xF3dio" },
+    { id: "natal", nome: "Filmes de Natal", cor: "#ff6b6b", titulo: NATAL_RE, festa: ["natal", "anonovo"], dica: "Filmes e especiais para entrar no clima de fim de ano" }
   ];
+  const momentosFixos = () => MOMENTOS.filter((m) => !m.festa);
+  const momentoDaFesta = () => FESTA ? MOMENTOS.find((m) => m.festa && m.festa.includes(FESTA.id)) : null;
   const CORUJA_MO = (() => {
     const defs = (id) => `<defs>
     <linearGradient id="cb${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#3a2580"/></linearGradient>
@@ -1137,6 +1187,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       filmes = vod ? vod.itens.filter((i) => okT(i) && i.cats.some((c) => kv.has(c))) : [];
       seriesL = series ? series.itens.filter((i) => okT(i) && i.cats.some((c) => ks.has(c))) : [];
       canais = live ? live.filter((c) => KIDS_CANAL.test(c.k) && !NAO_KIDS_CANAL.test(c.k)) : [];
+    } else if (m.titulo) {
+      const pega = (d) => {
+        if (!d) return [];
+        const ok = new Set(d.cats.filter((c) => !c.adulto && m.titulo.test(catNome(c))).map((c) => c.id));
+        return d.itens.filter((i) => !i.adulto && (m.titulo.test(semAcento(i.nome).toUpperCase()) || i.cats.some((c) => ok.has(c))));
+      };
+      filmes = pega(vod);
+      seriesL = pega(series);
     } else if (m.novos) {
       filmes = vod ? vod.itens.filter((i) => !i.adulto).slice(0, 120) : [];
       seriesL = series ? series.itens.filter((i) => !i.adulto).slice(0, 120) : [];
@@ -1181,16 +1239,24 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function telaMomentos(v) {
     const nome = S.perfil && S.perfil.nome || "";
     v.innerHTML = `<div class="mo-home">
-    <div class="mo-oi">${saudacao()}${nome ? `, <b>${esc(nome)}</b>` : ""}</div>
+    <div class="mo-oi">${saudacao()}${nome ? `, <b>${esc(nome)}</b>` : ""}${FESTA ? ` <span class="mo-fmsg">\xB7 ${FESTA.e} ${FESTA.msg}</span>` : ""}</div>
     <div class="mo-cab"><h1>O que voc\xEA<br>quer <em>agora?</em></h1><button class="mo-sorte fx" id="moSorte"><span class="mo-dado"><i></i><i></i><i></i><i></i></span>Surpreenda-me</button></div>
-    <div class="mo-cards">${MOMENTOS.map((m, i) => `<button class="mo-card fx" data-m="${m.id}" style="--c:${m.cor}"><span class="mo-n" id="moN${i}">&nbsp;</span>${moIc(m.id)}<span class="mo-caps" id="moP${i}"></span><span class="mo-w">${esc(m.nome)}</span></button>`).join("")}</div>
+    ${momentoDaFesta() ? `<button class="mo-festa fx" data-m="${momentoDaFesta().id}"><span class="mo-fe">${FESTA.e}</span><span><b>${esc(momentoDaFesta().nome)}</b><small id="moFestaN">${esc(momentoDaFesta().dica)}</small></span><span class="mo-fv">Ver \u203A</span></button>` : ""}
+    <div class="mo-cards">${momentosFixos().map((m, i) => `<button class="mo-card fx" data-m="${m.id}" style="--c:${m.cor}"><span class="mo-n" id="moN${i}">&nbsp;</span>${moIc(m.id)}<span class="mo-caps" id="moP${i}"></span><span class="mo-w">${esc(m.nome)}</span></button>`).join("")}</div>
     <div class="mo-faixa"><span class="mo-ft"><i></i>Agora na TV</span><div class="mo-chs" id="moChs"><span class="mut">Carregando canais\u2026</span></div></div></div>`;
-    $$(".mo-card", v).forEach((b) => b.onclick = () => ir("momento", { m: b.dataset.m }));
+    $$(".mo-card, .mo-festa", v).forEach((b) => b.onclick = () => ir("momento", { m: b.dataset.m }));
     $("#moSorte").onclick = surpreenda;
     dadosMomentos().then(({ vod, series, live }) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "home") return;
-      MOMENTOS.forEach((m, i) => {
+      {
+        const mf = momentoDaFesta(), el = $("#moFestaN");
+        if (mf && el) {
+          const r = itensMomentoGuardado(mf, vod, series, live), n = r.filmes.length + r.series.length;
+          el.textContent = n ? `${n} t\xEDtulos para entrar no clima` : mf.dica;
+        }
+      }
+      momentosFixos().forEach((m, i) => {
         const r = itensMomentoGuardado(m, vod, series, live), n = r.filmes.length + r.series.length + r.canais.length, el = $("#moN" + i);
         if (el) el.textContent = m.pastaTv ? `${r.canais.length} canais` : n ? `${n} t\xEDtulos` : "";
         const caps = [...r.filmes.slice(0, 30), ...r.series.slice(0, 30)].filter((x) => x.img).sort(() => Math.random() - 0.5).slice(0, 3);
