@@ -3038,24 +3038,40 @@ async function renderKids(params, deVolta) {
 }
 // 🦉 Canal da Coruja: episódios nossos (Pequenos Guerreiros do Tatame). A lista vem do site, então episódio novo aparece sem atualizar o app.
 const CANAL_BASE = window.CANAL_BASE || (location.protocol === 'https:' ? 'https://raw.githubusercontent.com/corujaconnecta/tv/main/canal/' : 'http://tv.corujaconnecta.com.br/canal/');
-async function canalCoruja(v) {
+async function canalCoruja(v, serieId) {
   let d;
   try {
     const r = await fetch(CANAL_BASE + 'episodios.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' });
     d = await r.json();
   } catch (e) { v.innerHTML = '<div class="empty">Não foi possível abrir o Canal da Coruja agora. Tente de novo daqui a pouco.</div>'; return; }
   if (S.kidsTab !== 'canal') return;
+  const series = d.series || [], img = f => CANAL_BASE + esc(f);
+  const se = serieId && series.find(x => x.id === serieId);
+  if (!se) {
+    // 1) as séries do canal, como pôsteres
+    v.innerHTML = `<div class="cc-cab"><b>🦉 Canal da Coruja</b><span>Séries feitas por nós</span></div>
+      <div class="k-grid cc-series">${series.map(x => `<button class="k-card cc-pos fx" data-s="${esc(x.id)}"><img loading="lazy" src="${img(x.capa)}" alt=""><span>${esc(x.nome)}</span><small>${x.episodios.length} episódios</small></button>`).join('')}</div>` || '<div class="empty">Séries chegando em breve!</div>';
+    $$('.cc-pos', v).forEach(b => b.onclick = () => canalCoruja(v, b.dataset.s));
+    return setTimeout(focoInicial, 60);
+  }
+  // 2) a série aberta: capa, resumo e a lista de episódios (1, 2, 3...)
   const vistos = store.get('canalVistos', {});
-  v.innerHTML = (d.series || []).map(se => `<div class="cc-serie"><div class="cc-topo"><img src="${CANAL_BASE + esc(se.capa)}" alt=""><div><small>🦉 Canal da Coruja</small><h2>${esc(se.nome)}</h2><p>${esc(se.sub || '')} · ${se.episodios.length} episódios</p></div></div>
-    <div class="k-grid cc-grid">${se.episodios.map(e => `<button class="k-card cc-ep fx" data-s="${esc(se.id)}" data-n="${e.n}"><img loading="lazy" src="${CANAL_BASE + esc(e.capa)}" alt=""><b class="cc-n">Ep. ${e.n}</b>${vistos[se.id + e.n] ? '<i class="cc-ok">✓</i>' : ''}<span>${esc(e.titulo)}</span></button>`).join('')}</div></div>`).join('') || '<div class="empty">Episódios chegando em breve!</div>';
-  $$('.cc-ep', v).forEach(b => b.onclick = () => {
-    const se = d.series.find(x => x.id === b.dataset.s), e = se && se.episodios.find(x => String(x.n) === b.dataset.n);
-    if (!e) return;
+  const prox = se.episodios.find(e => !vistos[se.id + e.n]) || se.episodios[0];
+  v.innerHTML = `<div class="cc-serie">
+    <button class="cc-volta fx">‹ Séries</button>
+    <div class="cc-topo"><img src="${img(se.capa)}" alt=""><div><small>🦉 Canal da Coruja · ${esc(se.sub || '')}</small><h2>${esc(se.nome)}</h2>
+      ${se.desc ? `<p>${esc(se.desc)}</p>` : ''}<button class="cc-play fx" data-n="${prox.n}">▶ ${vistos[se.id + prox.n] ? 'Assistir de novo' : prox === se.episodios[0] && !Object.keys(vistos).some(k => k.startsWith(se.id)) ? 'Assistir' : 'Continuar'} · Ep. ${prox.n}</button></div></div>
+    <h3 class="cc-temp">Episódios</h3>
+    <div class="cc-lista">${se.episodios.map(e => `<button class="cc-ep fx" data-n="${e.n}"><span class="cc-th"><img loading="lazy" src="${img(e.capa)}" alt="">${vistos[se.id + e.n] ? '<i class="cc-ok">✓</i>' : ''}</span>
+      <span class="cc-tx"><b>${e.n}. ${esc(e.titulo)}</b><small>${e.dur ? Math.max(1, Math.round(e.dur / 60)) + ' min' : ''}</small></span></button>`).join('')}</div></div>`;
+  const tocaEp = n => {
+    const e = se.episodios.find(x => String(x.n) === String(n)); if (!e) return;
     const vs = store.get('canalVistos', {}); vs[se.id + e.n] = 1; store.set('canalVistos', vs);
-    const arq = S.tv ? (e.tv || e.cel) : (e.cel || e.tv);
-    tocar(CANAL_BASE + arq, `${se.nome} · Ep. ${e.n} · ${e.titulo}`, false, 'canal:' + se.id + ':' + e.n, 0);
-  });
-  setTimeout(focoInicial, 60);
+    tocar(CANAL_BASE + (S.tv ? (e.tv || e.cel) : (e.cel || e.tv)), `${se.nome} · Ep. ${e.n} · ${e.titulo}`, false, 'canal:' + se.id + ':' + e.n, 0);
+  };
+  $$('.cc-ep, .cc-play', v).forEach(b => b.onclick = () => tocaEp(b.dataset.n));
+  $('.cc-volta', v).onclick = () => canalCoruja(v);
+  setTimeout(() => { const b = $('.cc-play', v); b && b.focus ? b.focus() : focoInicial(); }, 60);
 }
 const kCard = it => `<button class="k-card fx ${it.t === 'live' ? 'kch' : ''}" data-k="${esc(chaveItem(it))}"><img loading="lazy" class="${it.img ? '' : 'ph'}" src="${im(it.img || 'icon.png')}" onerror="this.onerror=null;this.src='icon.png';this.classList.add('ph')" alt=""><span>${esc(it.nome)}</span></button>`;
 function ligarKids(raiz, fonte) { $$('.k-card:not([data-ok])', raiz).forEach(b => { b.dataset.ok = 1; b.onclick = () => { const it = fonte(b.dataset.k); it && (it.t === 'live' ? escolherQualidade(it) : kidsDetalhe(it)); }; }); }
