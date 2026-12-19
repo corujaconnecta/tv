@@ -1156,9 +1156,23 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     if (series && seriesL.length) seriesL = dubPrimeiro(gostoPrimeiro(series, seriesL), series);
     return { filmes, series: seriesL, canais: maisVistosPrimeiro(canais) };
   }
+  const moCache = /* @__PURE__ */ new Map();
   async function dadosMomentos() {
     const [vod, series, live] = await Promise.all([carregar("vod").catch(() => null), carregar("series").catch(() => null), carregar("live").catch(() => null)]);
-    return { vod, series, live: live ? canaisTv(live) : [] };
+    let tv = live && moCache.get("tv:" + live.itens.length);
+    if (live && !tv) {
+      tv = canaisTv(live);
+      moCache.set("tv:" + live.itens.length, tv);
+    }
+    return { vod, series, live: tv || [] };
+  }
+  function itensMomentoGuardado(m, vod, series, live) {
+    const k = [m.id, S.perfil && S.perfil.id, vod ? vod.itens.length : 0, series ? series.itens.length : 0, live.length, Math.floor(Date.now() / 6e5)].join("|");
+    if (!moCache.has(k)) {
+      if (moCache.size > 60) moCache.clear();
+      moCache.set(k, itensMomento(m, vod, series, live));
+    }
+    return moCache.get(k);
   }
   function saudacao() {
     const h = (/* @__PURE__ */ new Date()).getHours();
@@ -1177,7 +1191,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "home") return;
       MOMENTOS.forEach((m, i) => {
-        const r = itensMomento(m, vod, series, live), n = r.filmes.length + r.series.length + r.canais.length, el = $("#moN" + i);
+        const r = itensMomentoGuardado(m, vod, series, live), n = r.filmes.length + r.series.length + r.canais.length, el = $("#moN" + i);
         if (el) el.textContent = m.pastaTv ? `${r.canais.length} canais` : n ? `${n} t\xEDtulos` : "";
         const caps = [...r.filmes.slice(0, 30), ...r.series.slice(0, 30)].filter((x) => x.img).sort(() => Math.random() - 0.5).slice(0, 3);
         const cx = $("#moP" + i);
@@ -1215,7 +1229,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     dadosMomentos().then(({ vod, series, live }) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "momento" || S.view.params.m !== m.id) return;
-      const r = itensMomento(m, vod, series, live), g = $("#grade");
+      const r = itensMomentoGuardado(m, vod, series, live), g = $("#grade");
       const mesclar = (a, b) => {
         const o = [];
         for (let i = 0; i < Math.max(a.length, b.length); i++) {
@@ -2150,7 +2164,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     carregar("live").then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv") return;
-      const todos = canaisTv(d);
+      let todos = moCache.get("tv:" + d.itens.length);
+      if (!todos) {
+        todos = canaisTv(d);
+        moCache.set("tv:" + d.itens.length, todos);
+      }
       S.tvAdultos = adultosTv(d);
       const porChave = new Map(todos.map((c) => [c.k, c])), vistos = [], ja = /* @__PURE__ */ new Set();
       for (const r of semAdulto(recentes().filter((r2) => r2.t === "live"))) {
@@ -2222,7 +2240,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     carregar("live").then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv" || S.view.params !== params) return;
-      const todos = canaisTv(d);
+      let todos = moCache.get("tv:" + d.itens.length);
+      if (!todos) {
+        todos = canaisTv(d);
+        moCache.set("tv:" + d.itens.length, todos);
+      }
       S.tvAdultos = adultosTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
       const porChave = new Map(todos.map((c) => [c.k, c])), vistos = [], ja = /* @__PURE__ */ new Set();
@@ -2353,7 +2375,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     carregar("live").then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv" || S.view.params !== params) return;
-      const todos = canaisTv(d);
+      let todos = moCache.get("tv:" + d.itens.length);
+      if (!todos) {
+        todos = canaisTv(d);
+        moCache.set("tv:" + d.itens.length, todos);
+      }
       S.tvAdultos = adultosTv(d);
       $("#tvN").textContent = `${todos.length} canais`;
       const grupos = [...PASTAS_TV, ["", "Todos"]].map(([id, nome]) => ({ id, nome, n: filtroTv(todos, id).length })).filter((g) => g.n);
