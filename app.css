@@ -962,6 +962,12 @@ body.mobile .mo-pg h1 .mo-coruja{width:52px;height:52px}
 .mo-card .mo-coruja{top:1.9vw;width:7.8vw;height:7.8vw}
 body.mobile .mo-card .mo-w{font-size:19px}
 body.mobile .mo-card .mo-coruja{top:24px;width:86px;height:86px}
+/* escolha do jeito de ver os canais */
+.modo-tv{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.modo-tv .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 18px;text-align:left;height:auto}
+.modo-tv .btn small{font-weight:500;opacity:.75;font-size:13px}
+.modo-fixo{width:100%;justify-content:center}
+.gu-head{padding:.2vw 2.6vw 0;margin:0}
 
 /* TV antiga */
 .velho /* botões */
@@ -1102,6 +1108,9 @@ body.tv[data-design="estudio"] .nav>*+*{margin-left:.3vw}
 .velho body.mobile .mo-abre>*+*{margin-top:4vh}
 .velho .mo-caps>*+*{margin-left:.35vw}
 .velho body.mobile .mo-caps>*+*{margin-left:4px}
+.velho /* escolha do jeito de ver os canais */
+.modo-tv>*+*{margin-top:10px}
+.velho .modo-tv .btn>*+*{margin-top:2px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

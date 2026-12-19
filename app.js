@@ -39,7 +39,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const PORPERFIL = /* @__PURE__ */ new Set(["prog", "favs", "recentes", "kfavs", "uso"]);
+  const PORPERFIL = /* @__PURE__ */ new Set(["prog", "favs", "recentes", "kfavs", "uso", "modoTv", "modoTvFixo"]);
   const kp = (k) => PORPERFIL.has(k) && typeof S !== "undefined" && S.perfil ? k + "@" + S.perfil.id : k;
   try {
     if (!(window.CSS && CSS.supports && CSS.supports("aspect-ratio", "1"))) document.documentElement.classList.add("velho");
@@ -944,7 +944,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       else if (ultimo && ultimo.tipo === "kids" && S.kids) entrarPerfil(ultimo, true);
       else telaPerfis();
       setTimeout(() => r.alerta ? modalVencimento() : mostrarAvisos(), 900);
-      if (r.avaliar) setTimeout(pedirAvaliacao, 3e4);
+      if (r.avaliar) setTimeout(pedirAvaliacao, 1e4);
       setTimeout(dicaAppAndroid, 8e3);
       if (r.aparelho && r.aparelho.canal) ouvirCelular(r.aparelho.canal);
     } catch (e) {
@@ -1061,7 +1061,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     S.detEps = null;
     lembrarTela();
     document.body.classList.remove("menu-largo");
-    $$("#nav .nav-it").forEach((b) => b.classList.toggle("on", b.dataset.go === view || view === "live" && b.dataset.go === "tv" && document.body.classList.contains("mobile") || view === "detalhe" && b.dataset.go === params.t || view === "momento" && b.dataset.go === "home"));
+    $$("#nav .nav-it").forEach((b) => b.classList.toggle("on", b.dataset.go === view || view === "live" && b.dataset.go === "tv" || view === "detalhe" && b.dataset.go === params.t || view === "momento" && b.dataset.go === "home" || view === "live" && b.dataset.go === "tv"));
     const v = $("#view");
     v.scrollTop = 0;
     v.innerHTML = "";
@@ -1841,9 +1841,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     mais();
   }
   function telaLive(v, params) {
-    v.innerHTML = `<div class="chips mob-only" id="lChips"></div><div class="live"><div class="col cats" id="lCats"><div class="loading"><span class="spin"></span></div></div>
+    v.innerHTML = `<div class="cat-head"><h1>Ao vivo</h1><span class="sp"></span>${botaoModoTv()}</div><div class="chips mob-only" id="lChips"></div><div class="live"><div class="col cats" id="lCats"><div class="loading"><span class="spin"></span></div></div>
     <div class="col" id="lList"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div><div class="col info" id="lInfo"></div></div>`;
     if (!document.body.classList.contains("mobile")) $("#lChips").remove();
+    ligarModoTv();
     carregar("live").then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "live") return;
@@ -2159,7 +2160,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   const numCanal = (i) => String(i + 1).padStart(2, "0");
   function telaTvGuia(v, params) {
-    v.innerHTML = `<div class="gu"><div class="gu-col gu-pastas" id="guP"><div class="loading"><span class="spin"></span></div></div>
+    v.innerHTML = `<div class="cat-head gu-head"><span class="sp"></span>${botaoModoTv()}</div><div class="gu"><div class="gu-col gu-pastas" id="guP"><div class="loading"><span class="spin"></span></div></div>
     <div class="gu-col gu-canais" id="guC"></div><div class="gu-prev" id="guV"></div></div>`;
     carregar("live").then((d) => {
       var _a;
@@ -2229,14 +2230,57 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       }, 80);
     });
   }
+  const MODOS_TV = [["pastas", "Pastas", "TV aberta, TV fechada, Jogos, Not\xEDcias\u2026"], ["categorias", "Categorias do servidor", "as pastas do jeito que v\xEAm do servidor"], ["todos", "Todos os canais", "a lista inteira, numerada, com filtros"]];
+  const nomeModoTv = () => (MODOS_TV.find((m) => m[0] === store.get("modoTv", "pastas")) || MODOS_TV[0])[1];
+  const botaoModoTv = () => `<button class="btn sec sm fx" id="tvModo">\u2630 ${esc(nomeModoTv())}</button>`;
+  function ligarModoTv() {
+    const b = $("#tvModo");
+    if (b) b.onclick = escolherModoTv;
+  }
+  function escolherModoTv() {
+    const at = store.get("modoTv", "");
+    let fixo = store.get("modoTvFixo", true);
+    modal(`<h3>Como voc\xEA quer ver os canais?</h3><p>Escolha o jeito que fica mais f\xE1cil para voc\xEA.</p>
+    <div class="modo-tv">${MODOS_TV.map(([id, n, d]) => `<button class="btn ${at === id ? "grad" : "sec"} fx" data-m="${id}"><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join("")}</div>
+    <button class="btn sec fx modo-fixo" id="mtFixo">${fixo ? "\u{1F4CC} Deixar fixo: SIM" : "\u{1F4CC} Deixar fixo: N\xC3O (pergunta toda vez)"}</button>
+    <p class="mut" style="font-size:13px">Fica guardado neste perfil. Para trocar depois, use o bot\xE3o \u2630 no alto do Ao vivo.</p>`, at ? `.modo-tv [data-m="${at}"]` : ".modo-tv .fx");
+    $("#mtFixo").onclick = () => {
+      fixo = !fixo;
+      store.set("modoTvFixo", fixo);
+      $("#mtFixo").textContent = fixo ? "\u{1F4CC} Deixar fixo: SIM" : "\u{1F4CC} Deixar fixo: N\xC3O (pergunta toda vez)";
+    };
+    $$(".modo-tv [data-m]").forEach((b) => b.onclick = () => {
+      store.set("modoTv", b.dataset.m);
+      S.modoTvEscolhido = true;
+      fecharModal();
+      toast("Canais: " + nomeModoTv() + (fixo ? " \xB7 fixo" : ""), 1800);
+      ir("tv");
+    });
+  }
   function telaTv(v, params) {
     if (params.modo === "grade") return telaTvGrade(v, params);
+    if (!params.modo) {
+      if (!store.get("modoTv", "") || !store.get("modoTvFixo", true) && !S.modoTvEscolhido) {
+        S.modoTvEscolhido = true;
+        setTimeout(escolherModoTv, 400);
+      }
+      const m = store.get("modoTv", "pastas");
+      if (m === "todos") {
+        params.modo = "grade";
+        params.g = "";
+        return telaTvGrade(v, params);
+      }
+      if (m === "categorias") {
+        S.view = { view: "live", params };
+        return telaLive(v, params);
+      }
+    }
     if (document.body.classList.contains("momentos") && !document.body.classList.contains("mobile")) return telaTvGuia(v, params);
     v.innerHTML = `<div class="cat-head"><h1>Ao vivo</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
-    <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button><button class="btn sec sm fx" id="tvTodos">${ic("tv")} Todos os canais</button></div>
+    <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button>${botaoModoTv()}</div>
     <div id="tvDest"></div><div id="tvFil"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div>`;
     $("#tvUf").onclick = () => escolherUf(() => render());
-    $("#tvTodos").onclick = () => ir("tv", { modo: "grade", g: "" });
+    ligarModoTv();
     carregar("live").then((d) => {
       var _a;
       if (((_a = S.view) == null ? void 0 : _a.view) !== "tv" || S.view.params !== params) return;
@@ -2368,9 +2412,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function telaTvGrade(v, params) {
     v.innerHTML = `<div class="cat-head"><h1>Ao vivo</h1><span class="mut tv-sub" id="tvN"></span><span class="sp"></span>
-    <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button><button class="btn sec sm fx" id="tvCats">${ic("tv")} Ver por categoria</button></div>
+    <button class="btn sec sm fx" id="tvUf">\u{1F4CD} ${ufCliente()}</button>${botaoModoTv()}</div>
     <div class="chips" id="tvChips"></div><div class="tvgrid" id="tvGrade"><div class="loading"><span class="spin"></span> Carregando canais\u2026</div></div>`;
-    $("#tvCats").onclick = () => ir("live");
+    ligarModoTv();
     $("#tvUf").onclick = () => escolherUf(() => telaTvGrade(v, params));
     carregar("live").then((d) => {
       var _a;
@@ -2570,11 +2614,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const k = store.get("tvk", ""), cod = store.get("tvcod", "");
     if (!k || !window.qrcode) return toast("Indispon\xEDvel agora");
     const r = cod ? await jsonDireto(`${C.SUPABASE_URL}/functions/v1/msx/_/celk/${encodeURIComponent(cod)}.json?k=${encodeURIComponent(k)}`, 8e3) : null;
+    if (!(r && r.k)) return toast("Indispon\xEDvel agora");
     const url = `${location.origin}${location.pathname}?k=${encodeURIComponent(r.k)}`;
     const q = qrcode(0, "M");
     q.addData(url);
     q.make();
-    if (!(r && r.k)) return toast("Indispon\xEDvel agora");
     modal(`<h3>\u{1F4F1} Minha conta no celular</h3><p>Aponte a c\xE2mera do celular para o QR Code: ele abre a <b>sua conta</b> j\xE1 entrando sozinho.</p>
     <p class="mut">L\xE1 voc\xEA v\xEA a mensalidade, paga pelo Pix, manda o comprovante e pede filmes e s\xE9ries. Os canais continuam s\xF3 aqui na TV.</p>
     <div class="qr-box" style="margin:10px auto">${q.createSvgTag({ cellSize: 5, margin: 0, scalable: true })}</div><div class="m-btns"><button class="btn grad fx" id="mOk">Fechar</button></div>`, "#mOk");
@@ -4147,6 +4191,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const compTxt = !comp ? "" : comp.status === "pendente" ? "\u23F3 Comprovante recebido. Aguarde a confirma\xE7\xE3o." : comp.status === "confirmado" ? "\u2705 \xDAltimo pagamento confirmado." : "\u26A0\uFE0F O \xFAltimo comprovante n\xE3o foi aceito. Fale com a Coruja.";
     const pedSt = (s) => s === "atendido" ? "\u2705 Adicionado" : s === "recusado" ? "\u2014 N\xE3o dispon\xEDvel" : "\u23F3 Pedido";
     v.innerHTML = `<div class="settings conta"><h1>Minha conta</h1>
+  ${WEB && S.tv && store.get("tvk", "") ? `<div class="set"><div class="set-row"><div><b>\u{1F4F1} Abrir no celular</b><p>QR Code: sua conta no celular, j\xE1 entrando sozinha \u2014 Pix, comprovante e pedidos.</p></div><button class="btn grad fx" id="ctCel">Mostrar QR Code</button></div></div>` : ""}
   <div class="set"><h3>${ic("user")} ${esc((c == null ? void 0 : c.nome) || S.sess.usuario)} ${st}</h3>
     ${c ? `<div class="set-row"><div><b>Plano</b><p>${esc(c.plano || "\u2014")}</p></div><div><b>Valor</b><p>${brl(c.valor)}</p></div><div><b>Vencimento</b><p>${dataBR(c.vencimento)}</p></div></div>` : `<div class="set-row"><div><p>Seu cadastro ainda n\xE3o est\xE1 ligado a este acesso. Para renovar, use o Pix abaixo e mande o comprovante no WhatsApp.</p></div></div>`}
     ${compTxt ? `<div class="set-row"><div><p>${compTxt}</p></div></div>` : ""}</div>
@@ -4169,6 +4214,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     <p class="mut" style="font-size:13px">Filmes ainda no cinema n\xE3o entram. Avisamos quando chegar.</p>
     ${(d.pedidos || []).length ? `<div class="ped-lista">${d.pedidos.map((x) => `<div><b>${{ filme: "\u{1F3AC} ", serie: "\u{1F4FA} ", canal: "\u{1F4E1} " }[x.tipo] || ""}${esc(x.conteudo)}${x.ano ? ` (${x.ano})` : ""}${x.temporada ? ` \xB7 T${esc(x.temporada)}` : ""}${x.episodio ? ` E${esc(x.episodio)}` : ""}</b><span>${pedSt(x.status)}</span></div>`).join("")}</div>` : ""}</div>` : ""}
   </div>`;
+    if ($("#ctCel")) $("#ctCel").onclick = abrirCelular;
     if (cc && window.qrcode) {
       const q = qrcode(0, "M");
       q.addData(cc);
