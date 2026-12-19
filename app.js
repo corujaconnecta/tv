@@ -1083,7 +1083,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const pa = pascoaDe(y), maes = domingo2(5), pais = domingo2(8);
     const F = [
       ["natal", entre(D(12, 1), D(12, 25)), "\u{1F384}", "#e03131", "#2b9348", "Feliz Natal!"],
-      ["anonovo", entre(D(12, 26), D(12, 31)) || entre(D(1, 1), D(1, 6)), "\u{1F386}", "#f0b400", "#7b5cff", "Feliz Ano Novo!"],
+      ["anonovo", entre(D(12, 26), D(12, 31)) || entre(D(1, 1), D(1, 6)), "\u{1F386}", "#f0b400", "#7b5cff", `Feliz ${hoje.getMonth() === 11 ? y + 1 : y}!`],
       ["carnaval", entre(mais(pa, -52), mais(pa, -46)), "\u{1F3AD}", "#ff006e", "#ffbe0b", "Bom Carnaval!"],
       ["pascoa", entre(mais(pa, -6), pa), "\u{1F430}", "#f783ac", "#66d9e8", "Feliz P\xE1scoa!"],
       ["maes", entre(mais(maes, -6), maes), "\u{1F490}", "#f06595", "#ffc9de", "Feliz Dia das M\xE3es!"],
@@ -1111,6 +1111,25 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     b.style.setProperty("--fe", JSON.stringify(FESTA.e));
     const sp = document.getElementById("splash");
     if (sp && !sp.querySelector(".festa-pill")) sp.insertAdjacentHTML("beforeend", `<div class="festa-pill">${FESTA.e} ${FESTA.msg}</div>`);
+    const PART = { natal: ["\u2744", "\u2745", "\u2746"], anonovo: ["\u2726", "\u2727", "\u2022"], carnaval: ["\u25A0", "\u25CF", "\u25B2"], junina: ["\u2726"], criancas: ["\u25CF"] }[FESTA.id];
+    if (PART && !document.getElementById("festaFx")) {
+      const fraco = /AFT|AFTS|AFTM|AFTT|KFTT|Fire TV|BRAVIA|Tizen|Web0S|WebOS|SmartTV|MiBOX|TV Box/i.test(navigator.userAgent) || navigator.deviceMemory && navigator.deviceMemory <= 2 || navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
+      const n = fraco ? 12 : innerWidth < 700 ? 16 : 26, cores = [FESTA.c1, FESTA.c2, "#ffffff"];
+      let h = "";
+      for (let i = 0; i < n; i++) {
+        const dur = 9 + Math.random() * 10, tam = FESTA.id === "natal" ? 10 + Math.random() * 16 : 6 + Math.random() * 9;
+        const cor = FESTA.id === "natal" ? "#fff" : cores[i % 3];
+        h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;font-size:${tam.toFixed(0)}px;color:${cor};animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s;opacity:${(0.45 + Math.random() * 0.5).toFixed(2)}">${PART[i % PART.length]}</i>`;
+      }
+      b.insertAdjacentHTML("beforeend", `<div id="festaFx" aria-hidden="true">${h}</div><div id="festaLuz" aria-hidden="true"></div>`);
+      const pl = document.getElementById("player"), fx = document.getElementById("festaFx");
+      if (pl && window.MutationObserver) new MutationObserver(() => {
+        fx.style.display = pl.classList.contains("on") ? "none" : "";
+      }).observe(pl, { attributes: true, attributeFilter: ["class"] });
+      document.addEventListener("visibilitychange", () => {
+        fx.style.display = document.hidden ? "none" : pl && pl.classList.contains("on") ? "none" : "";
+      });
+    }
     const pf = document.getElementById("pfTitulo");
     if (pf && !document.querySelector(".pf-festa")) pf.insertAdjacentHTML("afterend", `<div class="festa-pill pf-festa">${FESTA.e} ${FESTA.msg}</div>`);
   }
