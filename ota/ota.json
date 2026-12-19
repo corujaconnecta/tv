@@ -1,0 +1,15 @@
+{
+ "v": "1.7.29",
+ "base": 40,
+ "min": 40,
+ "files": {
+  "app.css": "de88f180f34b876e8299610f044a1639d4cb5b54ecdc849c7c9079206b6bf1d1",
+  "app.js": "92b494a6d6887c5a79dabf3a1a6f45844520308125c95061ff67b4fbcef6519a",
+  "icon-clara.png": "12085993dbd0a8dad904bec063553e7c861051e0adde02e723c0ebd7bb6e584f",
+  "icon.png": "358b68060233843efeefa018b7c2559bbc3c3b2cde8ed02bfe2ccc2d7a582214",
+  "index.html": "35a04604af223d38a507e43660cee245e90e5a217b822558030aec1b359f0e0c",
+  "mascote.jpg": "68355ce7a9bb98a66f2aa90211202503206e9f008ec86cb362ef2f976982a428",
+  "qrcode.js": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
+  "temas.css": "53ccff5481456b5ba158dff1eb36d4d6dfd141c3b4b1234d311b5c55e97c9cf3"
+ }
+}
