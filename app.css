@@ -945,6 +945,23 @@ body.mobile .mo-pg h1 .mo-ic{width:38px;height:38px}
 body.mobile .mo-abre{flex-direction:column;text-align:center;gap:4vh}
 body.mobile .mo-masc{width:62vw}
 body.mobile .mo-indica{font-size:13px}
+/* 1.7.25: corujinhas e capinhas nos cartões dos momentos */
+.mo-card{height:15vw}
+.mo-card .mo-coruja{position:absolute;left:50%;top:.6vw;width:8.6vw;height:8.6vw;transform:translateX(-50%);overflow:visible;filter:drop-shadow(0 .6vw .8vw #0004)}
+.mo-card:focus .mo-coruja,.mo-card.kfocus .mo-coruja{transform:translateX(-50%) scale(1.06)}
+.mo-caps{display:flex;gap:.35vw;margin-top:auto;margin-bottom:.5vw;position:relative;height:2.6vw}
+.mo-caps img{width:1.75vw;height:2.6vw;object-fit:cover;border-radius:.3vw;box-shadow:0 .2vw .5vw #0005;background:#0002}
+.mo-n{position:absolute;top:1vw;left:1.1vw;z-index:1}
+.mo-pg h1 .mo-coruja{width:5.4vw;height:5.4vw;flex:none;overflow:visible;margin-top:-.6vw}
+body.mobile .mo-card{height:190px}
+body.mobile .mo-card .mo-coruja{width:96px;height:96px;top:6px}
+body.mobile .mo-caps{height:34px;gap:4px;margin-bottom:6px}body.mobile .mo-caps img{width:23px;height:34px;border-radius:4px}
+body.mobile .mo-n{top:10px;left:12px}
+body.mobile .mo-pg h1 .mo-coruja{width:52px;height:52px}
+.mo-card .mo-w{font-size:1.3vw;overflow-wrap:anywhere}
+.mo-card .mo-coruja{top:1.9vw;width:7.8vw;height:7.8vw}
+body.mobile .mo-card .mo-w{font-size:19px}
+body.mobile .mo-card .mo-coruja{top:24px;width:86px;height:86px}
 
 /* TV antiga */
 .velho /* botões */
@@ -1083,6 +1100,8 @@ body.tv[data-design="estudio"] .nav>*+*{margin-left:.3vw}
 .velho ao lado do nome */
 .mo-abre>*+*{margin-left:4vw}
 .velho body.mobile .mo-abre>*+*{margin-top:4vh}
+.velho .mo-caps>*+*{margin-left:.35vw}
+.velho body.mobile .mo-caps>*+*{margin-left:4px}
 .velho .av{width:150px;height:150px;font-size:60px}
 .velho .av.sm{width:40px;height:40px;font-size:18px}.velho .av.xs{width:30px;height:30px;font-size:14px}
 .velho .masc,.velho .sp-fixa .masc{width:calc(var(--vh,1vh)*52);height:calc(var(--vh,1vh)*52)}

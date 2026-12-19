@@ -360,13 +360,21 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const n = parseFloat(v);
     return isFinite(n) ? n : 0;
   };
+  const anoDe = (it) => {
+    const y = num(it.year) || num(String(it.releaseDate || it.release_date || it.releasedate || "").slice(0, 4));
+    if (y > 1900 && y < 2100) return y;
+    const m = String(it.name || "").match(/[\(\[\-–|\s](19[2-9]\d|20[0-4]\d)[\)\]]?\s*$|\((19[2-9]\d|20[0-4]\d)\)/);
+    const a = m ? +(m[1] || m[2]) : 0;
+    return a && a <= (/* @__PURE__ */ new Date()).getFullYear() + 1 ? a : 0;
+  };
+  const porLancamento = (a, b) => (b.ano || 0) - (a.ano || 0) || b.added - a.added;
   function normVod(it) {
     const { nome, tag } = limparNome(it.name);
-    return { t: "vod", id: String(it.stream_id), nome, tag, img: it.stream_icon || "", cats: catsDe(it), added: num(it.added), nota: num(it.rating_5based) ? num(it.rating_5based) * 2 : num(it.rating), ext: it.container_extension || "mp4" };
+    return { t: "vod", id: String(it.stream_id), nome, tag, img: it.stream_icon || "", cats: catsDe(it), added: num(it.added), ano: anoDe(it), nota: num(it.rating_5based) ? num(it.rating_5based) * 2 : num(it.rating), ext: it.container_extension || "mp4" };
   }
   function normSerie(it) {
     const { nome, tag } = limparNome(it.name);
-    return { t: "series", id: String(it.series_id), nome, tag, img: it.cover || "", cats: catsDe(it), added: num(it.last_modified), nota: num(it.rating_5based) ? num(it.rating_5based) * 2 : num(it.rating), plot: it.plot || "", fundo: Array.isArray(it.backdrop_path) ? it.backdrop_path[0] : "" };
+    return { t: "series", id: String(it.series_id), nome, tag, img: it.cover || "", cats: catsDe(it), added: num(it.last_modified), ano: anoDe(it), nota: num(it.rating_5based) ? num(it.rating_5based) * 2 : num(it.rating), plot: it.plot || "", fundo: Array.isArray(it.backdrop_path) ? it.backdrop_path[0] : "" };
   }
   function qualidadeDe(nome) {
     const achadas = QUAL.filter(([, re]) => re.test(nome)).map(([q]) => q);
@@ -424,7 +432,7 @@ onmessage = async ev => {
   try {
     const [cats, itens] = await Promise.all([pegar(urlCats), pegar(urlItens)]);
     const lista = Array.isArray(itens) ? itens : Object.values(itens || {});
-    const norm = tipo === 'live' ? agruparCanais(lista) : lista.map(tipo === 'vod' ? normVod : normSerie).sort((a, b) => b.added - a.added);
+    const norm = tipo === 'live' ? agruparCanais(lista) : lista.map(tipo === 'vod' ? normVod : normSerie).sort(porLancamento);
     postMessage({ ok: true, cats: (Array.isArray(cats) ? cats : []).map(c => ({ category_id: c.category_id, category_name: c.category_name })), norm });
   } catch (e) { postMessage({ ok: false }); }
 };`;
@@ -468,7 +476,7 @@ onmessage = async ev => {
         [cats, itens] = await Promise.all([xt(API[tipo][0]), xt(API[tipo][1])]);
         const lista = Array.isArray(itens) ? itens : Object.values(itens || {});
         if (tipo === "live") norm = agruparCanais(lista);
-        else norm = lista.map(tipo === "vod" ? normVod : normSerie).sort((a, b) => b.added - a.added);
+        else norm = lista.map(tipo === "vod" ? normVod : normSerie).sort(porLancamento);
       }
       const cs = (Array.isArray(cats) ? cats : []).map((c) => ({ id: String(c.category_id), nome: c.category_name || "Sem nome", adulto: ehAdulto(c.category_name), kids: ehKids(c.category_name) }));
       const usados = /* @__PURE__ */ new Set();
@@ -1066,20 +1074,54 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     { id: "adr", nome: "Quero adrenalina", cor: "#ff6b6b", vod: /ACAO|AVENTURA|SUSPENSE|THRILLER|POLICIAL|CRIME|GUERRA|TERROR|HORROR|FICCAO/, live: /AXN|TNT(?! ?SPORTS)|SPACE|WARNER|UNIVERSAL|MEGAPIX|TELECINE ACTION|STUDIO UNIVERSAL/, dica: "A\xE7\xE3o, suspense e aventura" },
     { id: "kids", nome: "Com as crian\xE7as", cor: "#7cf0b0", kids: true, dica: "Desenhos, filmes e canais infantis" },
     { id: "esp", nome: "Futebol e esportes", cor: "#5ec8ff", pastaTv: "jogos", vod: /ESPORTE|FUTEBOL|LUTA|UFC/, dica: "Os canais de jogos, do jeito que voc\xEA mais assiste" },
-    { id: "novo", nome: "Acabou de chegar", cor: "#c9a8ff", novos: true, dica: "Os filmes e s\xE9ries mais novos do cat\xE1logo" },
+    { id: "novo", nome: "Lan\xE7amentos", cor: "#c9a8ff", novos: true, dica: "Os filmes e s\xE9ries mais novos, do ano mais recente para tr\xE1s" },
     { id: "mar", nome: "Maratonar", cor: "#ff9fd0", series: true, dica: "S\xE9ries para ver epis\xF3dio atr\xE1s de epis\xF3dio" }
   ];
-  const CORPO = '<path d="M14 27c0-10 8-17 17-17s17 7 17 17v13c0 10-8 16-17 16s-17-6-17-16z"/><path d="M17 13l5 7M45 13l-5 7"/><path d="M29 36l2 3 2-3z"/><path d="M25 47l3 2 3-2 3 2 3-2"/>';
-  const OLHOS = '<circle cx="24" cy="28" r="6"/><circle cx="38" cy="28" r="6"/><circle cx="24" cy="28" r="1.6" fill="currentColor"/><circle cx="38" cy="28" r="1.6" fill="currentColor"/>';
-  const MO_IC = {
-    rir: CORPO + '<path d="M18 29c2-4 10-4 12 0M32 29c2-4 10-4 12 0"/><path d="M27 42c2 2 6 2 8 0"/>',
-    adr: CORPO + OLHOS + '<path d="M55 4l-6 10h5l-3 9"/>',
-    kids: CORPO + OLHOS + '<ellipse cx="55" cy="11" rx="5" ry="6"/><path d="M55 17c0 6-4 9-6 14"/>',
-    esp: CORPO + OLHOS + '<circle cx="53" cy="50" r="8"/><path d="M53 45l3 2-1 4h-4l-1-4z"/>',
-    novo: CORPO + OLHOS + '<path d="M54 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
-    mar: CORPO + OLHOS + '<path d="M46 44h14l-2 15h-10z"/><path d="M47 44c0-3 3-4 5-2 1-3 5-3 6 0 2-1 3 1 2 2"/>'
-  };
-  const moIc = (id) => `<svg class="mo-ic" viewBox="0 0 64 64" overflow="visible" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${MO_IC[id] || ""}</svg>`;
+  const CORUJA_MO = (() => {
+    const defs = (id) => `<defs>
+    <linearGradient id="cb${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#3a2580"/></linearGradient>
+    <linearGradient id="cf${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a6ff"/><stop offset="1" stop-color="#8f78f0"/></linearGradient>
+    <radialGradient id="co${id}"><stop offset=".55" stop-color="#0b1440"/><stop offset=".78" stop-color="#22d3ff"/><stop offset="1" stop-color="#7cf3ff"/></radialGradient>
+  </defs>`;
+    const corpo = (id, esc2 = 1) => `<g transform="translate(60 66) scale(${esc2}) translate(-60 -66)">
+    <path d="M30 30 L38 12 L48 28 Z M90 30 L82 12 L72 28 Z" fill="#3a2580"/>
+    <ellipse cx="60" cy="66" rx="36" ry="40" fill="url(#cb${id})"/>
+    <path d="M26 66 C18 76 20 92 32 98 C30 86 32 76 36 70 Z M94 66 C102 76 100 92 88 98 C90 86 88 76 84 70 Z" fill="#2c1b66"/>
+    <ellipse cx="60" cy="82" rx="20" ry="18" fill="url(#cf${id})" opacity=".55"/>
+    <path d="M52 82 l4 4 4-4 4 4 4-4" stroke="#5a43c4" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M48 104 l-4 6 M52 105 l0 6 M68 105 l0 6 M72 104 l4 6" stroke="#ffb020" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M24 50 C24 32 40 24 60 34 C80 24 96 32 96 50 C96 62 82 66 60 60 C38 66 24 62 24 50 Z" fill="url(#cf${id})"/>
+  </g>`;
+    const olhos = (id, x1 = 44, x2 = 76, y = 48) => `<circle cx="${x1}" cy="${y}" r="12" fill="url(#co${id})"/><circle cx="${x2}" cy="${y}" r="12" fill="url(#co${id})"/>
+    <circle cx="${x1}" cy="${y}" r="5.5" fill="#0b1440"/><circle cx="${x2}" cy="${y}" r="5.5" fill="#0b1440"/>
+    <circle cx="${x1 - 3}" cy="${y - 4}" r="2.6" fill="#fff"/><circle cx="${x2 - 3}" cy="${y - 4}" r="2.6" fill="#fff"/>`;
+    const bico = (y = 60) => `<path d="M55 ${y} L65 ${y} L60 ${y + 9} Z" fill="#ffb020"/>`;
+    const svg = (id, dentro) => `<svg class="mo-coruja" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">${defs(id)}${dentro}</svg>`;
+    return {
+      // rindo: olhos fechados de alegria, bico aberto e lágrima de rir
+      rir: svg("r", corpo("r") + `<path d="M34 50 q10 -12 20 0 M66 50 q10 -12 20 0" stroke="#0b1440" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <path d="M53 58 L67 58 L60 72 Z" fill="#ffb020"/><path d="M56 62 L64 62 L60 69 Z" fill="#c2410c"/>
+      <path d="M90 52 q5 8 0 12 q-5 -4 0 -12 Z" fill="#7cf3ff"/><path d="M30 52 q5 8 0 12 q-5 -4 0 -12 Z" fill="#7cf3ff"/>`),
+      // adrenalina: faixa vermelha na testa, olhar firme e um raio
+      adr: svg("a", corpo("a") + olhos("a") + `<path d="M32 40 L54 46 M88 40 L66 46" stroke="#0b1440" stroke-width="4" stroke-linecap="round"/>
+      <path d="M26 30 C46 22 74 22 94 30 L94 37 C74 30 46 30 26 37 Z" fill="#ef4444"/><path d="M94 32 l12 -6 -4 10 Z" fill="#ef4444"/>` + bico() + `<path d="M104 54 L94 74 L102 74 L96 92 L112 66 L104 66 L110 54 Z" fill="#ffe14d" stroke="#f59e0b" stroke-width="1.5"/>`),
+      // crianças: corujinha filhote com balão
+      kids: svg("k", corpo("k", 0.86) + olhos("k", 46, 74, 52) + bico(62) + `<path d="M98 50 C96 60 92 70 84 80" stroke="#fff" stroke-width="1.8" fill="none"/><ellipse cx="100" cy="30" rx="13" ry="16" fill="#ff5d8f"/>
+      <path d="M96 46 l4 4 4 -4 Z" fill="#ff5d8f"/><ellipse cx="95" cy="24" rx="3.5" ry="5" fill="#fff" opacity=".7"/>
+      <circle cx="40" cy="64" r="4" fill="#ff9fd0" opacity=".8"/><circle cx="80" cy="64" r="4" fill="#ff9fd0" opacity=".8"/>`),
+      // esportes: bola de futebol e camisa
+      esp: svg("e", corpo("e") + `<path d="M40 74 C46 70 74 70 80 74 L82 98 C72 104 48 104 38 98 Z" fill="#16a34a"/><text x="60" y="94" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="16" fill="#fff">10</text>` + olhos("e") + bico() + `<circle cx="100" cy="96" r="15" fill="#fff" stroke="#111" stroke-width="1.6"/><path d="M100 88 l6 4 -2 7 h-8 l-2 -7 Z" fill="#111"/>
+      <path d="M100 81 v7 M106 92 l8 -3 M104 99 l4 7 M96 99 l-4 7 M94 92 l-8 -3" stroke="#111" stroke-width="1.6"/>`),
+      // acabou de chegar: chapéu de festa e brilhos
+      novo: svg("n", corpo("n") + olhos("n") + bico() + `<path d="M48 26 L60 -2 L72 26 Z" fill="#ffcf3f"/><path d="M52 18 L68 18 M55 10 L65 10" stroke="#ff5d8f" stroke-width="3"/>
+      <circle cx="60" cy="-3" r="4" fill="#ff5d8f"/><path d="M100 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#ffe14d"/><path d="M16 74 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#7cf3ff"/>`),
+      // maratonar: balde de pipoca e cobertor
+      mar: svg("m", corpo("m") + olhos("m") + bico() + `<path d="M30 80 C40 74 80 74 90 80 L92 104 C76 110 44 110 28 104 Z" fill="#ff9fd0"/><path d="M34 86 h52 M33 94 h54" stroke="#fff" stroke-width="2" opacity=".6"/>
+      <path d="M86 86 L112 86 L108 114 L90 114 Z" fill="#fff"/><path d="M92 86 L94 114 M100 86 V114 M106 86 L104 114" stroke="#ef4444" stroke-width="3"/>
+      <circle cx="90" cy="83" r="5" fill="#fff6d6"/><circle cx="98" cy="80" r="6" fill="#fff6d6"/><circle cx="106" cy="83" r="5" fill="#fff6d6"/><circle cx="102" cy="76" r="4" fill="#ffe7a3"/>`)
+    };
+  })();
+  const moIc = (id) => CORUJA_MO[id] || "";
   const catNome = (c) => semAcento(c.nome).toUpperCase();
   function itensMomento(m, vod, series, live) {
     const de = (d, re) => {
@@ -1127,7 +1169,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     v.innerHTML = `<div class="mo-home">
     <div class="mo-oi">${saudacao()}${nome ? `, <b>${esc(nome)}</b>` : ""}</div>
     <div class="mo-cab"><h1>O que voc\xEA<br>quer <em>agora?</em></h1><button class="mo-sorte fx" id="moSorte"><span class="mo-dado"><i></i><i></i><i></i><i></i></span>Surpreenda-me</button></div>
-    <div class="mo-cards">${MOMENTOS.map((m, i) => `<button class="mo-card fx" data-m="${m.id}" style="--c:${m.cor}"><span class="mo-n" id="moN${i}">&nbsp;</span>${moIc(m.id)}<span class="mo-w">${esc(m.nome)}</span></button>`).join("")}</div>
+    <div class="mo-cards">${MOMENTOS.map((m, i) => `<button class="mo-card fx" data-m="${m.id}" style="--c:${m.cor}"><span class="mo-n" id="moN${i}">&nbsp;</span>${moIc(m.id)}<span class="mo-caps" id="moP${i}"></span><span class="mo-w">${esc(m.nome)}</span></button>`).join("")}</div>
     <div class="mo-faixa"><span class="mo-ft"><i></i>Agora na TV</span><div class="mo-chs" id="moChs"><span class="mut">Carregando canais\u2026</span></div></div></div>`;
     $$(".mo-card", v).forEach((b) => b.onclick = () => ir("momento", { m: b.dataset.m }));
     $("#moSorte").onclick = surpreenda;
@@ -1137,6 +1179,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       MOMENTOS.forEach((m, i) => {
         const r = itensMomento(m, vod, series, live), n = r.filmes.length + r.series.length + r.canais.length, el = $("#moN" + i);
         if (el) el.textContent = m.pastaTv ? `${r.canais.length} canais` : n ? `${n} t\xEDtulos` : "";
+        const caps = [...r.filmes.slice(0, 30), ...r.series.slice(0, 30)].filter((x) => x.img).sort(() => Math.random() - 0.5).slice(0, 3);
+        const cx = $("#moP" + i);
+        if (cx) cx.innerHTML = caps.map((x) => `<img loading="lazy" src="${im(x.img)}" onerror="this.remove()" alt="">`).join("");
       });
       const porChave = new Map(live.map((c) => [c.k, c])), vistos = [], ja = /* @__PURE__ */ new Set();
       for (const r of semAdulto(recentes().filter((r2) => r2.t === "live"))) {
@@ -1153,7 +1198,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $$(".mo-ch", box).forEach((b) => b.onclick = () => {
         const c = chs[+b.dataset.i];
         S.tvLista = chs;
-        c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+        c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c);
       });
     });
   }
@@ -1187,7 +1232,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
           g.innerHTML = cs.length ? cs.map((c, i) => `<button class="canal-card fx" data-i="${i}"><span class="cnum">${numCanal(i)}</span><span class="cimg"><img loading="lazy" src="${im(c.img || "icon.png")}" onerror="this.onerror=null;this.src='icon.png'" alt=""></span><span class="cn">${esc(c.nome)}</span></button>`).join("") : '<div class="empty">Nenhum canal neste momento.</div>';
           $$(".canal-card", g).forEach((b) => b.onclick = () => {
             const c = cs[+b.dataset.i];
-            c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+            c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c);
           });
           return;
         }
@@ -1198,7 +1243,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         $$(".mo-linha .mo-ch", v).forEach((b) => b.onclick = () => {
           const c = r.canais[+b.dataset.i];
           S.tvLista = r.canais;
-          c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+          c.regioes && c.regioes.length ? escolherQualidade(c) : tocarCanal(c);
         });
       }
       if (!lista.length && !(f === "tudo" && r.canais.length)) {
@@ -1208,14 +1253,78 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       gradeInfinita(g, lista, (i) => cartaoPoster(i));
     });
   }
-  async function surpreenda() {
+  function surpreenda() {
+    modal(`<h3>\u{1F3B2} Surpreenda-me</h3><p>Sortear pra quem?</p><div class="m-btns"><button class="btn grad fx" id="sMim">Pra mim</button><button class="btn sec fx" id="sFam">\u{1F468}\u200D\u{1F469}\u200D\u{1F467} Pra fam\xEDlia toda</button><button class="btn sec fx" id="sX">Fechar</button></div>`, "#sMim");
+    $("#sMim").onclick = () => {
+      fecharModal();
+      sortear(false);
+    };
+    $("#sFam").onclick = () => {
+      fecharModal();
+      sortear(true);
+    };
+    $("#sX").onclick = fecharModal;
+  }
+  function gostoCategorias(d, usos) {
+    const g = /* @__PURE__ */ new Map();
+    for (const u of usos) for (const k of Object.keys(u || {})) {
+      const i = k.indexOf(":"), id = k.slice(i + 1), it = d.porId && d.porId.get(id);
+      if (!it || it.t !== k.slice(0, i)) continue;
+      const p = Math.min(5, (Array.isArray(u[k]) ? u[k][0] : 1) || 1);
+      (it.cats || []).forEach((c) => g.set(c, (g.get(c) || 0) + p));
+    }
+    const max = Math.max(1, ...g.values());
+    g.forEach((v, c) => g.set(c, v / max));
+    return g;
+  }
+  async function sortear(familia) {
     const { vod, series } = await dadosMomentos();
-    const dub = (i) => !/^L(EG)?$/i.test(i.tag || "");
-    const pool = [...vod ? gostoPrimeiro(vod, vod.itens.filter((i) => !i.adulto && i.img && dub(i))).slice(0, 300) : [], ...series ? gostoPrimeiro(series, series.itens.filter((i) => !i.adulto && i.img && dub(i))).slice(0, 200) : []];
-    if (!pool.length) return toast("Ainda carregando o cat\xE1logo, tente de novo");
-    const it = pool[Math.floor(Math.random() * pool.length)];
-    modal(`<div class="mo-tk"><img src="${im(it.img)}" alt=""><div><div class="mo-k">\u{1F3B2} Sorteamos pra voc\xEA \xB7 ${it.t === "series" ? "S\xE9rie" : "Filme"}</div><h3>${esc(it.nome)}</h3>
-    ${it.nota ? `<p class="mut">\u2605 ${(+it.nota).toFixed(1)}</p>` : ""}
+    if (!vod && !series) return toast("Ainda carregando o cat\xE1logo, tente de novo");
+    const usos = familia ? (S.perfis || []).filter((p) => p.tipo !== "kids").map((p) => {
+      try {
+        return JSON.parse(localStorage.getItem("cc_uso@" + p.id) || "{}");
+      } catch (e) {
+        return {};
+      }
+    }) : [store.get("uso", {})];
+    const ja = new Map((store.get("sorteados", []) || []).filter((x) => Date.now() - x.ts < 7 * 864e5).map((x) => [x.k, 1]));
+    recentes().forEach((r2) => ja.set(chaveItem(r2), 1));
+    const ano = (/* @__PURE__ */ new Date()).getFullYear(), agora = Date.now() / 1e3;
+    const cands = [];
+    for (const d of [vod, series]) {
+      if (!d) continue;
+      const gosto = gostoCategorias(d, usos);
+      const recs = d.itens.filter((i) => i.added).map((i) => i.added).sort((a, b) => b - a), corte = recs[Math.min(recs.length - 1, 400)] || 0;
+      for (const i of d.itens) {
+        if (i.adulto || !i.img || /^L(EG)?$/i.test(i.tag || "") || ja.has(chaveItem(i))) continue;
+        if (familia && BLOQ_KIDS_TITULO.test(semAcento(i.nome).toUpperCase())) continue;
+        const a = i.ano || 0;
+        let p = 1;
+        if (i.added && i.added >= corte) p += 3;
+        else if (i.added && agora - i.added < 120 * 86400) p += 1.5;
+        if (a && a >= ano - 2) p += 2.5;
+        else if (a && a < ano - 15) p -= 0.8;
+        if (i.nota) p += Math.max(0, i.nota - 6) * 0.6;
+        let gs = 0;
+        for (const c of i.cats || []) gs = Math.max(gs, gosto.get(c) || 0);
+        p += gs * 3;
+        cands.push([i, Math.max(0.1, p)]);
+      }
+    }
+    if (!cands.length) return toast("Nada novo pra sortear agora");
+    cands.sort((x, y) => y[1] - x[1]);
+    const top = cands.slice(0, 250), tot = top.reduce((s, x) => s + x[1], 0);
+    let r = Math.random() * tot, it = top[0][0];
+    for (const [i, p] of top) {
+      r -= p;
+      if (r <= 0) {
+        it = i;
+        break;
+      }
+    }
+    store.set("sorteados", [{ k: chaveItem(it), ts: Date.now() }, ...store.get("sorteados", []) || []].slice(0, 300));
+    modal(`<div class="mo-tk"><img src="${im(it.img)}" alt=""><div><div class="mo-k">\u{1F3B2} ${familia ? "Pra fam\xEDlia toda" : "Sorteamos pra voc\xEA"} \xB7 ${it.t === "series" ? "S\xE9rie" : "Filme"}</div><h3>${esc(it.nome)}</h3>
+    <p class="mut">${[it.ano || "", it.nota ? "\u2605 " + (+it.nota).toFixed(1) : ""].filter(Boolean).join(" \xB7 ")}</p>
     <div class="m-btns"><button class="btn grad fx" id="tkVer">${ic("play")} Assistir</button><button class="btn sec fx" id="tkDe">\u{1F3B2} Sortear de novo</button><button class="btn sec fx" id="tkX">Fechar</button></div></div></div>`, "#tkVer");
     ativarIcones($("#modal"));
     $("#tkVer").onclick = () => {
@@ -1224,7 +1333,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     };
     $("#tkDe").onclick = () => {
       fecharModal();
-      surpreenda();
+      sortear(familia);
     };
     $("#tkX").onclick = fecharModal;
   }
@@ -1620,7 +1729,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function telaGradeCat(v, params, tipo, titulo) {
     v.innerHTML = `<div class="cat-head"><h1>${titulo}</h1>${abasCat(tipo, true)}<span class="sp"></span>
-    <select class="sel fx" id="ord"><option value="rec">Adicionados recentemente</option><option value="az">Nome (A\u2013Z)</option><option value="nota">Mais bem avaliados</option></select></div>
+    <select class="sel fx" id="ord"><option value="rec">Lan\xE7amentos primeiro</option><option value="az">Nome (A\u2013Z)</option><option value="nota">Mais bem avaliados</option></select></div>
     <div class="chips" id="chips"></div><div class="grid" id="grade"><div class="loading"><span class="spin"></span> Carregando ${titulo.toLowerCase()}\u2026</div></div>`;
     $("#ord").value = params.ord || "rec";
     ligarAbasCat(tipo);
@@ -1827,7 +1936,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   }
   function escolherQualidade(c) {
     const regs = c.regioes || [];
-    if (c.vars.length === 1 && !regs.length && !(WEB && podeEnviarTv())) return tocarCanal(c, c.vars[0].id);
+    if (!(WEB && podeEnviarTv())) return tocarCanal(c, varPreferida(c).id);
     modal(`<h3>${esc(c.nome)}</h3><p>Escolha a qualidade:</p><div class="qbtns">${c.vars.map((x) => `<button class="qbtn fx" data-s="${esc(x.id)}"><span>${ic("play")} Assistir</span><span class="q">${esc(x.q)}</span></button>`).join("")}</div>
     ${regs.length ? `<p style="margin-top:14px">Outras regi\xF5es:</p><div class="ufs">${regs.map((r, i) => `<button class="chip fx" data-r="${i}" title="${esc(r.nome)}">${esc(r.uf || r.nome.replace(/^(GLOBO|SBT|RECORD|BAND|REDE ?TV)\s*/i, "").slice(0, 14) || "Nacional")}</button>`).join("")}</div>` : ""}
     <div class="m-btns">${podeEnviarTv() ? `<button class="btn sec fx" id="mTvC">${ic("cast")} Na TV</button>` : ""}<button class="btn sec fx" id="mFav">${favIds().has(chaveItem(c)) ? "\u2605 Favorito" : "\u2606 Favoritar"}</button><button class="btn sec fx" id="mX">Fechar</button></div>`, ".qbtn");
@@ -1848,14 +1957,59 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#mFav").textContent = alternarFav(c) ? "\u2605 Favorito" : "\u2606 Favoritar";
     };
   }
+  const varPreferida = (c) => {
+    const q = store.get("qualPref", "");
+    return q && c.vars.find((v) => v.q === q) || c.vars[0];
+  };
+  function rotQual() {
+    const a = S.canalAtual, b = $("#pQual"), r = $("#pReg");
+    if (b) {
+      b.textContent = a ? "\u2699 " + (a.c.vars.find((v) => v.id === a.sid) || a.c.vars[0]).q : "\u2699 Qualidade";
+      b.style.display = a && a.c.vars.length > 1 ? "" : "none";
+    }
+    if (r) {
+      const base = a && (a.base || a.c);
+      r.style.display = base && base.regioes && base.regioes.length ? "" : "none";
+      if (a) r.textContent = "\u{1F4CD} " + (a.c.uf || "Regi\xE3o");
+    }
+  }
+  window.__qualidade = () => {
+    const a = S.canalAtual;
+    if (!a) return;
+    if (a.c.vars.length < 2) return toast("Este canal tem s\xF3 uma qualidade", 1800);
+    const i = a.c.vars.findIndex((v) => v.id === a.sid), nv = a.c.vars[(i + 1) % a.c.vars.length];
+    store.set("qualPref", nv.q);
+    a.sid = nv.id;
+    const url = urlStream("live", nv.id), tit = `${a.c.nome} \xB7 ${nv.q}`;
+    if (N && N.trocar) N.trocar(url, tit);
+    else tocar(url, tit, true, null, 0);
+    toast("Qualidade: " + nv.q, 1800);
+    rotQual();
+  };
+  window.__regiao = () => {
+    const a = S.canalAtual;
+    if (!a) return;
+    const base = a.base || a.c, regs = [base, ...base.regioes || []];
+    if (regs.length < 2) return toast("Este canal n\xE3o tem outras regi\xF5es", 1800);
+    const c = regs[(regs.indexOf(a.c) + 1) % regs.length], v = varPreferida(c);
+    S.canalAtual = { c, sid: v.id, base };
+    const url = urlStream("live", v.id), tit = `${c.nome} \xB7 ${v.q}`;
+    if (N && N.trocar) N.trocar(url, tit);
+    else tocar(url, tit, true, null, 0);
+    toast((c.uf ? c.uf + " \xB7 " : "") + c.nome, 1800);
+    rotQual();
+  };
   function tocarCanal(c, sid) {
     addRecente(c);
+    if (!sid || !c.vars.some((v2) => v2.id === sid)) sid = varPreferida(c).id;
+    S.canalAtual = { c, sid, base: c.regioes && c.regioes.length ? c : null };
     const atual = S.tvLista && S.tvLista.includes(c) ? S.tvLista : null;
     const lista = atual || S.data.live && (S.data.live.tv || S.data.live.itens) || [];
     const i = lista.findIndex((x) => x.id === c.id || x.vars && x.vars.some((v2) => v2.id === sid));
     S.zap = { lista, i: i < 0 ? 0 : i };
     const v = c.vars.find((x) => x.id === sid) || c.vars[0];
     tocar(urlStream("live", sid), `${c.nome} \xB7 ${v.q}`, true, null, 0);
+    setTimeout(rotQual, 60);
   }
   const GRUPOS_TV = [
     ["abertos", "TV aberta", /\b(GLOBO(?!\s*NEWS|PLAY)|SBT|RECORD(?!\s*NEWS)|BAND(?!\s*(NEWS|SPORTS?))|REDE ?TV|CULTURA|TV BRASIL|GAZETA|APARECIDA|CANCAO NOVA|REDE VIDA|RIT\b|TV CAMARA|TV SENADO|TV JUSTICA|NOVO TEMPO|EPTV|RBS|TV TEM|INTER ?TV|NSC|TV ANHANGUERA|TV BAHIA|TV VANGUARDA|ABERTO)/],
@@ -2033,7 +2187,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
           const c = p.lista[+b.dataset.i];
           b.onclick = () => {
             S.tvLista = p.lista;
-            c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+            c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c);
           };
           b.addEventListener("focus", () => prev(c));
         });
@@ -2113,7 +2267,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
           b.onclick = () => {
             S.tvLista = l.lista;
             destaqueTv(c, l, nomeGrupo);
-            c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+            c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c);
           };
           b.addEventListener("focus", () => destaqueTv(c, l, nomeGrupo));
         });
@@ -2172,7 +2326,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#tdVer").onclick = () => {
         const { c: c2, linha: linha2 } = S.tvDest;
         S.tvLista = linha2.lista;
-        c2.regioes && c2.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c2) : tocarCanal(c2, c2.vars[0].id);
+        c2.regioes && c2.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c2) : tocarCanal(c2);
       };
       $("#tdFav").onclick = () => {
         const { c: c2 } = S.tvDest;
@@ -2279,7 +2433,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         b.dataset.ok = 1;
         b.onclick = () => {
           const c = porK.get(b.dataset.k);
-          c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c, c.vars[0].id);
+          c.regioes && c.regioes.length || WEB && podeEnviarTv() ? escolherQualidade(c) : tocarCanal(c);
         };
       });
       if (n < lista.length) {
@@ -2445,7 +2599,11 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const z = S.zap;
     if (!z || !z.lista || !z.lista.length) return;
     z.i = (z.i + d + z.lista.length) % z.lista.length;
-    const c = z.lista[z.i], id = c.vars ? c.vars[0].id : c.id;
+    const c = z.lista[z.i], id = c.vars ? varPreferida(c).id : c.id;
+    if (c.vars) {
+      S.canalAtual = { c, sid: id, base: c.regioes && c.regioes.length ? c : null };
+      setTimeout(rotQual, 60);
+    }
     addRecente(c, true);
     const url = urlStream("live", id);
     if (N && N.trocar) N.trocar(url, c.nome);
@@ -3184,24 +3342,40 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       const tentativas = [];
       if (/\.m3u8($|\?)/.test(url)) {
         const urlTs = viaApp(url.replace(/\.m3u8($|\?)/, ".ts$1"));
-        if (S.tsNativoRuim === void 0) S.tsNativoRuim = !/Tizen|Web0S|webOS/i.test(navigator.userAgent);
+        if (S.tsNativoRuim === void 0) S.tsNativoRuim = !/Tizen|Web0S|webOS/i.test(navigator.userAgent) || store.get("tsNativoRuim", false);
+        if (S.soTs === void 0 && store.get("soTs", false)) S.soTs = true;
         const ts = () => (S.tsNativoRuim ? Promise.reject() : viaTsNativo(v, urlTs)).catch(() => {
-          S.tsNativoRuim = true;
-          return viaTs(v, urlTs);
+          if (!S.tsNativoRuim) {
+            S.tsNativoRuim = true;
+            store.set("tsNativoRuim", true);
+          }
+          return respiro(v, 1500).then(() => viaTs(v, urlTs));
         });
         if (aoVivo && S.soTs) tentativas.push(ts);
         if (!v.canPlayType("application/vnd.apple.mpegurl")) tentativas.push(() => viaHls(v, viaApp(url)).catch((e) => {
-          if (aoVivo && e && e.lista) S.soTs = true;
+          if (aoVivo && e && e.lista) {
+            S.soTs = true;
+            store.set("soTs", true);
+          }
           throw e;
         }));
-        if (!(aoVivo && S.soTs)) tentativas.push(() => viaNativo(v, viaApp(url)).catch((e) => {
-          if (aoVivo) S.soTs = true;
+        if (!(aoVivo && S.soTs)) tentativas.push(() => viaNativo(v, viaApp(url), aoVivo ? 9e3 : 0).catch((e) => {
+          if (aoVivo) {
+            S.soTs = true;
+            store.set("soTs", true);
+          }
           throw e;
         }));
         if (aoVivo && !S.soTs) tentativas.push(ts);
       } else tentativas.push(() => viaNativo(v, viaApp(url)));
       let n = 0;
+      const gen = S.playGen = (S.playGen || 0) + 1;
+      S.tentando = true;
       const proxima = () => {
+        if (gen !== S.playGen) return;
+        if (n >= tentativas.length) {
+          S.tentando = false;
+        }
         if (n >= tentativas.length) {
           diagWeb("erro", aoVivo);
           toast(aoVivo ? "Este canal n\xE3o abriu agora. Tente outro canal ou volte mais tarde." : "Este conte\xFAdo n\xE3o abriu agora. Tente outra qualidade ou volte mais tarde.", 4e3);
@@ -3209,7 +3383,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
             if ($("#player").classList.contains("on") && v.currentTime < 0.5) fecharPlayerWeb();
           }, 3500);
         }
-        tentativas[n++]().catch(proxima);
+        const at = tentativas[n++];
+        (n > 1 ? respiro(v, 1200) : Promise.resolve()).then(() => gen === S.playGen && at()).then(() => {
+          if (gen === S.playGen) S.tentando = false;
+        }).catch(proxima);
       };
       S.webFalhou = proxima;
       proxima();
@@ -3228,7 +3405,8 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
         paradoDesde = Date.now();
         return;
       }
-      if (Date.now() - paradoDesde < 2e4) return;
+      if (S.tentando && Date.now() - paradoDesde < 4e4) return;
+      if (Date.now() - paradoDesde < (v.currentTime > 0.5 ? 2e4 : 3e4)) return;
       paradoDesde = Date.now();
       diagWeb("travado", aoVivo, (v.currentTime > 0.5 ? "parou no meio" : "nunca come\xE7ou") + " religou=" + religou);
       if (aoVivo && religou < 3) {
@@ -3263,7 +3441,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function prepararBarra(v, aoVivo) {
     if (!$("#pBar")) {
       $("#player").insertAdjacentHTML("beforeend", `<div class="p-bar" id="pBar"><div class="p-linha" id="pLinha"><i></i></div><div class="p-row">
-      <div class="p-btns"><button class="btn glass fx p-live" id="pCanalMenos">\u25BC Canal</button><button class="btn glass fx p-vod" id="pVolta">\u23EA 10 s</button><button class="btn grad fx" id="pPlay">\u23F8 Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s \u23E9</button><button class="btn glass fx p-live" id="pCanalMais">\u25B2 Canal</button></div>
+      <div class="p-btns"><button class="btn glass fx p-live" id="pCanalMenos">\u25BC Canal</button><button class="btn glass fx p-vod" id="pVolta">\u23EA 10 s</button><button class="btn grad fx" id="pPlay">\u23F8 Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s \u23E9</button><button class="btn glass fx p-live" id="pCanalMais">\u25B2 Canal</button><button class="btn glass fx p-live" id="pQual">\u2699 Qualidade</button><button class="btn glass fx p-live" id="pReg">\u{1F4CD} Regi\xE3o</button></div>
       <div class="p-tempo" id="pTempo"></div>
       <div class="p-btns p-dir"><button class="btn glass fx" id="pTela">\u{1F5BC} Imagem</button><button class="btn glass fx" id="pCheiaB">\u26F6 Tela cheia</button></div></div></div>`);
       $("#pCanalMais").onclick = () => {
@@ -3276,6 +3454,14 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       };
       $("#pPlay").onclick = () => {
         alternarPausa();
+        mostrarBarra();
+      };
+      $("#pQual").onclick = () => {
+        window.__qualidade();
+        mostrarBarra();
+      };
+      $("#pReg").onclick = () => {
+        window.__regiao();
         mostrarBarra();
       };
       $("#pVolta").onclick = () => {
@@ -3329,6 +3515,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       });
     }
     $("#pBar").classList.toggle("vivo", !!aoVivo);
+    if (aoVivo) rotQual();
     $("#pBar").classList.toggle("hidden", !barraPropria());
     $("#player").classList.toggle("mouse", !!N);
     $("#player").classList.remove("ctl");
@@ -3418,6 +3605,29 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     sc.onerror = erro;
     document.head.appendChild(sc);
   });
+  function respiro(v, ms) {
+    if (S.hls) {
+      try {
+        S.hls.destroy();
+      } catch (e) {
+      }
+      S.hls = null;
+    }
+    if (S.ts) {
+      try {
+        S.ts.destroy();
+      } catch (e) {
+      }
+      S.ts = null;
+    }
+    try {
+      v.removeAttribute("src");
+      v.load();
+    } catch (e) {
+    }
+    if (N && N.pararVideo) N.pararVideo();
+    return new Promise((r) => setTimeout(r, ms));
+  }
   function viaTsNativo(v, url) {
     return new Promise((ok, erro) => {
       let feito = false;
@@ -3444,14 +3654,35 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       });
     });
   }
-  function viaNativo(v, url) {
+  function viaNativo(v, url, ms) {
     return new Promise((ok, erro) => {
-      v.onerror = () => {
+      let feito = false;
+      const fim = (bom) => {
+        if (feito) return;
+        feito = true;
+        clearTimeout(t);
         v.onerror = null;
-        erro();
+        if (bom) ok();
+        else {
+          v.removeAttribute("src");
+          v.load();
+          erro(new Error("nativo"));
+        }
       };
+      const t = ms ? setTimeout(() => {
+        if (v.currentTime < 0.2 && v.readyState < 3) fim(false);
+        else fim(true);
+      }, ms) : 0;
+      v.onerror = () => fim(false);
       v.src = url;
-      v.play().then(ok).catch((e) => e && e.name === "NotAllowedError" ? ok() : erro());
+      v.play().then(() => {
+        if (!ms) fim(true);
+        else if (v.currentTime > 0 || v.readyState >= 3) fim(true);
+      }).catch((e) => e && e.name === "NotAllowedError" ? fim(true) : fim(false));
+      if (ms) v.addEventListener("playing", function pl() {
+        v.removeEventListener("playing", pl);
+        fim(true);
+      });
     });
   }
   async function viaHls(v, url) {
