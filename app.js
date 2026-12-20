@@ -1124,7 +1124,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       b.insertAdjacentHTML("beforeend", `<div id="festaFx" aria-hidden="true">${h}</div><div id="festaLuz" aria-hidden="true"></div>`);
       const pl = document.getElementById("player"), fx = document.getElementById("festaFx");
       if (pl && window.MutationObserver) new MutationObserver(() => {
-        fx.style.display = pl.classList.contains("on") ? "none" : "";
+        const on = pl.classList.contains("on");
+        fx.style.display = on ? "none" : "";
+        b.classList.toggle("festa-play", on);
       }).observe(pl, { attributes: true, attributeFilter: ["class"] });
       document.addEventListener("visibilitychange", () => {
         fx.style.display = document.hidden ? "none" : pl && pl.classList.contains("on") ? "none" : "";
@@ -3191,21 +3193,59 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const l = listaEps(eps), i = l.findIndex((x) => String(x.e.id) === String(m.id));
     return i >= 0 && l[i + 1] ? { serie: m.serie, e: l[i + 1].e, t: l[i + 1].t } : null;
   }
+  async function proximoQualquer(chave) {
+    if (String(chave).startsWith("canal:")) {
+      const [, sid, n] = String(chave).split(":");
+      let d = S.canalDados;
+      if (!d) {
+        try {
+          d = S.canalDados = await (await fetch(CANAL_BASE + "episodios.json?t=" + Math.floor(Date.now() / 6e5), { cache: "no-store" })).json();
+        } catch (e2) {
+          return null;
+        }
+      }
+      const se = (d.series || []).find((x) => x.id === sid);
+      if (!se) return null;
+      const i = se.episodios.findIndex((x) => String(x.n) === String(n)), e = i >= 0 && se.episodios[i + 1];
+      if (!e) return null;
+      const k2 = "canal:" + se.id + ":" + e.n;
+      return {
+        k: k2,
+        nome: `${se.nome} \xB7 Ep. ${e.n} \xB7 ${e.titulo}`,
+        url: CANAL_BASE + (S.tv ? e.tv || e.cel : e.cel || e.tv),
+        comecar: () => {
+          const vs = store.get("canalVistos", {});
+          vs[se.id + e.n] = 1;
+          store.set("canalVistos", vs);
+        }
+      };
+    }
+    const prox = await proximoEp(chave);
+    if (!prox) return null;
+    const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num);
+    return {
+      k,
+      nome: `${prox.serie.nome} \xB7 T${prox.t} E${prox.e.episode_num}`,
+      url: urlStream("series", prox.e.id, prox.e.container_extension),
+      comecar: () => {
+        salvarMeta(k, metaEp(prox.serie, prox.e, prox.t));
+        S.epTocado = String(prox.e.id);
+      }
+    };
+  }
   window.__fimVideo = async (chave, dur, pedido) => {
     if (pedido) {
-      const prox2 = await proximoEp(chave);
-      if (!prox2) {
+      const px2 = await proximoQualquer(chave);
+      if (!px2) {
         N && N.playerCmd ? N.playerCmd("semproximo") : toast("Este \xE9 o \xFAltimo epis\xF3dio.");
         return;
       }
-      const k2 = chaveEp(prox2.serie.nome, prox2.t, prox2.e.episode_num), nome2 = `${prox2.serie.nome} \xB7 T${prox2.t} E${prox2.e.episode_num}`;
-      salvarMeta(k2, metaEp(prox2.serie, prox2.e, prox2.t));
-      S.epTocado = String(prox2.e.id);
-      const url2 = urlStream("series", prox2.e.id, prox2.e.container_extension);
-      if (N && N.proximoJa) return N.proximoJa(url2, nome2, k2);
-      if (N && N.proximo) return N.proximo(url2, nome2, k2);
+      px2.comecar();
+      if (N && N.proximoJa) return N.proximoJa(px2.url, px2.nome, px2.k);
+      if (N && N.proximo) return N.proximo(px2.url, px2.nome, px2.k);
+      pararContagem();
       const volta = S.voltarAtual;
-      tocar(url2, nome2, false, k2, 0);
+      tocar(px2.url, px2.nome, false, px2.k, 0);
       S.voltarAtual = volta;
       return;
     }
@@ -3223,26 +3263,19 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       } else fecharPlayerWeb();
     };
     if (store.get("autoProximo", true) === false) return fechar();
-    const prox = await proximoEp(chave);
-    if (!prox) return fechar();
-    const nome = `${prox.serie.nome} \xB7 T${prox.t} E${prox.e.episode_num}`;
-    const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num);
-    const url = urlStream("series", prox.e.id, prox.e.container_extension);
-    const comecar = () => {
-      salvarMeta(k, metaEp(prox.serie, prox.e, prox.t));
-      S.epTocado = String(prox.e.id);
-    };
+    const px = await proximoQualquer(chave);
+    if (!px) return fechar();
     if (N) {
       if (N.proximo) {
-        comecar();
-        N.proximo(url, nome, k);
+        px.comecar();
+        N.proximo(px.url, px.nome, px.k);
       }
       return;
     }
-    contagemWeb(nome, () => {
-      comecar();
+    contagemWeb(px.nome, () => {
+      px.comecar();
       const volta = S.voltarAtual;
-      tocar(url, nome, false, k, 0);
+      tocar(px.url, px.nome, false, px.k, 0);
       S.voltarAtual = volta;
     });
   };
@@ -3692,7 +3725,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     $("#pBar").classList.toggle("vivo", !!aoVivo);
     {
       const pm = (prog()[S.webChave] || {}).meta;
-      $("#pBar").classList.toggle("ep", !aoVivo && !!pm && pm.t === "ep");
+      $("#pBar").classList.toggle("ep", !aoVivo && (!!pm && pm.t === "ep" || String(S.webChave || "").startsWith("canal:")));
     }
     if (aoVivo) rotQual();
     $("#pBar").classList.toggle("hidden", !barraPropria());
@@ -4600,7 +4633,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     let d;
     try {
       const r = await fetch(CANAL_BASE + "episodios.json?t=" + Math.floor(Date.now() / 6e5), { cache: "no-store" });
-      d = await r.json();
+      d = S.canalDados = await r.json();
     } catch (e) {
       v.innerHTML = '<div class="empty">N\xE3o foi poss\xEDvel abrir o Canal da Coruja agora. Tente de novo daqui a pouco.</div>';
       return;

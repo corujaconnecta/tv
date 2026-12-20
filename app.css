@@ -1013,6 +1013,8 @@ body.mobile .mo-festa{padding:12px 14px;margin-bottom:12px}body.mobile .mo-festa
 
 .p-bar:not(.ep) .p-ep{display:none}
 
+body.festa-play::before,body.festa-play #festaLuz{display:none}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
