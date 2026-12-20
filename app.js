@@ -3191,7 +3191,24 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
     const l = listaEps(eps), i = l.findIndex((x) => String(x.e.id) === String(m.id));
     return i >= 0 && l[i + 1] ? { serie: m.serie, e: l[i + 1].e, t: l[i + 1].t } : null;
   }
-  window.__fimVideo = async (chave, dur) => {
+  window.__fimVideo = async (chave, dur, pedido) => {
+    if (pedido) {
+      const prox2 = await proximoEp(chave);
+      if (!prox2) {
+        N && N.playerCmd ? N.playerCmd("semproximo") : toast("Este \xE9 o \xFAltimo epis\xF3dio.");
+        return;
+      }
+      const k2 = chaveEp(prox2.serie.nome, prox2.t, prox2.e.episode_num), nome2 = `${prox2.serie.nome} \xB7 T${prox2.t} E${prox2.e.episode_num}`;
+      salvarMeta(k2, metaEp(prox2.serie, prox2.e, prox2.t));
+      S.epTocado = String(prox2.e.id);
+      const url2 = urlStream("series", prox2.e.id, prox2.e.container_extension);
+      if (N && N.proximoJa) return N.proximoJa(url2, nome2, k2);
+      if (N && N.proximo) return N.proximo(url2, nome2, k2);
+      const volta = S.voltarAtual;
+      tocar(url2, nome2, false, k2, 0);
+      S.voltarAtual = volta;
+      return;
+    }
     const p = prog();
     if (p[chave] && dur > 0) {
       p[chave].pos = dur;
@@ -3596,7 +3613,7 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
   function prepararBarra(v, aoVivo) {
     if (!$("#pBar")) {
       $("#player").insertAdjacentHTML("beforeend", `<div class="p-bar" id="pBar"><div class="p-linha" id="pLinha"><i></i></div><div class="p-row">
-      <div class="p-btns"><button class="btn glass fx p-live" id="pCanalMenos">\u25BC Canal</button><button class="btn glass fx p-vod" id="pVolta">\u23EA 10 s</button><button class="btn grad fx" id="pPlay">\u23F8 Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s \u23E9</button><button class="btn glass fx p-live" id="pCanalMais">\u25B2 Canal</button><button class="btn glass fx p-live" id="pQual">\u2699 Qualidade</button><button class="btn glass fx p-live" id="pReg">\u{1F4CD} Regi\xE3o</button></div>
+      <div class="p-btns"><button class="btn glass fx p-live" id="pCanalMenos">\u25BC Canal</button><button class="btn glass fx p-vod" id="pVolta">\u23EA 10 s</button><button class="btn grad fx" id="pPlay">\u23F8 Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s \u23E9</button><button class="btn glass fx p-vod p-ep" id="pProxEp">\u23ED Pr\xF3ximo epis\xF3dio</button><button class="btn glass fx p-live" id="pCanalMais">\u25B2 Canal</button><button class="btn glass fx p-live" id="pQual">\u2699 Qualidade</button><button class="btn glass fx p-live" id="pReg">\u{1F4CD} Regi\xE3o</button></div>
       <div class="p-tempo" id="pTempo"></div>
       <div class="p-btns p-dir"><button class="btn glass fx" id="pTela">\u{1F5BC} Imagem</button><button class="btn glass fx" id="pCheiaB">\u26F6 Tela cheia</button></div></div></div>`);
       $("#pCanalMais").onclick = () => {
@@ -3622,6 +3639,9 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       $("#pVolta").onclick = () => {
         v.currentTime = Math.max(0, v.currentTime - 10);
         mostrarBarra();
+      };
+      $("#pProxEp").onclick = () => {
+        if (S.webChave) window.__fimVideo(S.webChave, 0, true);
       };
       $("#pAvanca").onclick = () => {
         if (v.duration) v.currentTime = Math.min(v.duration - 1, v.currentTime + 10);
@@ -3670,6 +3690,10 @@ Sua vers\xE3o: ${versaoApp()} \xB7 Nova: ${esc(a.versao_atual)}</p>
       });
     }
     $("#pBar").classList.toggle("vivo", !!aoVivo);
+    {
+      const pm = (prog()[S.webChave] || {}).meta;
+      $("#pBar").classList.toggle("ep", !aoVivo && !!pm && pm.t === "ep");
+    }
     if (aoVivo) rotQual();
     $("#pBar").classList.toggle("hidden", !barraPropria());
     $("#player").classList.toggle("mouse", !!N);

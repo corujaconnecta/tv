@@ -1011,6 +1011,8 @@ body.festa.mobile .brand-m{position:relative}body.festa.mobile .brand-m::after{l
 .mo-festa .mo-fv{margin-left:auto;font-weight:900;background:#fff3;padding:8px 16px;border-radius:99px}
 body.mobile .mo-festa{padding:12px 14px;margin-bottom:12px}body.mobile .mo-festa b{font-size:17px}body.mobile .mo-festa .mo-fe{font-size:30px}
 
+.p-bar:not(.ep) .p-ep{display:none}
+
 /* TV antiga */
 .velho /* botões */
 .btn>*+*{margin-left:10px}
