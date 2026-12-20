@@ -2215,7 +2215,18 @@ async function proximoEp(chave) {
   const l = listaEps(eps), i = l.findIndex(x => String(x.e.id) === String(m.id));
   return i >= 0 && l[i + 1] ? { serie: m.serie, e: l[i + 1].e, t: l[i + 1].t } : null;
 }
-window.__fimVideo = async (chave, dur) => {
+window.__fimVideo = async (chave, dur, pedido) => {
+  // ⏭ Próximo episódio (botão do player do APK): vai direto, sem contagem; no último episódio só avisa
+  if (pedido) {
+    const prox = await proximoEp(chave);
+    if (!prox) { N && N.playerCmd ? N.playerCmd('semproximo') : toast('Este é o último episódio.'); return; }
+    const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num), nome = `${prox.serie.nome} · T${prox.t} E${prox.e.episode_num}`;
+    salvarMeta(k, metaEp(prox.serie, prox.e, prox.t)); S.epTocado = String(prox.e.id);
+    const url = urlStream('series', prox.e.id, prox.e.container_extension);
+    if (N && N.proximoJa) return N.proximoJa(url, nome, k);
+    if (N && N.proximo) return N.proximo(url, nome, k);
+    const volta = S.voltarAtual; tocar(url, nome, false, k, 0); S.voltarAtual = volta; return;
+  }
   // marca o episódio que acabou como assistido
   const p = prog();
   if (p[chave] && dur > 0) { p[chave].pos = dur; p[chave].dur = dur; p[chave].ts = Date.now(); store.set('prog', p); enviarProgresso(chave); }
@@ -2461,7 +2472,7 @@ function trocarAjusteVideo() {
 function prepararBarra(v, aoVivo) {
   if (!$('#pBar')) {
     $('#player').insertAdjacentHTML('beforeend', `<div class="p-bar" id="pBar"><div class="p-linha" id="pLinha"><i></i></div><div class="p-row">
-      <div class="p-btns"><button class="btn glass fx p-live" id="pCanalMenos">▼ Canal</button><button class="btn glass fx p-vod" id="pVolta">⏪ 10 s</button><button class="btn grad fx" id="pPlay">⏸ Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s ⏩</button><button class="btn glass fx p-live" id="pCanalMais">▲ Canal</button><button class="btn glass fx p-live" id="pQual">⚙ Qualidade</button><button class="btn glass fx p-live" id="pReg">📍 Região</button></div>
+      <div class="p-btns"><button class="btn glass fx p-live" id="pCanalMenos">▼ Canal</button><button class="btn glass fx p-vod" id="pVolta">⏪ 10 s</button><button class="btn grad fx" id="pPlay">⏸ Pausar</button><button class="btn glass fx p-vod" id="pAvanca">10 s ⏩</button><button class="btn glass fx p-vod p-ep" id="pProxEp">⏭ Próximo episódio</button><button class="btn glass fx p-live" id="pCanalMais">▲ Canal</button><button class="btn glass fx p-live" id="pQual">⚙ Qualidade</button><button class="btn glass fx p-live" id="pReg">📍 Região</button></div>
       <div class="p-tempo" id="pTempo"></div>
       <div class="p-btns p-dir"><button class="btn glass fx" id="pTela">🖼 Imagem</button><button class="btn glass fx" id="pCheiaB">⛶ Tela cheia</button></div></div></div>`);
     $('#pCanalMais').onclick = () => { window.__zap && window.__zap(1); mostrarBarra(); };
@@ -2470,6 +2481,7 @@ function prepararBarra(v, aoVivo) {
     $('#pQual').onclick = () => { window.__qualidade(); mostrarBarra(); };
     $('#pReg').onclick = () => { window.__regiao(); mostrarBarra(); };
     $('#pVolta').onclick = () => { v.currentTime = Math.max(0, v.currentTime - 10); mostrarBarra(); };
+    $('#pProxEp').onclick = () => { if (S.webChave) window.__fimVideo(S.webChave, 0, true); };
     $('#pAvanca').onclick = () => { if (v.duration) v.currentTime = Math.min(v.duration - 1, v.currentTime + 10); mostrarBarra(); };
     $('#pTela').onclick = () => { trocarAjusteVideo(); mostrarBarra(); };
     $('#pCheiaB').onclick = () => { alternarTelaCheia(); mostrarBarra(); };
@@ -2484,7 +2496,7 @@ function prepararBarra(v, aoVivo) {
     v.addEventListener('click', () => { if (!barraPropria()) return; alternarPausa(); mostrarBarra(); });
     v.addEventListener('dblclick', () => { if (barraPropria()) alternarTelaCheia(); });
   }
-  $('#pBar').classList.toggle('vivo', !!aoVivo); if (aoVivo) rotQual();
+  $('#pBar').classList.toggle('vivo', !!aoVivo); { const pm = (prog()[S.webChave] || {}).meta; $('#pBar').classList.toggle('ep', !aoVivo && !!pm && pm.t === 'ep'); } if (aoVivo) rotQual();
   $('#pBar').classList.toggle('hidden', !barraPropria());
   $('#player').classList.toggle('mouse', !!N); // Windows: com mouse, o cursor some junto com a barra
   $('#player').classList.remove('ctl');
