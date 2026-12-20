@@ -1012,3 +1012,5 @@ body.festa.mobile .brand-m{position:relative}body.festa.mobile .brand-m::after{l
 body.mobile .mo-festa{padding:12px 14px;margin-bottom:12px}body.mobile .mo-festa b{font-size:17px}body.mobile .mo-festa .mo-fe{font-size:30px}
 
 .p-bar:not(.ep) .p-ep{display:none}
+
+body.festa-play::before,body.festa-play #festaLuz{display:none}

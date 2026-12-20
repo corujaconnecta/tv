@@ -803,7 +803,7 @@ function aplicarFesta() {
     }
     b.insertAdjacentHTML('beforeend', `<div id="festaFx" aria-hidden="true">${h}</div><div id="festaLuz" aria-hidden="true"></div>`);
     const pl = document.getElementById('player'), fx = document.getElementById('festaFx');
-    if (pl && window.MutationObserver) new MutationObserver(() => { fx.style.display = pl.classList.contains('on') ? 'none' : ''; }).observe(pl, { attributes: true, attributeFilter: ['class'] });
+    if (pl && window.MutationObserver) new MutationObserver(() => { const on = pl.classList.contains('on'); fx.style.display = on ? 'none' : ''; b.classList.toggle('festa-play', on); }).observe(pl, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', () => { fx.style.display = document.hidden ? 'none' : (pl && pl.classList.contains('on') ? 'none' : ''); });
   }
   const pf = document.getElementById('pfTitulo');
@@ -2215,17 +2215,33 @@ async function proximoEp(chave) {
   const l = listaEps(eps), i = l.findIndex(x => String(x.e.id) === String(m.id));
   return i >= 0 && l[i + 1] ? { serie: m.serie, e: l[i + 1].e, t: l[i + 1].t } : null;
 }
+// próximo episódio de qualquer série: das séries do servidor ou do 🦉 Canal da Coruja (chave "canal:serie:n")
+async function proximoQualquer(chave) {
+  if (String(chave).startsWith('canal:')) {
+    const [, sid, n] = String(chave).split(':');
+    let d = S.canalDados;
+    if (!d) { try { d = S.canalDados = await (await fetch(CANAL_BASE + 'episodios.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' })).json(); } catch (e) { return null; } }
+    const se = (d.series || []).find(x => x.id === sid); if (!se) return null;
+    const i = se.episodios.findIndex(x => String(x.n) === String(n)), e = i >= 0 && se.episodios[i + 1];
+    if (!e) return null;
+    const k = 'canal:' + se.id + ':' + e.n;
+    return { k, nome: `${se.nome} · Ep. ${e.n} · ${e.titulo}`, url: CANAL_BASE + (S.tv ? (e.tv || e.cel) : (e.cel || e.tv)),
+      comecar: () => { const vs = store.get('canalVistos', {}); vs[se.id + e.n] = 1; store.set('canalVistos', vs); } };
+  }
+  const prox = await proximoEp(chave); if (!prox) return null;
+  const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num);
+  return { k, nome: `${prox.serie.nome} · T${prox.t} E${prox.e.episode_num}`, url: urlStream('series', prox.e.id, prox.e.container_extension),
+    comecar: () => { salvarMeta(k, metaEp(prox.serie, prox.e, prox.t)); S.epTocado = String(prox.e.id); } };
+}
 window.__fimVideo = async (chave, dur, pedido) => {
-  // ⏭ Próximo episódio (botão do player do APK): vai direto, sem contagem; no último episódio só avisa
+  // ⏭ Próximo episódio (botão do player): vai direto, sem contagem; no último episódio só avisa
   if (pedido) {
-    const prox = await proximoEp(chave);
-    if (!prox) { N && N.playerCmd ? N.playerCmd('semproximo') : toast('Este é o último episódio.'); return; }
-    const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num), nome = `${prox.serie.nome} · T${prox.t} E${prox.e.episode_num}`;
-    salvarMeta(k, metaEp(prox.serie, prox.e, prox.t)); S.epTocado = String(prox.e.id);
-    const url = urlStream('series', prox.e.id, prox.e.container_extension);
-    if (N && N.proximoJa) return N.proximoJa(url, nome, k);
-    if (N && N.proximo) return N.proximo(url, nome, k);
-    const volta = S.voltarAtual; tocar(url, nome, false, k, 0); S.voltarAtual = volta; return;
+    const px = await proximoQualquer(chave);
+    if (!px) { N && N.playerCmd ? N.playerCmd('semproximo') : toast('Este é o último episódio.'); return; }
+    px.comecar();
+    if (N && N.proximoJa) return N.proximoJa(px.url, px.nome, px.k);
+    if (N && N.proximo) return N.proximo(px.url, px.nome, px.k);
+    pararContagem(); const volta = S.voltarAtual; tocar(px.url, px.nome, false, px.k, 0); S.voltarAtual = volta; return;
   }
   // marca o episódio que acabou como assistido
   const p = prog();
@@ -2233,14 +2249,10 @@ window.__fimVideo = async (chave, dur, pedido) => {
   const fechar = () => { if (N) { if (N.playerCmd) N.playerCmd('fechar'); } else fecharPlayerWeb(); };
   // acabou o filme (ou o último episódio): fecha o player e volta para o menu de onde o cliente veio
   if (store.get('autoProximo', true) === false) return fechar();
-  const prox = await proximoEp(chave);
-  if (!prox) return fechar();
-  const nome = `${prox.serie.nome} · T${prox.t} E${prox.e.episode_num}`;
-  const k = chaveEp(prox.serie.nome, prox.t, prox.e.episode_num);
-  const url = urlStream('series', prox.e.id, prox.e.container_extension);
-  const comecar = () => { salvarMeta(k, metaEp(prox.serie, prox.e, prox.t)); S.epTocado = String(prox.e.id); };
-  if (N) { if (N.proximo) { comecar(); N.proximo(url, nome, k); } return; }
-  contagemWeb(nome, () => { comecar(); const volta = S.voltarAtual; tocar(url, nome, false, k, 0); S.voltarAtual = volta; });
+  const px = await proximoQualquer(chave);
+  if (!px) return fechar();
+  if (N) { if (N.proximo) { px.comecar(); N.proximo(px.url, px.nome, px.k); } return; }
+  contagemWeb(px.nome, () => { px.comecar(); const volta = S.voltarAtual; tocar(px.url, px.nome, false, px.k, 0); S.voltarAtual = volta; });
 };
 let proxT = null;
 function pararContagem() { clearInterval(proxT); proxT = null; const el = $('#pProx'); if (el) el.remove(); }
@@ -2496,7 +2508,7 @@ function prepararBarra(v, aoVivo) {
     v.addEventListener('click', () => { if (!barraPropria()) return; alternarPausa(); mostrarBarra(); });
     v.addEventListener('dblclick', () => { if (barraPropria()) alternarTelaCheia(); });
   }
-  $('#pBar').classList.toggle('vivo', !!aoVivo); { const pm = (prog()[S.webChave] || {}).meta; $('#pBar').classList.toggle('ep', !aoVivo && !!pm && pm.t === 'ep'); } if (aoVivo) rotQual();
+  $('#pBar').classList.toggle('vivo', !!aoVivo); { const pm = (prog()[S.webChave] || {}).meta; $('#pBar').classList.toggle('ep', !aoVivo && ((!!pm && pm.t === 'ep') || String(S.webChave || '').startsWith('canal:'))); } if (aoVivo) rotQual();
   $('#pBar').classList.toggle('hidden', !barraPropria());
   $('#player').classList.toggle('mouse', !!N); // Windows: com mouse, o cursor some junto com a barra
   $('#player').classList.remove('ctl');
@@ -3054,7 +3066,7 @@ async function canalCoruja(v, serieId) {
   let d;
   try {
     const r = await fetch(CANAL_BASE + 'episodios.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' });
-    d = await r.json();
+    d = S.canalDados = await r.json();
   } catch (e) { v.innerHTML = '<div class="empty">Não foi possível abrir o Canal da Coruja agora. Tente de novo daqui a pouco.</div>'; return; }
   if (S.kidsTab !== 'canal') return;
   const series = d.series || [], img = f => CANAL_BASE + esc(f);
