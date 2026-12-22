@@ -4,137 +4,68 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#06071a">
-<title>TV</title><meta name="robots" content="noindex,nofollow"><style>html:not(.ok) body{visibility:hidden}</style>
-<link rel="icon" href="icon.png">
-<link rel="stylesheet" href="app.css?v=1797971536">
-<link rel="stylesheet" href="temas.css?v=1797971536">
+<base href="/">
+<title>TV</title><meta name="robots" content="noindex,nofollow">
+<style>html,body{margin:0;background:#06071a}html:not(.ok) body{visibility:hidden}#porta{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#556;font:16px sans-serif}
+#porta b{font-size:42px;color:#334}#porta input{width:150px;padding:8px;border:1px solid #223;border-radius:8px;background:#0b0e27;color:#ccd;text-align:center;font-size:16px;letter-spacing:3px;text-transform:uppercase}
+#porta small{min-height:18px;color:#a55}</style>
 </head>
 <body>
-  <div class="bg-orbs"><i></i><i></i><i></i></div>
-
-  <!-- abertura -->
-  <section id="splash" class="screen on">
-    <img id="spArte" class="sp-arte hidden" alt="">
-    <div class="sp-fixa" id="spFixa">
-      <div class="masc img"></div>
-      <div class="sp-txt">
-        <div class="sp-placa">Bem-vindo à<br><b>Coruja Connecta</b></div>
-        <div class="sp-indica">🎁 Indique um amigo e ganhe <b>1 mês grátis</b></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- primeira tela: cliente ou teste -->
-  <section id="boas" class="screen tela-centro">
-    <div class="tc-wrap">
-      <img src="icon.png" class="pf-logo" alt="">
-      <h1>Bem-vindo à Coruja Connecta</h1>
-      <p class="mut">Como você quer começar?</p>
-      <div class="bv-ops">
-        <button class="bv fx" id="bvCliente"><span class="e">🔑</span><b>Já sou cliente</b><span>Entre com o usuário e a senha que você recebeu.</span></button>
-        <button class="bv fx hidden" id="bvTeste"><span class="e">🎁</span><b>Quero testar grátis</b><span><span id="bvHoras">3 horas</span> de TV, filmes e séries. Sem cadastro.</span></button>
-      </div>
-      <p class="mut bv-cod">Código deste aparelho: <b class="cod-ap">······</b> · o suporte pode ativar para você</p>
-    </div>
-  </section>
-
-  <!-- teste acabou -->
-  <section id="fimteste" class="screen tela-centro">
-    <div class="tc-wrap">
-      <div class="masc-p"></div>
-      <h1>Seu teste grátis acabou</h1>
-      <p class="mut">Gostou? Assine agora e continue assistindo de onde parou.</p>
-      <div class="m-btns" style="justify-content:center"><button class="btn grad fx" id="ftZap">💬 Assinar pelo WhatsApp</button><button class="btn sec fx" id="ftCliente">Já sou cliente</button></div>
-    </div>
-  </section>
-
-  <!-- bloqueado pelo painel -->
-  <section id="bloq" class="screen tela-centro">
-    <div class="tc-wrap">
-      <div class="bq-ic">🔒</div>
-      <h1>Acesso bloqueado</h1>
-      <p class="mut">Este aparelho foi bloqueado. Fale com o suporte da Coruja Connecta para liberar.</p>
-      <button class="btn grad fx" id="bqZap">💬 Falar no WhatsApp</button>
-    </div>
-  </section>
-
-  <!-- login -->
-  <section id="login" class="screen">
-    <div class="login-wrap">
-      <div class="login-card">
-        <img src="icon.png" class="login-logo" alt="">
-        <div class="wordmark sm"><b>CORUJA</b><span>CONNECTA</span></div>
-        <p class="mut">Entre com o usuário e a senha do seu plano</p>
-        <div class="rotas l-modo hidden" id="lModo"><button class="rota fx on" data-m="cod">Código Coruja</button><button class="rota fx" data-m="usr">Usuário e senha</button></div>
-        <div id="lRotaBox" class="hidden"><span class="lbl">Rota</span><div class="rotas" id="lRotas"></div></div>
-        <label class="field hidden" id="lCodBox"><span>Código Coruja</span><input id="lCod" class="fx" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="8"></label>
-        <label class="field" id="lUserBox"><span>Usuário</span><input id="lUser" class="fx" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
-        <label class="field" id="lPassBox"><span>Senha</span><input id="lPass" class="fx" type="password" autocomplete="current-password"></label>
-        <button id="lBtn" class="btn grad fx">Entrar</button>
-        <p id="lErr" class="err"></p>
-        <button id="lZap" class="link fx hidden">Falar com o suporte no WhatsApp</button>
-      </div>
-      <div class="cod-card" id="codCard">
-        <h3>Ativação pelo suporte</h3>
-        <p class="mut">Passe este código para a Coruja Connecta. Assim que o suporte ativar, o app entra sozinho, sem digitar nada.</p>
-        <div class="cod-big cod-ap">······</div>
-        <button class="btn sec fx" id="lCodZap">Enviar código no WhatsApp</button>
-      </div>
-      <div class="qr-card hidden" id="qrCard">
-        <h3>Entre pelo celular</h3>
-        <p class="mut">Aponte a câmera do celular para o QR Code e digite seu usuário e senha lá. Não precisa digitar na TV.</p>
-        <div class="qr-box" id="qrBox"></div>
-        <div class="qr-url mut" id="qrUrl"></div><b id="qrCode" class="hidden"></b>
-        <div class="qr-ou">ou passe o código <b class="cod-ap">······</b> para o suporte ativar</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- escolha de perfil -->
-  <section id="perfis" class="screen perfis">
-    <div class="pf-wrap">
-      <img src="icon.png" class="pf-logo" alt="">
-      <h1 id="pfTitulo">Quem vai assistir?</h1>
-      <div class="pf-lista" id="pfLista"></div>
-      <button class="btn sec fx" id="pfGer">Gerenciar perfis</button>
-      <div class="pf-modo"><span>Assistindo na:</span><button class="fx" id="pfModoTv">📺 TV</button><button class="fx" id="pfModoCel">📱 Celular</button></div>
-    </div>
-  </section>
-
-  <!-- app principal -->
-  <section id="app" class="screen">
-    <nav id="nav" class="nav"></nav>
-    <header class="topbar">
-      <div class="brand-m"><img src="icon.png" alt=""><span>CORUJA</span></div>
-      <button class="search fx" id="btnBusca"><i data-ic="search"></i><span>Buscar canais, filmes e séries</span></button>
-      <div class="top-info"><button class="btn sec sm fx top-perfil hidden" id="topCel">📱 Conta no celular</button><button class="btn sec sm fx top-perfil" id="topPerfil">👤 Trocar perfil</button><span class="teste-falta"></span><span id="topConta"></span><b id="clock"></b></div>
-    </header>
-    <main id="view" class="view"></main>
-  </section>
-
-  <!-- área Kids (fechada: só sai com PIN) -->
-  <section id="kids" class="screen kids">
-    <header class="k-top">
-      <div class="k-brand"><img src="icon.png" alt=""><span>Coruja <b>K</b><b>i</b><b>d</b><b>s</b></span></div>
-      <div class="k-tabs" id="kTabs"></div>
-      <button class="k-exit fx" id="kSair" title="Sair do Kids"><i data-ic="logout"></i></button>
-    </header>
-    <div class="k-bichos" aria-hidden="true"><i>🦁</i><i>🐼</i><i>🐸</i><i>🦄</i><i>🐙</i><i>🐶</i><i>🐱</i><i>🐵</i><i>🐰</i><i>🦖</i></div>
-    <main id="kView" class="k-view"></main>
-  </section>
-
-  <!-- player do navegador (no APK o vídeo abre no player nativo) -->
-  <section id="player" class="screen">
-    <video id="video" controls playsinline autoplay x-webkit-airplay="allow"></video>
-    <button class="btn glass fx player-back" data-back>← Voltar</button><button class="btn glass fx player-cheia hidden" id="pCheia">⛶ Tela cheia</button>
-    <div id="pTitle" class="p-title"></div>
-  </section>
-
-  <div id="modal" class="modal"><div class="modal-card" id="modalCard"></div></div>
-  <div id="toast" class="toast"></div>
-
-  <script src="config.js?v=1797971536"></script>
-  <script src="qrcode.js?v=1797971536"></script>
-  <script src="app.js?v=1797971536"></script>
+<div id="porta"></div>
+<script>
+(function () {
+  var F = 'https://zpwghumndivxjlkvokmn.supabase.co/functions/v1/msx', V = '1797971807';
+  // sem passe: só "404" e um campo discreto de código (quem tem código Coruja entra; o resto não vê nada do app)
+  function nada(msg) {
+    document.documentElement.className += ' ok'; document.title = '404';
+    var p = document.getElementById('porta');
+    p.innerHTML = '<b>404</b><div>Página não encontrada</div><input id="pc" maxlength="8" autocomplete="off" aria-label="código"><small id="pm"></small>';
+    var i = document.getElementById('pc'); if (msg) document.getElementById('pm').textContent = msg;
+    i.onkeydown = function (e) {
+      if (e.keyCode !== 13 || !i.value.trim()) return;
+      get(F + '/_/porta/' + encodeURIComponent(i.value.trim()) + '.json', function (r) {
+        var o = {}; try { o = JSON.parse(r || '{}'); } catch (x) {}
+        if (o.k) { location.replace(location.pathname + '?tv=1&k=' + encodeURIComponent(o.k)); } else document.getElementById('pm').textContent = o.erro || 'Código inválido';
+      });
+    };
+  }
+  function q(n) { var m = new RegExp('[?&]' + n + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+  var k = q('k'); try { if (!k) k = localStorage.getItem('cc_tvk') || ''; } catch (e) {}
+  function get(u, cb) { var x = new XMLHttpRequest(); x.open('GET', u); x.timeout = 20000; x.onload = function () { cb(x.status === 200 ? x.responseText : null); }; x.onerror = x.ontimeout = function () { cb(null); }; x.send(); }
+  if (!k) return nada();
+  function hex(s) { var b = new Uint8Array(s.length / 2); for (var i = 0; i < b.length; i++) b[i] = parseInt(s.substr(i * 2, 2), 16); return b; }
+  function b64(s) { var t = atob(s), b = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b; }
+  function rot(v, c) { return (v << c) | (v >>> (32 - c)); }
+  function cha(key, nonce, data) {
+    var k = new Uint32Array(8), n = new Uint32Array(3), i, j, s = new Uint32Array(16), w = new Uint32Array(16), out = new Uint8Array(data.length), ks = new Uint8Array(64), ctr = 1;
+    for (i = 0; i < 8; i++) k[i] = key[i * 4] | key[i * 4 + 1] << 8 | key[i * 4 + 2] << 16 | key[i * 4 + 3] << 24;
+    for (i = 0; i < 3; i++) n[i] = nonce[i * 4] | nonce[i * 4 + 1] << 8 | nonce[i * 4 + 2] << 16 | nonce[i * 4 + 3] << 24;
+    function qr(a, b, c, d) { w[a] += w[b]; w[d] = rot(w[d] ^ w[a], 16); w[c] += w[d]; w[b] = rot(w[b] ^ w[c], 12); w[a] += w[b]; w[d] = rot(w[d] ^ w[a], 8); w[c] += w[d]; w[b] = rot(w[b] ^ w[c], 7); }
+    for (var p = 0; p < data.length; p += 64) {
+      s[0] = 0x61707865; s[1] = 0x3320646e; s[2] = 0x79622d32; s[3] = 0x6b206574;
+      for (i = 0; i < 8; i++) s[4 + i] = k[i]; s[12] = ctr++; s[13] = n[0]; s[14] = n[1]; s[15] = n[2];
+      w.set(s);
+      for (i = 0; i < 10; i++) { qr(0, 4, 8, 12); qr(1, 5, 9, 13); qr(2, 6, 10, 14); qr(3, 7, 11, 15); qr(0, 5, 10, 15); qr(1, 6, 11, 12); qr(2, 7, 8, 13); qr(3, 4, 9, 14); }
+      for (i = 0; i < 16; i++) { var v = (w[i] + s[i]) >>> 0; ks[i * 4] = v & 255; ks[i * 4 + 1] = v >>> 8 & 255; ks[i * 4 + 2] = v >>> 16 & 255; ks[i * 4 + 3] = v >>> 24; }
+      for (j = 0; j < 64 && p + j < data.length; j++) out[p + j] = data[p + j] ^ ks[j];
+    }
+    return out;
+  }
+  function utf8(b) { if (window.TextDecoder) return new TextDecoder('utf-8').decode(b); var s = ''; for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return decodeURIComponent(escape(s)); }
+  // a chave só vem do servidor para quem abriu pelo Media Station (passe válido)
+  get(F + '/_/chave/' + encodeURIComponent(k) + '.json', function (r) {
+    var ch = null; try { ch = JSON.parse(r || '{}').c; } catch (e) {}
+    if (!ch) { try { localStorage.removeItem('cc_tvk'); } catch (e) {} return nada(); }
+    try { localStorage.setItem('cc_tvk', k); } catch (e) {}
+    get('d.txt?v=' + V, function (d) {
+      if (!d) return nada();
+      var pac; try { pac = JSON.parse(utf8(cha(hex(ch), hex(d.slice(0, 24)), b64(d.slice(24))))); } catch (e) { return nada(); }
+      var st = document.createElement('style'); st.textContent = pac.css; document.head.appendChild(st);
+      document.body.innerHTML = pac.body;
+      pac.js.forEach(function (t) { var s = document.createElement('script'); s.text = t; document.body.appendChild(s); });
+    });
+  });
+})();
+</script>
 </body>
 </html>
