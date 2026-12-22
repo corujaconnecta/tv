@@ -14,7 +14,7 @@
 <div id="porta"></div>
 <script>
 (function () {
-  var F = 'https://zpwghumndivxjlkvokmn.supabase.co/functions/v1/msx', V = '1797971807';
+  var F = 'https://zpwghumndivxjlkvokmn.supabase.co/functions/v1/msx', V = '1797977168';
   // sem passe: só "404" e um campo discreto de código (quem tem código Coruja entra; o resto não vê nada do app)
   function nada(msg) {
     document.documentElement.className += ' ok'; document.title = '404';
@@ -25,11 +25,13 @@
       if (e.keyCode !== 13 || !i.value.trim()) return;
       get(F + '/_/porta/' + encodeURIComponent(i.value.trim()) + '.json', function (r) {
         var o = {}; try { o = JSON.parse(r || '{}'); } catch (x) {}
-        if (o.k) { location.replace(location.pathname + '?tv=1&k=' + encodeURIComponent(o.k)); } else document.getElementById('pm').textContent = o.erro || 'Código inválido';
+        if (o.k) { location.replace(location.pathname + '?tv=1&d=momentos&k=' + encodeURIComponent(o.k)); } else document.getElementById('pm').textContent = o.erro || 'Código inválido';
       });
     };
   }
   function q(n) { var m = new RegExp('[?&]' + n + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+  // dez/2026: o player antigo (design 1) saiu — o site abre só no Coruja Momentos
+  if (q('d') !== 'momentos') { var qs = location.search.replace(/([?&])d=[^&]*(&|$)/, '$1').replace(/[?&]$/, ''); location.replace(location.pathname + (qs ? qs + '&' : '?') + 'd=momentos' + location.hash); return; }
   var k = q('k'); try { if (!k) k = localStorage.getItem('cc_tvk') || ''; } catch (e) {}
   function get(u, cb) { var x = new XMLHttpRequest(); x.open('GET', u); x.timeout = 20000; x.onload = function () { cb(x.status === 200 ? x.responseText : null); }; x.onerror = x.ontimeout = function () { cb(null); }; x.send(); }
   if (!k) return nada();
