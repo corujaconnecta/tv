@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Coruja</title>
+<script type="text/javascript" src="http://msx.benzac.de/js/tvx-plugin.min.js"></script>
+<script type="text/javascript">
+/* Coruja 1 (Media Station): guarda o código Coruja nesta TV para o cliente não digitar toda vez */
+var F = "https://zpwghumndivxjlkvokmn.supabase.co/functions/v1/msxc";
+function ler() { try { return localStorage.getItem("cc_cod") || ""; } catch (e) { return ""; } }
+function Handler() {
+  this.init = function () {};
+  this.ready = function () {};
+  this.handleRequest = function (dataId, data, callback) {
+    var p = String(dataId || "").split("|"), cod = ler();
+    if (p[0] === "salvar" && p[1]) {
+      try { localStorage.setItem("cc_cod", p[1]); } catch (e) {}
+      callback({ action: "content:" + F + "/c/" + p[1] + "/inicio.json" });
+    } else if (p[0] === "sair") {
+      try { localStorage.removeItem("cc_cod"); } catch (e) {}
+      callback({ action: "content:" + F + "/tela.json" });
+    } else {
+      callback({ action: "content:" + F + (cod ? "/c/" + cod + "/inicio.json" : "/tela.json") });
+    }
+  };
+}
+TVXPluginTools.onReady(function () {
+  TVXInteractionPlugin.setupHandler(new Handler());
+  TVXInteractionPlugin.init();
+});
+</script></head><body></body></html>
