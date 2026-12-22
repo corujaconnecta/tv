@@ -72,7 +72,8 @@ const S = {
 const prog = () => store.get('prog', {});
 const favs = () => store.get('favs', []);
 const recentes = () => store.get('recentes', []);
-const pin = () => store.get('pin', '0000');
+// PIN dos pais: não existe senha padrão. Na primeira vez que o app pede o PIN, o próprio cliente cria o dele.
+const pin = () => store.get('pin', null);
 
 // ---------- utilidades ----------
 function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', ms); }
@@ -185,6 +186,7 @@ function pedirAvaliacao(tentativa = 0) {
   };
 }
 function pedirPin(titulo, ok) {
+  if (!pin()) return novoPin(ok, 'Crie o PIN dos pais', 'Primeira vez: escolha 4 números. Eles vão proteger o conteúdo adulto e a saída do Kids.');
   modal(`<h3>${ic('lock')} ${esc(titulo)}</h3><p>Digite o PIN de 4 números.</p>
   <div class="pin">${[0, 1, 2, 3].map(i => `<input class="fx" inputmode="numeric" maxlength="1" data-i="${i}">`).join('')}</div>
   <p class="err" id="pinErr"></p><div class="m-btns"><button class="btn sec fx" id="pinX">Cancelar</button><button class="btn grad fx" id="pinOk">Confirmar</button></div>`, '.pin input');
@@ -2780,7 +2782,7 @@ function telaConfig(v) {
   $('#cModoTv').onclick = () => { store.set('modoTela', 'tv'); location.reload(); };
   $('#cModoCel').onclick = () => { store.set('modoTela', 'cel'); location.reload(); };
   $('#cSair').onclick = () => { store.del('login'); S.sess = null; S.data = {}; S.stack = []; clearInterval(apTimer); abrirLogin(); };
-  $('#cPin').onclick = () => pedirPin('PIN atual', () => novoPin());
+  $('#cPin').onclick = () => pin() ? pedirPin('PIN atual', () => novoPin()) : novoPin();
   $('#cHist').onclick = () => { store.del('prog'); store.del('recentes'); toast('Histórico limpo'); };
   if ($('#cTela')) $('#cTela').onclick = ajustarTela;
   $('#cAuto').onclick = () => { const liga = store.get('autoProximo', true) === false; store.set('autoProximo', liga); $('#cAuto').textContent = liga ? 'Ligado' : 'Desligado'; };
@@ -2788,13 +2790,13 @@ function telaConfig(v) {
   $('#cZap').onclick = () => zap(`Olá! Preciso de ajuda com o app Coruja Connecta. Usuário: ${s.usuario} · ID: ${idAp}`);
   if ($('#cVer')) $('#cVer').onclick = () => telaAtualizar(false);
 }
-function novoPin() {
-  modal(`<h3>Novo PIN</h3><p>Escolha 4 números.</p><div class="pin">${[0, 1, 2, 3].map(i => `<input class="fx" inputmode="numeric" maxlength="1">`).join('')}</div>
+function novoPin(depois, titulo = 'Novo PIN', texto = 'Escolha 4 números.') {
+  modal(`<h3>${esc(titulo)}</h3><p>${esc(texto)}</p><div class="pin">${[0, 1, 2, 3].map(i => `<input class="fx" inputmode="numeric" maxlength="1">`).join('')}</div>
   <div class="m-btns"><button class="btn sec fx" id="pX">Cancelar</button><button class="btn grad fx" id="pOk">Salvar</button></div>`, '.pin input');
   const ins = $$('.pin input');
   ins.forEach((inp, i) => inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(-1); if (inp.value && ins[i + 1]) ins[i + 1].focus(); }));
   $('#pX').onclick = fecharModal;
-  $('#pOk').onclick = () => { const v = ins.map(i => i.value).join(''); if (v.length !== 4) return toast('Digite 4 números'); store.set('pin', v); fecharModal(); toast('PIN alterado'); };
+  $('#pOk').onclick = () => { const v = ins.map(i => i.value).join(''); if (v.length !== 4) return toast('Digite 4 números'); store.set('pin', v); fecharModal(); toast(depois ? 'PIN criado' : 'PIN alterado'); if (typeof depois === 'function') depois(); };
 }
 
 
