@@ -30,7 +30,11 @@
       return;
     }
     mp = mpegts.createPlayer({ type: "mpegts", isLive: true, url: url }, {
-      enableWorker: false, liveBufferLatencyChasing: true, lazyLoad: false, autoCleanupSourceBuffer: true
+      // Fire Stick tem processador fraco: separa o trabalho em outra linha (worker) e guarda mais vídeo antes de tocar,
+      // em vez de ficar correndo atrás do "ao vivo" (isso fazia travar)
+      enableWorker: true, enableStashBuffer: true, stashInitialSize: 1024 * 1024,
+      liveBufferLatencyChasing: false, lazyLoad: false,
+      autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 40, autoCleanupMinBackwardDuration: 20
     });
     mp.attachMediaElement(video);
     mp.on(mpegts.Events.ERROR, function (tipo, detalhe) {
@@ -41,17 +45,33 @@
     mp.load();
   }
 
+  // só dá play quando já tem uns 3 segundos guardados (começa um pouco depois, mas sem engasgar)
+  function tocarQuandoTiver() {
+    var t0 = Date.now();
+    (function ver() {
+      var b = video.buffered, guardado = b.length ? b.end(b.length - 1) - video.currentTime : 0;
+      if (guardado >= 3 || Date.now() - t0 > 8000) { var p = video.play(); if (p && p.catch) p.catch(function () {}); return; }
+      setTimeout(ver, 250);
+    })();
+  }
+
   var player = {
     init: function () {
       video.addEventListener("playing", function () {
         if (!comecou) { comecou = true; P.stopLoading(); P.startPlayback(); }
         tentativas = 0;
       });
-      video.addEventListener("waiting", function () { if (comecou) P.startLoading(); });
+      var parado = null;
+      video.addEventListener("waiting", function () {
+        if (comecou) P.startLoading();
+        clearTimeout(parado);
+        parado = setTimeout(function () { if (video.readyState < 3) { tentativas = 0; abrir(); tocarQuandoTiver(); } }, 12000);
+      });
+      video.addEventListener("playing", function () { clearTimeout(parado); });
       video.addEventListener("canplay", function () { if (comecou) P.stopLoading(); });
       P.startLoading();
       abrir();
-      var p = video.play(); if (p && p.catch) p.catch(function () {});
+      tocarQuandoTiver();
     },
     ready: function () {},
     play: function () { var p = video.play(); if (p && p.catch) p.catch(function () {}); },
