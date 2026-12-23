@@ -49,14 +49,14 @@
     mp = mpegts.createPlayer({ type: "mpegts", isLive: true, url: url }, {
       // Fire Stick tem processador fraco: separa o trabalho em outra linha (worker) e guarda mais vídeo antes de tocar,
       // em vez de ficar correndo atrás do "ao vivo" (isso fazia travar)
-      enableWorker: true, enableStashBuffer: true, stashInitialSize: 1024 * 1024,
+      enableWorker: false, enableStashBuffer: true, stashInitialSize: 1024 * 1024,
       liveBufferLatencyChasing: false, lazyLoad: false,
       autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 40, autoCleanupMinBackwardDuration: 20
     });
     mp.attachMediaElement(video);
     mp.on(mpegts.Events.ERROR, function (tipo, detalhe) {
       // a conexão caiu: tenta de novo algumas vezes antes de mostrar o erro
-      if (tentativas < 3) { tentativas++; setTimeout(abrir, 1500); return; }
+      if (tentativas < 2) { tentativas++; setTimeout(abrir, 3000); return; }
       erro("Não foi possível abrir o canal (" + tipo + (detalhe ? " / " + detalhe : "") + "). Tente outro canal ou use o app da Coruja.");
     });
     mp.load();
