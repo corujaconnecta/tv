@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Coruja - tocador de canais</title>
+<!-- Tocador do Media Station X para o Fire Stick e Android TV: toca os canais que o servidor manda em .ts -->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; object-fit: contain; }
+</style>
+<script src="tvx-plugin.min.js"></script>
+<script src="mpegts.min.js"></script>
+</head>
+<body>
+<video id="v" playsinline></video>
+<script>
+(function () {
+  var P = tvx.VideoPlugin, S = tvx.VideoPlugin; // atalho
+  var video = document.getElementById("v");
+  var url = new URLSearchParams(location.search).get("url") || "";
+  var mp = null, comecou = false, tentativas = 0;
+
+  function erro(texto) {
+    P.error(texto);
+  }
+  function abrir() {
+    if (mp) { try { mp.destroy(); } catch (e) {} mp = null; }
+    if (!window.mpegts || !mpegts.getFeatureList().mseLivePlayback) {
+      erro("Este aparelho não toca este canal pelo Media Station. Use o app da Coruja (Downloader 5162831).");
+      return;
+    }
+    mp = mpegts.createPlayer({ type: "mpegts", isLive: true, url: url }, {
+      enableWorker: false, liveBufferLatencyChasing: true, lazyLoad: false, autoCleanupSourceBuffer: true
+    });
+    mp.attachMediaElement(video);
+    mp.on(mpegts.Events.ERROR, function (tipo, detalhe) {
+      // a conexão caiu: tenta de novo algumas vezes antes de mostrar o erro
+      if (tentativas < 3) { tentativas++; setTimeout(abrir, 1500); return; }
+      erro("Não foi possível abrir o canal (" + tipo + (detalhe ? " / " + detalhe : "") + "). Tente outro canal ou use o app da Coruja.");
+    });
+    mp.load();
+  }
+
+  var player = {
+    init: function () {
+      video.addEventListener("playing", function () {
+        if (!comecou) { comecou = true; P.stopLoading(); P.startPlayback(); }
+        tentativas = 0;
+      });
+      video.addEventListener("waiting", function () { if (comecou) P.startLoading(); });
+      video.addEventListener("canplay", function () { if (comecou) P.stopLoading(); });
+      P.startLoading();
+      abrir();
+      var p = video.play(); if (p && p.catch) p.catch(function () {});
+    },
+    ready: function () {},
+    play: function () { var p = video.play(); if (p && p.catch) p.catch(function () {}); },
+    pause: function () { video.pause(); },
+    stop: function () { try { video.pause(); if (mp) { mp.unload(); mp.detachMediaElement(); mp.destroy(); mp = null; } } catch (e) {} },
+    getDuration: function () { return 0; },
+    getPosition: function () { return video.currentTime || 0; },
+    setPosition: function () {},
+    setVolume: function (v) { video.volume = Math.max(0, Math.min(1, v / 100)); },
+    getVolume: function () { return Math.round(video.volume * 100); },
+    setMuted: function (m) { video.muted = !!m; },
+    isMuted: function () { return video.muted; },
+    getSpeed: function () { return 1; },
+    setSpeed: function () {},
+    getUpdateData: function () {
+      return { position: video.currentTime || 0, duration: 0, speed: 1, volume: Math.round(video.volume * 100), muted: video.muted };
+    }
+  };
+
+  tvx.PluginTools.onReady(function () {
+    P.setupPlayer(player);
+    P.init();
+  });
+})();
+</script>
+</body>
+</html>
