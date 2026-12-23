@@ -17,8 +17,25 @@
 (function () {
   var P = tvx.VideoPlugin, S = tvx.VideoPlugin; // atalho
   var video = document.getElementById("v");
-  var url = new URLSearchParams(location.search).get("url") || "";
-  var mp = null, comecou = false, tentativas = 0;
+  var qs = new URLSearchParams(location.search);
+  // qualidades do canal (FHD, HD, SD...): começa na melhor que já funcionou neste aparelho e desce sozinho se travar
+  var PESO = function (q) { q = String(q || ""); return /4K/.test(q) ? 0 : /FHD/.test(q) ? 1 : /\bHD\b/.test(q) ? 2 : /SD/.test(q) ? 3 : 2; };
+  var vars = (qs.get("alt") || "").split("|").map(function (x) { var i = x.indexOf("~"); return i > 0 ? { q: x.slice(0, i), u: x.slice(i + 1), p: PESO(x.slice(0, i)) } : null; }).filter(Boolean);
+  if (!vars.length) vars = [{ q: "", u: qs.get("url") || "", p: 1 }];
+  var pref = 1; try { pref = parseInt(localStorage.getItem("coruja_q") || "1", 10) || 1; } catch (e) {}
+  var atual = 0; for (var i = 0; i < vars.length; i++) if (vars[i].p >= pref) { atual = i; break; } else atual = i;
+  var url = vars[atual].u;
+  var mp = null, comecou = false, tentativas = 0, travadas = [];
+  // a próxima qualidade mais leve que a atual (ou -1 se não tiver)
+  function maisLeve() { var m = -1; for (var i = 0; i < vars.length; i++) if (vars[i].p > vars[atual].p && (m < 0 || vars[i].p < vars[m].p)) m = i; return m; }
+  function descer() {
+    var m = maisLeve(); if (m < 0) return false;
+    atual = m; url = vars[m].u; travadas = [];
+    try { localStorage.setItem("coruja_q", String(vars[m].p)); } catch (e) {}
+    P.info("Trocando para " + (vars[m].q || "qualidade menor") + " para não travar", true, true);
+    tentativas = 0; abrir(); tocarQuandoTiver();
+    return true;
+  }
 
   function erro(texto) {
     P.error(texto);
@@ -63,7 +80,12 @@
       });
       var parado = null;
       video.addEventListener("waiting", function () {
-        if (comecou) P.startLoading();
+        if (comecou) {
+          P.startLoading();
+          // travou 3 vezes em 1 minuto: desce a qualidade
+          var agora = Date.now(); travadas = travadas.filter(function (t) { return agora - t < 60000; }); travadas.push(agora);
+          if (travadas.length >= 3 && descer()) return;
+        }
         clearTimeout(parado);
         parado = setTimeout(function () { if (video.readyState < 3) { tentativas = 0; abrir(); tocarQuandoTiver(); } }, 12000);
       });
