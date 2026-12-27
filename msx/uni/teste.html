@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coruja - teste UNIPLAY</title>
+<style>body{font-family:Arial,sans-serif;background:#120f33;color:#fff;padding:20px;font-size:18px}b{color:#ffcf3f}.ok{color:#7cf0b0}.no{color:#ff6b6b}li{margin:10px 0}</style></head>
+<body>
+<h2>🦉 Teste do UNIPLAY</h2>
+<p>Abra esta página no Wi-Fi de casa. Ela vê se o aparelho consegue ler a lista do UNIPLAY direto (sem login).</p>
+<ul id="r"><li>Testando…</li></ul>
+<script>
+var alvos = ["http://11tudookb.com", "http://luinsponps.com"], r = document.getElementById("r"), out = [];
+function mostra() { r.innerHTML = out.join(""); }
+alvos.forEach(function (d, i) {
+  out[i] = "<li>" + d + ": testando…</li>"; mostra();
+  var t0 = Date.now(), x = new XMLHttpRequest();
+  x.open("GET", d + "/player_api.php?username=teste&password=teste");
+  x.timeout = 10000;
+  x.onload = function () { out[i] = "<li>" + d + ": <b class='ok'>LEU (" + x.status + ")</b> em " + (Date.now() - t0) + " ms — " + String(x.responseText).slice(0, 60).replace(/</g, "&lt;") + "</li>"; mostra(); };
+  x.onerror = function () { out[i] = "<li>" + d + ": <b class='no'>BLOQUEADO</b> (o servidor não deixa ler direto) em " + (Date.now() - t0) + " ms</li>"; mostra(); };
+  x.ontimeout = function () { out[i] = "<li>" + d + ": <b class='no'>NÃO RESPONDEU</b> em 10 s</li>"; mostra(); };
+  x.send();
+});
+</script>
+<p>Tire um print desta tela e mande para o Claude.</p>
+</body></html>
