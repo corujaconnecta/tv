@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Coruja Connecta</title>
+<script src="../ts/tvx-plugin.min.js"></script>
+<script>
+// A TV lembra o código Coruja: na primeira vez o cliente digita; depois abre direto nos perfis.
+// "Trocar código" apaga o código guardado e volta para a tela de escolha.
+var BASE = "https://zpwghumndivxjlkvokmn.supabase.co/functions/v1/msxc", K = "coruja_codigo";
+function guarda(v) { try { if (v) localStorage.setItem(K, v); else localStorage.removeItem(K); } catch (e) {} }
+function guardado() { try { return localStorage.getItem(K) || ""; } catch (e) { return ""; } }
+function busca(url, cb) {
+  var x = new XMLHttpRequest(); x.open("GET", url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now()); x.timeout = 20000;
+  x.onload = function () { try { cb(JSON.parse(x.responseText)); } catch (e) { cb(null); } };
+  x.onerror = x.ontimeout = function () { cb(null); }; x.send();
+}
+function tela(cb) { busca(BASE + "/tela.json", function (j) { cb(j || { type: "list", headline: "Coruja Connecta", items: [{ title: "Sem internet", titleFooter: "Confira a conexão e abra de novo.", icon: "wifi-off", action: "back" }] }); }); }
+// código apagado ou bloqueado: a página de perfis vira um aviso — aí esquece o código e mostra a escolha
+function ehAviso(j) { return !j || (j.items && j.items.length === 1 && j.items[0].icon === "info"); }
+function perfis(cod, cb) { busca(BASE + "/c/" + cod + "/perfis.json", function (j) { if (ehAviso(j)) { guarda(""); tela(cb); } else cb(j); }); }
+tvx.PluginTools.onReady(function () {
+  tvx.InteractionPlugin.setupHandler({
+    handleRequest: function (dataId, data, callback) {
+      var p = String(dataId || "").split("~"), acao = p[0], cod = (p[1] || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (acao === "salvar" && cod) { guarda(cod); return perfis(cod, callback); }
+      if (acao === "sair") { guarda(""); return tela(callback); }
+      var g = guardado();
+      if (g) perfis(g, callback); else tela(callback);
+    }
+  });
+  tvx.InteractionPlugin.init();
+});
+</script></head><body></body></html>
