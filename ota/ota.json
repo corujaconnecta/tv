@@ -1,10 +1,10 @@
 {
- "v": "1.7.40",
+ "v": "1.7.41",
  "base": 42,
  "min": 39,
  "files": {
-  "app.css": "2d58c0fd50220927e2a24053396495d0415c8d227f4f250abf70b464836d579f",
-  "app.js": "6f8c4fe5088bfd3bd858700f12a3e76c7ed7ffcc9ea374b0a1d5ca8345965d67",
+  "app.css": "6d8fa5428dda40283bd20bf61205a59611003b47df57cb0b26e935a7c2d0a632",
+  "app.js": "9e9dff4aaaa4b4702554311f32f4fc96e0b9789e482d96df6b0c68786fe575a3",
   "icon-clara.png": "12085993dbd0a8dad904bec063553e7c861051e0adde02e723c0ebd7bb6e584f",
   "icon.png": "358b68060233843efeefa018b7c2559bbc3c3b2cde8ed02bfe2ccc2d7a582214",
   "index.html": "35a04604af223d38a507e43660cee245e90e5a217b822558030aec1b359f0e0c",
