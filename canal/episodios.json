@@ -54,9 +54,25 @@
      "tv": "t6.mp4",
      "cel": "t6.mp4",
      "dur": 40
+    },
+    {
+     "n": 7,
+     "titulo": "O irmão franzino",
+     "capa": "t7.jpg",
+     "tv": "t7.mp4",
+     "cel": "t7.mp4",
+     "dur": 45
+    },
+    {
+     "n": 8,
+     "titulo": "O jiu-jitsu ganha o mundo",
+     "capa": "t8.jpg",
+     "tv": "t8.mp4",
+     "cel": "t8.mp4",
+     "dur": 41
     }
    ],
-   "desc": "Theo quer saber de onde veio o jiu-jitsu, e o pai conta a história: dos samurais do Japão até a primeira academia no Brasil."
+   "desc": "Theo quer saber de onde veio o jiu-jitsu, e o pai conta a história: dos samurais do Japão até o jiu-jitsu ganhar o mundo."
   }
  ]
 }
