@@ -2,7 +2,7 @@
 <script src="../ts/tvx-plugin.min.js"></script>
 <script>
 // A TV lembra o código Coruja: na primeira vez o cliente digita; depois abre direto nos perfis.
-// "Trocar código" apaga o código guardado e volta para a tela de escolha.
+// "Trocar código" apaga o código guardado; "Escolher app" volta para a escolha mantendo o código.
 var BASE = "https://zpwghumndivxjlkvokmn.supabase.co/functions/v1/msxc", K = "coruja_codigo";
 function guarda(v) { try { if (v) localStorage.setItem(K, v); else localStorage.removeItem(K); } catch (e) {} }
 function guardado() { try { return localStorage.getItem(K) || ""; } catch (e) { return ""; } }
@@ -21,6 +21,11 @@ tvx.PluginTools.onReady(function () {
       var p = String(dataId || "").split("~"), acao = p[0], cod = (p[1] || "").toLowerCase().replace(/[^a-z0-9]/g, "");
       if (acao === "salvar" && cod) { guarda(cod); return perfis(cod, callback); }
       if (acao === "sair") { guarda(""); return tela(callback); }
+      // "Escolher app": volta para a tela de escolha sem esquecer o código
+      if (acao === "escolher") return tela(callback);
+      // botão Coruja 1 da tela de escolha: com código guardado vai direto aos perfis; sem ele, pede o código
+      if (acao === "c1") { var c = guardado(); if (c) return perfis(c, callback);
+        return callback({ action: "content:request:interaction:" + BASE + "/cod/{INPUT}.json|default|pt|Seu código Coruja@http://msx.benzac.de/interaction/input.html" }); }
       var g = guardado();
       if (g) perfis(g, callback); else tela(callback);
     }
