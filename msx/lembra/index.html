@@ -25,7 +25,13 @@ tvx.PluginTools.onReady(function () {
       if (acao === "escolher") return tela(callback);
       // botão Coruja 1 da tela de escolha: com código guardado vai direto aos perfis; sem ele, pede o código
       if (acao === "c1") { var c = guardado(); if (c) return perfis(c, callback);
-        return callback({ action: "content:request:interaction:" + BASE + "/cod/{INPUT}.json|default|pt|Seu código Coruja@http://msx.benzac.de/interaction/input.html" }); }
+        // o Media Station não aceita só uma "ação" como página: mostra um botão grande que abre o teclado
+        return callback({ type: "pages", headline: "Coruja 1", pages: [{ items: [
+          { type: "default", layout: "0,0,12,1", color: "transparent", title: "Coruja 1", titleFooter: "Digite o código que a Coruja mandou no WhatsApp", enable: false },
+          { type: "button", layout: "3,2,6,2", icon: "vpn-key", title: "Digitar meu código", color: "#7c3aed", focus: true,
+            action: "content:request:interaction:" + BASE + "/cod/{INPUT}.json|default|pt|Seu código Coruja@http://msx.benzac.de/interaction/input.html" },
+          { type: "button", layout: "4,5,4,1", icon: "apps", label: "Escolher outro app", color: "#15123a", action: "content:request:interaction:escolher@http://tv.corujaconnecta.com.br/msx/lembra/index.html" }
+        ] }] }); }
       var g = guardado();
       if (g) perfis(g, callback); else tela(callback);
     }
